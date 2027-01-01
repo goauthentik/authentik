@@ -12095,11 +12095,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s377403d8bfe91b11">
   <source>Request Rule Binding</source>
-  <target>Begäranderegelbindning</target>
+  <target>Bindning av begäranderegel</target>
 </trans-unit>
 <trans-unit id="s233deb4e19198786">
   <source>Request Rule Bindings</source>
-  <target>Begäranderegelbindningar</target>
+  <target>Bindningar av begäranderegler</target>
 </trans-unit>
 <trans-unit id="sc3564115b1095d47">
   <source>Pending expiry</source>
@@ -12107,7 +12107,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s6aed0f4539da522a">
   <source>How long a request against this binding stays pending before it automatically lapses if not approved or denied.</source>
-  <target>Hur länge en begäran som hör till bindningen väntar innan den automatiskt löper ut om den inte godkänns eller avslås.</target>
+  <target>Hur länge en begäran enligt bindningen väntar innan den automatiskt löper ut om den inte godkänns eller nekas.</target>
 </trans-unit>
 <trans-unit id="sc44b28e93e47e9a5">
   <source>Maximum granted expiry</source>
@@ -12143,7 +12143,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="se75f92adbb736d2e">
   <source>A random subset (of size “minimum reviewers”) of everyone who can approve</source>
-  <target>En slumpmässig delmängd (med storleken ”minsta antal granskare”) av alla som kan godkänna</target>
+  <target>En slumpmässigt vald grupp bland alla som kan godkänna, med det angivna minsta antalet granskare.</target>
 </trans-unit>
 <trans-unit id="sa8b63f3fcf8c7990">
   <source>Request Rule</source>
@@ -12195,19 +12195,19 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s3ab67886838d8ce6">
   <source>Access request created</source>
-  <target>Åtkomstbegäran skapad</target>
+  <target>Åtkomstbegäran har skapats</target>
 </trans-unit>
 <trans-unit id="s623bd29021bd66ed">
   <source>Access request approved</source>
-  <target>Åtkomstbegäran godkänd</target>
+  <target>Åtkomstbegäran har godkänts</target>
 </trans-unit>
 <trans-unit id="sb369884c94dd6c09">
   <source>Access request denied</source>
-  <target>Åtkomstbegäran nekad</target>
+  <target>Åtkomstbegäran har nekats</target>
 </trans-unit>
 <trans-unit id="sec37b60630a51c4c">
   <source>Access request revoked</source>
-  <target>Åtkomstbegäran återkallad</target>
+  <target>Åtkomstbegäran har återkallats</target>
 </trans-unit>
 <trans-unit id="se1d45bc0235e1e95">
   <source>Show all schedules</source>
