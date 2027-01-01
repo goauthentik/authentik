@@ -23,6 +23,7 @@ import RememberMeController from "#flow/stages/identification/controllers/Rememb
 import WebauthnController from "#flow/stages/identification/controllers/WebauthnController";
 import Styles from "#flow/stages/identification/styles.css";
 import {
+    asksForUsername,
     compareLoginSource,
     createOrListFormatter,
     formatUIFieldLabel,
@@ -47,7 +48,9 @@ import { html, nothing, PropertyValues, ReactiveControllerHost } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 
-type IdentificationFooter = Partial<Pick<IdentificationChallenge, "enrollUrl" | "recoveryUrl">>;
+type IdentificationFooter = Partial<
+    Pick<IdentificationChallenge, "enrollUrl" | "recoveryUrl" | "userFields">
+>;
 
 export type IdentificationHost = IdentificationStage & ReactiveControllerHost;
 
@@ -289,9 +292,15 @@ export class IdentificationStage extends BaseStage<
         this.host.challenge = challenge;
     };
 
-    protected renderRecoveryMessage() {
+    protected renderRecoveryMessage(userFields: readonly string[]) {
         return html`
-            <p>${msg("Enter the email address or username associated with your account.")}</p>
+            <p>
+                ${
+                    asksForUsername(userFields)
+                        ? msg("Enter the email address or username associated with your account.")
+                        : msg("Enter the email address associated with your account.")
+                }
+            </p>
         `;
     }
 
@@ -366,7 +375,7 @@ export class IdentificationStage extends BaseStage<
         );
 
         // prettier-ignore
-        return html`${offerRecovery ? this.renderRecoveryMessage() : nothing}
+        return html`${offerRecovery ? this.renderRecoveryMessage(fields) : nothing}
             <div class="pf-c-form__group">
                 ${AKLabel({ required: true, htmlFor: inputID }, label)}
                 ${this.renderUidField(inputID, type, label, initialUserIdentification, passwordFields)}
@@ -471,7 +480,7 @@ export class IdentificationStage extends BaseStage<
         `;
     }
 
-    protected renderFooter({ enrollUrl, recoveryUrl }: IdentificationFooter) {
+    protected renderFooter({ enrollUrl, recoveryUrl, userFields }: IdentificationFooter) {
         if (!(enrollUrl || recoveryUrl)) {
             return nothing;
         }
@@ -497,7 +506,11 @@ export class IdentificationStage extends BaseStage<
                 recoveryUrl
                     ? html`<div class="pf-c-login__main-footer-band-item">
                           <a href="${recoveryUrl}" data-ouia-component-id="recovery"
-                              >${msg("Forgot username or password?")}</a
+                              >${
+                                  asksForUsername(userFields)
+                                      ? msg("Forgot username or password?")
+                                      : msg("Forgot password?")
+                              }</a
                           >
                       </div>`
                     : nothing
@@ -507,12 +520,12 @@ export class IdentificationStage extends BaseStage<
 
     public override render() {
         const { challenge } = this;
-        const { enrollUrl, recoveryUrl } = challenge ?? {};
+        const { enrollUrl, recoveryUrl, userFields } = challenge ?? {};
         const hasFooter = !!enrollUrl || !!recoveryUrl;
 
         return html`<ak-flow-card .challenge=${challenge} part="flow-card">
             ${challenge ? this.renderIdentificationStage(challenge) : nothing}
-            ${hasFooter ? this.renderFooter({ enrollUrl, recoveryUrl }) : nothing}
+            ${hasFooter ? this.renderFooter({ enrollUrl, recoveryUrl, userFields }) : nothing}
         </ak-flow-card>`;
     }
 

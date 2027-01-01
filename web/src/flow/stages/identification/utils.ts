@@ -32,6 +32,15 @@ export function formatUIFieldLabel(fieldLike: UserFieldsEnum | string): string {
     return msg(str`Unknown Field ${fieldLike}`);
 }
 
+/**
+ * Whether users identify with a username or UPN, rather than only with their email address.
+ */
+export function asksForUsername(userFields?: readonly string[] | null): boolean {
+    return (userFields ?? []).some(
+        (field) => field === UserFieldsEnum.Username || field === UserFieldsEnum.Upn,
+    );
+}
+
 export function compareLoginSource(a: LoginSource, b: LoginSource) {
     return match([!!a.promoted, !!b.promoted])
         .with([true, false], () => -1)

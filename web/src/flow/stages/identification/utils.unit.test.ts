@@ -1,6 +1,24 @@
-import { createOrListFormatter } from "#flow/stages/identification/utils";
+import { asksForUsername, createOrListFormatter } from "#flow/stages/identification/utils";
+
+import { UserFieldsEnum } from "@goauthentik/api";
 
 import { describe, expect, it } from "vitest";
+
+describe("asksForUsername", () => {
+    it("is false when users identify by email address only", () => {
+        expect(asksForUsername([UserFieldsEnum.Email])).toBe(false);
+    });
+
+    it("is true when a username or UPN is accepted", () => {
+        expect(asksForUsername([UserFieldsEnum.Email, UserFieldsEnum.Username])).toBe(true);
+        expect(asksForUsername([UserFieldsEnum.Upn])).toBe(true);
+    });
+
+    it("is false without user fields", () => {
+        expect(asksForUsername([])).toBe(false);
+        expect(asksForUsername(undefined)).toBe(false);
+    });
+});
 
 describe("createOrListFormatter", () => {
     it("localizes the disjunction word for the given locale", () => {
