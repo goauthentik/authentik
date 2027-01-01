@@ -14067,7 +14067,7 @@ Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ä
 </trans-unit>
 <trans-unit id="user-expiration.event.warning">
   <source>User will be offboarded due to inactivity</source>
-  <target>Användaren kommer att avregistreras på grund av inaktivitet</target>
+  <target>Användarens konto kommer att avvecklas på grund av inaktivitet</target>
 </trans-unit>
 <trans-unit id="h125e9885cb722bc3">
   <source>(Format: <x id="0" equiv-text="&lt;code&gt;"/>hours=-1;minutes=-2;seconds=-3)<x id="1" equiv-text="&lt;/code&gt;"/></source>
@@ -14087,7 +14087,7 @@ Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ä
 </trans-unit>
 <trans-unit id="s22cdd2f6ef8e6bb4">
   <source>Password w/show button: Masked input w/show button, multiple inputs of this type on the same prompt need to be identical.</source>
-  <target>Lösenord med visningsknapp: dold inmatning. Om flera fält av denna typ används i samma fråga måste de ha samma värde.</target>
+  <target>Lösenord med visningsknapp: maskerad inmatning. Om flera fält av denna typ används i samma fråga måste de ha samma värde.</target>
 </trans-unit>
 <trans-unit id="showable-password.show-password">
   <source>View password</source>
@@ -14217,11 +14217,11 @@ Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ä
 </trans-unit>
 <trans-unit id="user-expiration.form.verbose-name">
   <source>User Expiration Rule</source>
-  <target>Regel för när användarkonton upphör</target>
+  <target>Regel för kontons utgång</target>
 </trans-unit>
 <trans-unit id="user-expiration.form.verbose-name-plural">
   <source>User Expiration Rules</source>
-  <target>Regler för användarkontots utgång</target>
+  <target>Regler för kontons utgång</target>
 </trans-unit>
 <trans-unit id="user-expiration.delete-confirmation.title">
   <source>Confirm account deletion</source>
@@ -14269,7 +14269,7 @@ Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ä
 </trans-unit>
 <trans-unit id="user-expiration.field.activity-basis.label">
   <source>Activity basis</source>
-  <target>Aktivitetsgrund</target>
+  <target>Grund för aktivitetsmätning</target>
 </trans-unit>
 <trans-unit id="user-expiration.activity-basis.last-login.label">
   <source>Last login</source>
