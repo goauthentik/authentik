@@ -13313,7 +13313,7 @@ till <x id="2" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&
 </trans-unit>
 <trans-unit id="endpoint-devices.verbose-name-plural.label">
   <source>Endpoint Devices</source>
-  <target>Slutpunktsenheter</target>
+  <target>Enheter på slutpunkter</target>
 </trans-unit>
 <trans-unit id="enterprise-licenses.verbose-name.label">
   <source>License</source>
