@@ -6,16 +6,22 @@
  *   cascade to links without separate overrides. The dark theme intentionally
  *   re-points links to their own values rather than chaining through primary
  *   because dark mode links need higher luminance than primary buttons.
- *   Values are authored as hex and transformed to `oklch()` on emit (see
- *   `./color-libs.ts`). Read the maps below as a spreadsheet: one group per
- *   concern, light values first, dark overrides in the theme block underneath.
+ *   Values are emitted exactly as authored: hex, or `rgba()` for the scrims.
+ *   Read the maps below as a spreadsheet: one group per concern, light values first,
+ *   dark overrides in the theme block underneath.
  */
 
 import { instance, theme } from "../shared.js";
-import { oklchTransform, useColorDesignTokens, type VPPair } from "./color-libs.js";
+import { useColorDesignTokens, type VPPair } from "./color-libs.js";
 
 // "pin-" means that the color is "pinned" to that color regardless of the mode. "pin-light" will
 // always be content appropriate to a "light surface," regardless of the mode.
+
+// "ink" means the color with which you render something on a background. Mostly text, but also
+// icons and some borders.
+
+// "scrim" is an overlay; they have transparency because they're intended for modal pop-ups and
+// things that need to obscure but not hide the background.
 
 // prettier-ignore
 export const colors = useColorDesignTokens(instance, {
@@ -32,8 +38,8 @@ export const colors = useColorDesignTokens(instance, {
     "ink.pin-dark.muted":  "#f0f0f0",
     "ink.pin-dark.subtle": "#d2d2d2",
 
-    "ink.placeholder": "#6a6e73", 
-    
+    "ink.placeholder": "#6a6e73",
+
     "link":         "@color.primary",
     "link.hover":   "@color.primary.active",
     "link.visited": "#40199a",
@@ -61,7 +67,7 @@ export const colors = useColorDesignTokens(instance, {
     "border.pin-dark":  "#b8bbbe",
     "border.pin-light": "#d2d2d2",
 
-    "primary":        "#0066cc", 
+    "primary":        "#0066cc",
     "primary.active": "#004080",
 
     "primary.pin-dark":  "#73bcf7",
@@ -95,11 +101,11 @@ export const colors = useColorDesignTokens(instance, {
     "danger.deep": "#a30000",
 
     // These are only used in dark-mode redefines.
-    "primary.fallback":       "0066cc",
+    "primary.fallback":       "#0066cc",
     "surface.above":          "#26292d",
     "surface.input-fill":     "#36373a",
     "border.field-underline": "#aaabac",
-    
+
 });
 
 // Dark theme overrides. Surface values are pinned near PatternFly 4's
@@ -110,7 +116,7 @@ theme("dark", (ctx) => {
 
     // prettier-ignore
     const darkColors: VPPair[] = [
-        
+
         [c.colorInk, "#e0e0e0"],
         [c.colorInkMuted, "#aaabac"],
 
@@ -131,7 +137,7 @@ theme("dark", (ctx) => {
         [c.colorBorderEdge,        "#444548"],
         [c.colorBorderSubtle,      "#57585a"],
 
-        
+
         [c.colorPrimary,     "#1fa7f8"],
         [c.colorActive,      "#1fa7f8"],
 
@@ -154,5 +160,5 @@ theme("dark", (ctx) => {
         [c.colorDangerDeep,  "#ff7468"],
     ];
 
-    darkColors.forEach(([v, p]) => ctx.variable(v, oklchTransform(p)));
+    darkColors.forEach(([v, p]) => ctx.variable(v, p));
 });

@@ -1,6 +1,8 @@
 {
     "extends": "@goauthentik/tsconfig",
     "compilerOptions": {
+        "module": "esnext",
+        "moduleResolution": "bundler",
         "lib": ["ESNext"],
         "types": ["node"],
         "composite": false,
