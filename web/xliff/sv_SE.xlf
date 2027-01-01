@@ -3204,7 +3204,7 @@
 </trans-unit>
 <trans-unit id="sb3651834cca86735">
   <source>Minimum amount of Symbols Characters</source>
-  <target>Minsta antal symboltecken</target>
+  <target>Minsta antal symboler</target>
 </trans-unit>
 <trans-unit id="sc2f116c0ea77d58a">
   <source>Error message</source>
@@ -3212,7 +3212,7 @@
 </trans-unit>
 <trans-unit id="s21d0e290c51a8ef9">
   <source>Symbol charset</source>
-  <target>Symbolteckenuppsättning</target>
+  <target>Uppsättning symboltecken</target>
 </trans-unit>
 <trans-unit id="s545d99afa61e4095">
   <source>Characters which are considered as symbols.</source>
@@ -3252,7 +3252,7 @@
 </trans-unit>
 <trans-unit id="se8a81c75b6e30a33">
   <source>Field key to check, field keys defined in Prompt stages are available.</source>
-  <target>Fältnyckel att kontrollera. Fältnycklar som definieras i frågesteg är tillgängliga.</target>
+  <target>Fältnyckel att kontrollera. De fältnycklar som definieras i inmatningsstegen kan användas.</target>
 </trans-unit>
 <trans-unit id="s2f8c4cf12350a36c">
   <source>Check static rules</source>
@@ -3411,7 +3411,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s5c18f85cda6e89be">
   <source>Connections</source>
-  <target>Kontakter</target>
+  <target>Anslutningar</target>
 </trans-unit>
 <trans-unit id="s168565f5ac74a89f">
   <source>Update RAC Provider</source>
@@ -3583,7 +3583,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="sb6fcdabf769208a1">
   <source>Failed to fetch application &quot;<x id="0" equiv-text="${this.applicationSlug}"/>&quot;.</source>
-  <target>Kunde inte hämta applikationen &quot;<x id="0" equiv-text="${this.applicationSlug}"/>&quot;.</target>
+  <target>Det gick inte att hämta programmet ”<x id="0" equiv-text="${this.applicationSlug}"/>”.</target>
 </trans-unit>
 <trans-unit id="application.outpost.missing.warning">
   <source>Warning: Application is not used by any Outpost.</source>
