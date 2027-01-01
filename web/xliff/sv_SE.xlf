@@ -9508,7 +9508,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s27c34847aec88ec6">
   <source>Failed to queue invitation emails: <x id="0" equiv-text="${error}"/></source>
-  <target>Kunde inte lägga inbjudningsmeddelandena i kö: <x id="0" equiv-text="${error}"/></target>
+  <target>Det gick inte att köa inbjudningsmeddelandena: <x id="0" equiv-text="${error}"/></target>
 </trans-unit>
 <trans-unit id="s8b97ea84af17c029">
   <source>Never</source>
@@ -9540,7 +9540,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s7c37f1acb9f97ea3">
   <source>Select the email template to use for sending invitations.</source>
-  <target>Välj den e-postmall som ska användas för att skicka inbjudningar.</target>
+  <target>Välj vilken e-postmall som ska användas för att skicka inbjudningar.</target>
 </trans-unit>
 <trans-unit id="sdd2ea73c24b40d5d">
   <source>Site footer</source>
@@ -9580,7 +9580,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="se9be959bed7985e2">
   <source>Keypair used to validate the certificate of the webhook endpoint. When not configured, the standard CA bundle is used.</source>
-  <target>Nyckelpar som används för att validera certifikatet för webhook-ändpunkten. När det inte har konfigurerats används standardpaketet med CA-certifikat.</target>
+  <target>Nyckelpar som används för att validera certifikatet för webhooks slutpunkt. Om inget anges används standardpaketet med CA-certifikat.</target>
 </trans-unit>
 <trans-unit id="s5b6d39d39a26028b">
   <source>Security key (e.g. YubiKey)</source>
@@ -9724,7 +9724,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s5d2f015311362871">
   <source>New Service Account...</source>
-  <target>Nytt tjänstkonto ...</target>
+  <target>Nytt tjänstekonto …</target>
 </trans-unit>
 <trans-unit id="s001ec7d4c24a3bdb">
   <source>Start Export</source>
@@ -9740,7 +9740,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s84f375c5cd7a9d00">
   <source>Type a name for this role...</source>
-  <target>Ange ett namn för denna roll ...</target>
+  <target>Ange ett namn för den här rollen …</target>
 </trans-unit>
 <trans-unit id="s7ed2bed74a846fd0">
   <source>This name will be used to identify the role within authentik.</source>
