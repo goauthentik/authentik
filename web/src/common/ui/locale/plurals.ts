@@ -39,7 +39,7 @@ export interface PluralOptions extends Intl.PluralRulesOptions {
     /**
      * The locale to select and format with. Defaults to the active translation's locale.
      */
-    locale?: Intl.LocalesArgument;
+    locale?: Intl.LocalesArgument | null;
 
     /**
      * When to show the formatted count's sign, as in {@linkcode Intl.NumberFormat}. Does not
@@ -85,7 +85,7 @@ function cached<T>(
  */
 export function plural(count: number, forms: PluralForms, options: PluralOptions = {}): string {
     const { locale: explicitLocale, ...ruleOptions } = options;
-    const locale = explicitLocale ?? getDocumentLocale();
+    const locale = explicitLocale ?? getDocumentLocale() ?? undefined;
 
     const rules = cached(PluralRulesCache, locale, ruleOptions, () => {
         return new Intl.PluralRules(locale, ruleOptions);

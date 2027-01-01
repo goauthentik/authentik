@@ -88,7 +88,7 @@ export class BrandListPage extends TablePage<Brand> {
         // Double the delta to account for variance in multiple server instances
         const delta = globalAK().config.cacheTimeoutBrands * 2;
 
-        const formatted = new Intl.DurationFormat(getDocumentLocale(), {
+        const formatted = new Intl.DurationFormat(getDocumentLocale() ?? undefined, {
             style: "long",
         }).format({
             seconds: delta,

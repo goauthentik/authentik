@@ -78,7 +78,7 @@ export class OutpostHealthSimpleElement extends AKElement {
 
         return html`<ak-label status="success">
             ${msg(
-                str`Last seen: ${formatElapsedTime(lastSeen)} (${lastSeen.toLocaleTimeString(getRegionalLocale())})`,
+                str`Last seen: ${formatElapsedTime(lastSeen)} (${lastSeen.toLocaleTimeString(getRegionalLocale() ?? undefined)})`,
             )}</ak-label
         >`;
     }

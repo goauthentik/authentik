@@ -38,7 +38,7 @@ export class OutpostHealthList extends StaticTable<OutpostHealth> {
             }`,
             html`<ak-label status="success" compact>
                 ${msg(
-                    str`${formatElapsedTime(item.lastSeen)} (${item.lastSeen?.toLocaleTimeString(getRegionalLocale())})`,
+                    str`${formatElapsedTime(item.lastSeen)} (${item.lastSeen?.toLocaleTimeString(getRegionalLocale() ?? undefined)})`,
                 )}
             </ak-label>`,
         ];

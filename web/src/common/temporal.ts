@@ -50,13 +50,13 @@ const DurationGranularity = [
 
 const RelativeTimeFormatCache = new Map<string, Intl.RelativeTimeFormat>();
 
-function getRelativeTimeFormat(locale?: Intl.LocalesArgument): Intl.RelativeTimeFormat {
+function getRelativeTimeFormat(locale?: Intl.LocalesArgument | null): Intl.RelativeTimeFormat {
     const effectiveLocale = locale ?? getDocumentLocale();
     const key = String(effectiveLocale ?? "");
     let rtf = RelativeTimeFormatCache.get(key);
 
     if (!rtf) {
-        rtf = new Intl.RelativeTimeFormat(effectiveLocale, { numeric: "auto" });
+        rtf = new Intl.RelativeTimeFormat(effectiveLocale ?? undefined, { numeric: "auto" });
         RelativeTimeFormatCache.set(key, rtf);
     }
 
@@ -68,10 +68,11 @@ function getRelativeTimeFormat(locale?: Intl.LocalesArgument): Intl.RelativeTime
  */
 export function formatElapsedTime(
     d1: Date,
-    d2: Date = new Date(),
-    locale?: Intl.LocalesArgument,
+    d2: Date | null = null,
+    locale?: Intl.LocalesArgument | null,
 ): string {
-    const elapsed = d1.getTime() - d2.getTime();
+    const reference = d2 ?? new Date();
+    const elapsed = d1.getTime() - reference.getTime();
     const rtf = getRelativeTimeFormat(locale);
 
     for (const unit of DurationGranularity) {

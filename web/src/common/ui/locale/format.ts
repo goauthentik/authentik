@@ -84,14 +84,14 @@ export function compareLocalized(
     a: string,
     b: string,
     options?: Intl.CollatorOptions,
-    locale?: Intl.LocalesArgument,
+    locale?: Intl.LocalesArgument | null,
 ): number {
     const effectiveLocale = locale ?? getDocumentLocale();
     const key = JSON.stringify([String(effectiveLocale ?? ""), options ?? null]);
     let collator = CollatorCache.get(key);
 
     if (!collator) {
-        collator = new Intl.Collator(effectiveLocale, options);
+        collator = new Intl.Collator(effectiveLocale ?? undefined, options);
         CollatorCache.set(key, collator);
     }
 

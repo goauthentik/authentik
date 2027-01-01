@@ -664,7 +664,7 @@ export class AKApplicationSummary extends AKElement {
         const { lastSeen } = health[0];
 
         const text = msg(
-            str`Last seen: ${formatElapsedTime(lastSeen)} (${lastSeen.toLocaleTimeString(getRegionalLocale())})`,
+            str`Last seen: ${formatElapsedTime(lastSeen)} (${lastSeen.toLocaleTimeString(getRegionalLocale() ?? undefined)})`,
         );
 
         return html`<ak-label compact status="success" title=${text}>${text}</ak-label>`;

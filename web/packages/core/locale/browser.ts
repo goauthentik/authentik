@@ -93,9 +93,13 @@ export function getDocumentLocale(ownerDocument?: Document | null): string | nul
  *
  * @param languageTag The language to match. Defaults to the document's language.
  *
- * @returns The given language when the browser has no regional variant of it.
+ * @returns The given language when the browser has no regional variant of it, or `null` when
+ *   no language is available.
  */
-export function getRegionalLocale(languageTag = getDocumentLocale()): string | undefined {
+export function getRegionalLocale(languageTag: string): string;
+export function getRegionalLocale(languageTag?: string | null): string | null;
+
+export function getRegionalLocale(languageTag: string | null = getDocumentLocale()): string | null {
     const target = languageTag ? safeParseLocale(languageTag)?.maximize() : null;
 
     if (!target) {

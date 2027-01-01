@@ -144,7 +144,7 @@ export class AKTimestamp extends AKElement {
             return html`<span role="time" aria-label=${msg("None")}>-</span>`;
         }
 
-        const elapsed = formatElapsedTime(this.timestamp, undefined, this.activeLanguageTag);
+        const elapsed = formatElapsedTime(this.timestamp, null, this.activeLanguageTag);
         const regionalLocale = getRegionalLocale(this.activeLanguageTag);
 
         return html` <time
