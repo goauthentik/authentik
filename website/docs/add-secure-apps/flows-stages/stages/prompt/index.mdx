@@ -55,6 +55,7 @@ Each prompt field definition includes these core attributes:
 - **order**: numeric ordering among the prompt fields.
 - **Interpret placeholder as expression**: evaluate the placeholder dynamically.
 - **Interpret initial value as expression**: evaluate the initial value dynamically.
+- **Interpret label as expression**: evaluate the label dynamically.
 
 For **Radio Button Group** and **Dropdown**, the placeholder defines the valid choices. It can be a plain string, a list of values, or a list of objects with `label` and `value`.
 
@@ -127,6 +128,16 @@ return [
 ```
 
 For fixed-choice fields, the default value must be one of the valid choices.
+
+### Translated labels
+
+A label evaluated as an expression can follow the language of the flow:
+
+```python
+from django.utils.translation import get_language
+
+return {"de": "Neues Passwort"}.get(get_language()[:2], "New password")
+```
 
 When prompt expressions are evaluated, they run in the same general expression environment used by authentik mappings and policies and also have access to `prompt_context`.
 

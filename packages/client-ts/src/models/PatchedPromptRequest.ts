@@ -43,6 +43,7 @@ export interface PatchedPromptRequest {
     subText?: string;
     placeholderExpression?: boolean;
     initialValueExpression?: boolean;
+    labelExpression?: boolean;
 }
 
 /**
@@ -77,6 +78,7 @@ export function PatchedPromptRequestFromJSONTyped(
             json["placeholder_expression"] == null ? undefined : json["placeholder_expression"],
         initialValueExpression:
             json["initial_value_expression"] == null ? undefined : json["initial_value_expression"],
+        labelExpression: json["label_expression"] == null ? undefined : json["label_expression"],
     };
 }
 
@@ -104,5 +106,6 @@ export function PatchedPromptRequestToJSONTyped(
         sub_text: value["subText"],
         placeholder_expression: value["placeholderExpression"],
         initial_value_expression: value["initialValueExpression"],
+        label_expression: value["labelExpression"],
     };
 }
