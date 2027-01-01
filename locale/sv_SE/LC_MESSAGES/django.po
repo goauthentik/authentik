@@ -2774,11 +2774,11 @@ msgstr ""
 
 #: authentik/outposts/models.py
 msgid "Outpost Service-Connection"
-msgstr "Tjänstanslutning för utpost"
+msgstr "Tjänsteanslutning för utpost"
 
 #: authentik/outposts/models.py
 msgid "Outpost Service-Connections"
-msgstr "Tjänstanslutningar för utposter"
+msgstr "Tjänsteanslutningar för utposter"
 
 #: authentik/outposts/models.py
 msgid ""
@@ -2806,11 +2806,11 @@ msgstr ""
 
 #: authentik/outposts/models.py
 msgid "Docker Service-Connection"
-msgstr "Docker-tjänstanslutning"
+msgstr "Docker-tjänsteanslutning"
 
 #: authentik/outposts/models.py
 msgid "Docker Service-Connections"
-msgstr "Docker-tjänstanslutningar"
+msgstr "Docker-tjänsteanslutningar"
 
 #: authentik/outposts/models.py
 msgid ""
@@ -2826,7 +2826,7 @@ msgstr "Verifiera SSL-certifikaten för Kubernetes API-slutpunkten"
 
 #: authentik/outposts/models.py
 msgid "Kubernetes Service-Connection"
-msgstr "Kubernetes-tjänstanslutning"
+msgstr "Kubernetes-tjänsteanslutning"
 
 #: authentik/outposts/models.py
 msgid "Kubernetes Service-Connections"
