@@ -76,10 +76,18 @@ describe("ak-event-timeline: outline", () => {
         expect(link.getAttribute("href")).toContain(`events/log/${timelineEvents[0].pk}`);
     });
 
-    it("keeps a multi-line message on one line", async () => {
+    it("keeps a long or multi-line message on one line", async () => {
         const element = await mount([
-            event("system_exception", { context: { message: "Traceback\n  one\n  two" } }),
+            event("system_exception", {
+                context: {
+                    message:
+                        "Traceback (most recent call last):\n  " +
+                        'File "brains.py", line 1, in <module> '.repeat(8),
+                },
+            }),
         ]);
+
+        element.style.width = "360px";
 
         const [message] = $$(element, '[part="message"]');
 
@@ -131,6 +139,30 @@ describe("ak-event-timeline: layout", () => {
         const element = await mount();
 
         expect(new Set($$(element, '[part~="marker"]').map(left)).size).toBe(1);
+    });
+
+    it("reflects narrow and compact properties to attributes", async () => {
+        const element = await mount();
+
+        element.narrow = true;
+        element.compact = true;
+        await element.updateComplete;
+
+        expect(element.hasAttribute("narrow")).toBe(true);
+        expect(element.hasAttribute("compact")).toBe(true);
+    });
+
+    it("does not overlap the marker and summary when no-expansion is set without narrow", async () => {
+        const element = await mount();
+        element.noExpansion = true;
+        await element.updateComplete;
+
+        const [marker] = $$(element, '[part~="marker"]');
+        const [summary] = $$(element, '[part="summary"]');
+
+        expect(marker.getBoundingClientRect().right).toBeLessThanOrEqual(
+            summary.getBoundingClientRect().left,
+        );
     });
 
     it("wraps the summary beneath the time only when narrow", async () => {

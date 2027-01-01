@@ -65,13 +65,13 @@ export class EventTimeline extends LitElement {
     @property({ attribute: false })
     public events: EventWithContext[] = [];
 
-    /* CSS only property */
-    @property({ type: Boolean })
-    narrow = false;
+    /* Reflected because the styles use it */
+    @property({ type: Boolean, reflect: true })
+    public narrow = false;
 
-    /* CSS only property */
-    @property({ type: Boolean })
-    compact = false;
+    /* Reflected because the styles use it */
+    @property({ type: Boolean, reflect: true })
+    public compact = false;
 
     /* Reflected because the styles also use it, to remove the toggle's column */
     @property({ type: Boolean, attribute: "no-expansion", reflect: true })
@@ -87,8 +87,7 @@ export class EventTimeline extends LitElement {
     }
 
     public getFormatter(options: Intl.DateTimeFormatOptions = {}) {
-        return new Intl.DateTimeFormat(Intl.DateTimeFormat().resolvedOptions().locale, options)
-            .format;
+        return new Intl.DateTimeFormat(document.documentElement.lang || undefined, options).format;
     }
 
     private get eventsByDay(): DaysEvents[] {

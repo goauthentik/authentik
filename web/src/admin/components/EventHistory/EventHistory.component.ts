@@ -214,7 +214,7 @@ export class EventHistory extends AKElement {
         this.loadingOlder = true;
 
         // Events recorded since the last fetch will push older ones onto later pages, so a page can
-        // show the same even multiple times. Fetch until we have samething new to show.
+        // show the same event multiple times. Fetch until we have something new to show.
         do {
             const response = await this.#fetch(this.#page + 1);
 

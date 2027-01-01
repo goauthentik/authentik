@@ -23,11 +23,11 @@ const $ = (element: EventTimelineCard, selector: string) =>
     element.renderRoot.querySelector<HTMLElement>(selector);
 
 afterEach(() => {
-    document.querySelectorAll("ak-recent-events").forEach((element) => element.remove());
+    document.querySelectorAll("ak-event-timeline-card").forEach((element) => element.remove());
     eventsEventsList.mockReset();
 });
 
-describe("ak-recent-events", () => {
+describe("ak-event-timeline-card", () => {
     it("shows a loading state until the events arrive", async () => {
         const { promise, resolve } =
             Promise.withResolvers<Awaited<ReturnType<EventsApi["eventsEventsList"]>>>();

@@ -41,7 +41,6 @@
 @import "#elements/Paginator/Paginator.root.css" layer(components);
 @import "#elements/Progress/Progress.root.css" layer(components);
 @import "#elements/StructuredView/StructuredView.root.css" layer(components);
-@import "#elements/Timeline/Timeline.root.css" layer(components);
 @import "#admin/components/EventTimeline/EventTimeline.root.css" layer(components);
 @import "#admin/components/EventHistory/EventHistory.root.css" layer(components);
 @import "#elements/ToggleGroup/ToggleGroup.root.css" layer(components);

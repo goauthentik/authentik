@@ -19,6 +19,17 @@ export const styles = css`
         display: none;
     }
 
+    a {
+        color: var(--ak-c-event-timeline__link--Color);
+        text-decoration: var(--ak-c-event-timeline__link--TextDecoration);
+    }
+
+    a:hover,
+    a:focus-visible {
+        color: var(--ak-c-event-timeline__link--hover--Color);
+        text-decoration: var(--ak-c-event-timeline__link--hover--TextDecoration);
+    }
+
     ak-empty-state,
     [part="day-label"] {
         grid-column: 1 / -1;
@@ -86,7 +97,6 @@ export const styles = css`
         display: inline-block;
         color: var(--ak-c-event-timeline__time--Color);
         /* The next three guarantee that the ':' in the time are in-line, to give the impression of a column */
-        text-align: right;
         width: 8ch; /* 00:00 PM */
         font-variant-numeric: tabular-nums;
         text-align: end;
@@ -110,6 +120,7 @@ export const styles = css`
     }
 
     [part="summary"] {
+        min-width: 0;
         overflow-wrap: anywhere;
     }
 
@@ -132,6 +143,7 @@ export const styles = css`
     [part="message"] {
         overflow: hidden;
         text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     [part="details"] {
@@ -157,8 +169,9 @@ export const styles = css`
         grid-column: 2 / -1;
     }
 
-    :host([no-expansion]) [part="entry"] {
-        padding-left: var(--ak-c-event-timeline__entry--m-no-expansion-PaddingInlineStart);
+    :host([narrow][no-expansion]) [part="entry"] {
+        grid-column: 1 / -1;
+        padding-inline-start: var(--ak-c-event-timeline__entry--m-no-expansion-PaddingInlineStart);
         text-indent: calc(
             var(--ak-c-event-timeline__entry--m-no-expansion-PaddingInlineStart) * -1
         );
@@ -182,7 +195,8 @@ export const styles = css`
 
     :host([narrow]) [part="message"] {
         display: inline;
-        padding-left: 0.25em;
+        padding-inline-start: 0.25em;
+        white-space: normal;
     }
 
     :host([narrow]) [part="message"]::before {

@@ -32,4 +32,11 @@
 
     --ak-c-event-timeline__target--FontWeight: var(--ak-global--font-weight--semi-bold);
     --ak-c-event-timeline__meta--Color: var(--ak-global--color--ink--muted);
+
+    --ak-c-event-timeline__link--Color: var(--ak-global--color--link);
+    --ak-c-event-timeline__link--hover--Color: var(--ak-global--color--link--hover);
+    --ak-c-event-timeline__link--TextDecoration: var(--ak-global--link--text-decoration);
+    --ak-c-event-timeline__link--hover--TextDecoration: var(
+        --ak-global--link--text-decoration--hover
+    );
 }
