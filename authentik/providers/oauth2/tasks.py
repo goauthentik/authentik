@@ -63,7 +63,9 @@ def send_backchannel_logout_request(
 
 
 @actor(description=_("Handle backchannel logout notifications dispatched via signal"))
-def backchannel_logout_notification_dispatch(revocations: list, **kwargs):
+def backchannel_logout_notification_dispatch(
+    revocations: list[tuple[int, str, str, str]], **kwargs
+):
     """Handle backchannel logout notifications dispatched via signal"""
     for revocation in revocations:
         provider_pk, iss, sub, session_key = revocation

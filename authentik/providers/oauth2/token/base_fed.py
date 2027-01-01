@@ -55,7 +55,7 @@ class FederatedTokenRequest(TokenRequest):
     user: User | None = None
     actor: Actor | None = None
     # RFC 8693 §4.1 delegation chain carried by the subject_token's own `act` claim
-    prior_act: dict | None = None
+    prior_act: dict[str, Any] | None = None
     requested_token_type: str | None = None
     # Token exchange for a SAML Response: the SAML provider issuing it
     saml_provider: SAMLProvider | None = None

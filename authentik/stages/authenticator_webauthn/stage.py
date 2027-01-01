@@ -1,7 +1,7 @@
 """WebAuthn stage"""
 
 from dataclasses import dataclass
-from typing import cast
+from typing import Any, cast
 from uuid import UUID
 
 from cryptography.hazmat.primitives.serialization import Encoding
@@ -79,7 +79,7 @@ class AuthenticatorWebAuthnChallengeResponse(ChallengeResponse):
     request: HttpRequest
     user: User
 
-    def validate_response(self, response: dict) -> VerifiedRegistrationData:
+    def validate_response(self, response: dict[str, Any]) -> VerifiedRegistrationData:
         """Validate webauthn challenge response"""
         # Set by get_response_instance(), the plan exists while a stage is executing
         stage_view = cast(AuthenticatorWebAuthnStageView, self.stage)

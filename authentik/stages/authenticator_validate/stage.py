@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from hashlib import sha256
-from typing import cast
+from typing import Any, cast
 
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse
@@ -82,10 +82,10 @@ class AuthenticatorValidationChallengeResponse(ChallengeResponse):
     duo = IntegerField(required=False)
     component = CharField(default="ak-stage-authenticator-validate")
 
-    def _challenge_allowed(self, classes: list):
+    def _challenge_allowed(self, classes: list[DeviceClasses]):
         # Set by get_response_instance(), the plan exists while a stage is executing
         stage_view = cast(AuthenticatorValidateStageView, self.stage)
-        device_challenges: list[dict] = stage_view.plan.context.get(
+        device_challenges: list[dict[str, Any]] = stage_view.plan.context.get(
             PLAN_CONTEXT_DEVICE_CHALLENGES, []
         )
         if not any(x["device_class"] in classes for x in device_challenges):
@@ -104,7 +104,7 @@ class AuthenticatorValidationChallengeResponse(ChallengeResponse):
         )
         return code
 
-    def validate_webauthn(self, webauthn: dict) -> dict:
+    def validate_webauthn(self, webauthn: dict[str, Any]) -> dict[str, Any]:
         """Validate webauthn response, raise error if webauthn wasn't allowed
         or response is invalid"""
         self._challenge_allowed([DeviceClasses.WEBAUTHN])
@@ -121,7 +121,7 @@ class AuthenticatorValidationChallengeResponse(ChallengeResponse):
         self.device = validate_challenge_duo(duo, stage_view, stage_view.get_pending_user())
         return duo
 
-    def validate_selected_challenge(self, challenge: dict) -> dict:
+    def validate_selected_challenge(self, challenge: dict[str, Any]) -> dict[str, Any]:
         """Check which challenge the user has selected. Actual logic only used for SMS stage."""
         stage_view = cast(AuthenticatorValidateStageView, self.stage)
         # First check if the challenge is valid
@@ -158,7 +158,7 @@ class AuthenticatorValidationChallengeResponse(ChallengeResponse):
         plan.context[PLAN_CONTEXT_SELECTED_STAGE] = stage_pk
         return stage_pk
 
-    def validate(self, attrs: dict):
+    def validate(self, attrs: dict[str, Any]):
         # Checking if the given data is from a valid device class is done above
         # Here we only check if the any data was sent at all
         if "code" not in attrs and "webauthn" not in attrs and "duo" not in attrs:
@@ -179,7 +179,7 @@ class AuthenticatorValidateStageView(ChallengeStageView):
 
     response_class = AuthenticatorValidationChallengeResponse
 
-    def get_device_challenges(self) -> list[dict]:
+    def get_device_challenges(self) -> list[dict[str, Any]]:
         """Get a list of all device challenges applicable for the current stage"""
         challenges = []
         pending_user = self.get_pending_user()
@@ -251,7 +251,7 @@ class AuthenticatorValidateStageView(ChallengeStageView):
             self.check_mfa_cookie(allowed_devices)
         return challenges
 
-    def get_webauthn_challenge_without_user(self) -> list[dict]:
+    def get_webauthn_challenge_without_user(self) -> list[dict[str, Any]]:
         """Get a WebAuthn challenge when no pending user is set."""
         challenge = DeviceChallenge(
             data={

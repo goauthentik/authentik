@@ -543,7 +543,7 @@ SILENCED_SYSTEM_CHECKS = [
 ]
 
 
-def subtract_list(a: list, b: list) -> list:
+def subtract_list(a: list[str], b: list[str]) -> list[str]:
     return [item for item in a if item not in b]
 
 

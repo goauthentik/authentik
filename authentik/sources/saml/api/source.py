@@ -1,5 +1,6 @@
 """SAMLSource API Views"""
 
+from typing import Any
 from xml.etree.ElementTree import ParseError  # nosec
 
 from defusedxml.ElementTree import fromstring
@@ -59,7 +60,7 @@ class SAMLSourceSerializer(SourceSerializer):
             LOGGER.warning("Failed to parse SAML metadata", url=url, exc=exc)
             raise ValidationError({"metadata_url": _("Failed to parse metadata.")}) from None
 
-    def validate(self, attrs: dict):
+    def validate(self, attrs: dict[str, Any]):
         if attrs.get("verification_kp"):
             if not attrs.get("signed_assertion") and not attrs.get("signed_response"):
                 raise ValidationError(
@@ -85,11 +86,11 @@ class SAMLSourceSerializer(SourceSerializer):
             instance.save()
         return instance
 
-    def create(self, validated_data: dict) -> SAMLSource:
+    def create(self, validated_data: dict[str, Any]) -> SAMLSource:
         return self._apply_metadata(super().create(validated_data))
 
     def update(  # ty: ignore[incompatible-method-override]
-        self, instance: SAMLSource, validated_data: dict
+        self, instance: SAMLSource, validated_data: dict[str, Any]
     ) -> SAMLSource:
         return self._apply_metadata(super().update(instance, validated_data))
 

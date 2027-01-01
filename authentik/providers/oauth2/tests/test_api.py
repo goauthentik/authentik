@@ -267,6 +267,26 @@ class TestAPI(APITestCase):
         )
         self.assertJSONEqual(response.content, {"redirect_uris": ["Invalid Regex Pattern: **"]})
 
+    def test_validate_redirect_uris_partial(self):
+        """Test that a PATCH can't store a redirect URI with missing fields"""
+        for entry in (
+            {"matching_mode": RedirectURIMatchingMode.REGEX},
+            {"matching_mode": RedirectURIMatchingMode.STRICT},
+            {"url": "http://testserver"},
+        ):
+            with self.subTest(entry=entry):
+                response = self.client.patch(
+                    reverse("authentik_api:oauth2provider-detail", kwargs={"pk": self.provider.pk}),
+                    data={"redirect_uris": [entry]},
+                    format="json",
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertJSONEqual(
+                    response.content, {"redirect_uris": ["This field is required."]}
+                )
+                self.provider.refresh_from_db()
+                self.assertEqual(len(self.provider.redirect_uris), 1)
+
     def test_logout_uri_validation(self):
         """Test logout_uri API validation"""
         response = self.client.post(

@@ -252,7 +252,7 @@ class TokenExchangeTokenRequest(FederatedTokenRequest):
             raise TokenError("invalid_dpop_proof") from exc
         self.dpop_jkt = jwk_thumbprint(self.dpop_jwk)
 
-    def validate_prior_act(self, act: Any, depth: int = 0) -> dict | None:
+    def validate_prior_act(self, act: Any, depth: int = 0) -> dict[str, Any] | None:
         """RFC 8693 §4.1: validate the delegation chain the verified subject_token carries
         in its `act` claim. Only `sub`, `iss` and a nested `act` are kept; other claims are
         not meaningful for delegation (§4.1) and are dropped."""

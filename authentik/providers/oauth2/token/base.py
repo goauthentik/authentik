@@ -1,7 +1,7 @@
 from hmac import compare_digest
 from re import error as RegexError
 from re import fullmatch
-from typing import cast
+from typing import Any, cast
 from urllib.parse import urlparse
 
 from django.http import HttpRequest
@@ -45,7 +45,7 @@ class TokenRequest:
 
     code_verifier: str | None = None
     dpop_proof: str | None = None
-    dpop_jwk: dict | None = None
+    dpop_jwk: dict[str, Any] | None = None
 
     provider: OAuth2Provider
     audience_provider: OAuth2Provider | None = None

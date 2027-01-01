@@ -3,7 +3,7 @@
 from copy import copy
 from re import compile
 from re import error as RegexError
-from typing import cast
+from typing import Any, cast
 
 from django.urls import reverse
 from django.utils import timezone
@@ -65,10 +65,13 @@ class OAuth2ProviderSerializer(ProviderSerializer):
             raise ValidationError("Client secret must consist of only ASCII characters.")
         return secret
 
-    def validate_redirect_uris(self, data: list) -> list:
+    def validate_redirect_uris(self, data: list[dict[str, Any]]) -> list[dict[str, Any]]:
         for entry in data:
-            if entry.get("matching_mode") == RedirectURIMatchingMode.REGEX:
-                url = entry.get("url")
+            # On PATCH, DRF doesn't enforce required fields of nested serializers either
+            if "matching_mode" not in entry or "url" not in entry:
+                raise ValidationError(_("This field is required."))
+            if entry["matching_mode"] == RedirectURIMatchingMode.REGEX:
+                url = entry["url"]
                 try:
                     compile(url)
                 except RegexError:

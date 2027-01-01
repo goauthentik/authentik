@@ -29,7 +29,7 @@ from authentik.sources.oauth.views.redirect import OAuthRedirect
 LOGGER = get_logger()
 
 
-def entity_as_dict(entity: Entity) -> dict:
+def entity_as_dict(entity: Entity) -> dict[str, Any]:
     """Create a dictionary of a model instance, making sure to remove (known) things
     we can't JSON serialize"""
     return sanitize_item(
