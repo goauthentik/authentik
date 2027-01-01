@@ -2837,7 +2837,7 @@ msgid ""
 "Select Service-Connection authentik should use to manage this outpost. Leave"
 " empty if authentik should not handle the deployment."
 msgstr ""
-"Välj den tjänstanslutning som authentik ska använda för att hantera "
+"Välj den tjänsteanslutning som authentik ska använda för att hantera "
 "utposten. Lämna tomt om authentik inte ska sköta driftsättningen."
 
 #: authentik/outposts/models.py
@@ -2858,7 +2858,7 @@ msgstr "Utpostsleverantörer"
 
 #: authentik/outposts/tasks.py
 msgid "Update cached state of service connection."
-msgstr "Uppdatera det cachelagrade tillståndet för tjänstanslutningen."
+msgstr "Uppdatera det cachelagrade tillståndet för tjänsteanslutningen."
 
 #: authentik/outposts/tasks.py
 msgid "Create/update/monitor/delete the deployment of an Outpost."
