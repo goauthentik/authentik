@@ -2,7 +2,7 @@ import "#elements/EmptyState";
 import "#elements/timestamp/ak-timestamp";
 import { aki } from "#common/api/client";
 
-import { ModalButton } from "#elements/buttons/ModalButton";
+import { AKModal } from "#elements/dialogs/ak-modal";
 import { showAPIErrorMessage } from "#elements/messages/MessageContainer";
 import { toAdminInterface } from "#elements/router/core/interfaces";
 import { SlottedTemplateResult } from "#elements/types";
@@ -19,7 +19,7 @@ import {
 } from "@goauthentik/api";
 
 import { msg, str } from "@lit/localize";
-import { html, nothing } from "lit";
+import { html, PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
 /**
@@ -27,7 +27,13 @@ import { customElement, property, state } from "lit/decorators.js";
  * The list previews the saved rule; the form supplies unsaved edits through getRequest.
  */
 @customElement("ak-user-expiration-rule-preview")
-export class UserExpirationRulePreviewModal extends ModalButton {
+export class UserExpirationRulePreviewModal extends AKModal {
+    //#region Properties
+
+    public override headline = msg("Expiration preview", {
+        id: "user-expiration.preview.header",
+    });
+
     @property({ attribute: false })
     public rule: UserExpirationRule | null = null;
 
@@ -42,22 +48,24 @@ export class UserExpirationRulePreviewModal extends ModalButton {
 
     #api = aki(LifecycleApi);
 
-    public override connectedCallback(): void {
-        super.connectedCallback();
+    //#endregion
 
-        this.addEventListener("ak-modal-show", this.#fetchPreview);
+    //#region Lifecycle
+
+    protected override willUpdate(changedProperties: PropertyValues<this>): void {
+        super.willUpdate(changedProperties);
+
+        if (changedProperties.has("rule") && this.rule?.pk) {
+            void this.#fetchPreview();
+        }
     }
 
-    public override disconnectedCallback(): void {
-        this.removeEventListener("ak-modal-show", this.#fetchPreview);
+    //#endregion
 
-        super.disconnectedCallback();
-    }
+    //#region Data
 
-    #fetchPreview = async (event: Event): Promise<void> => {
-        // ModalButton re-dispatches the show event to every descendant, and those bubble
-        // back up here. Only fetch once per open.
-        if (event.target !== this || !this.rule?.pk) {
+    #fetchPreview = async (): Promise<void> => {
+        if (!this.rule?.pk) {
             return;
         }
 
@@ -65,18 +73,28 @@ export class UserExpirationRulePreviewModal extends ModalButton {
         this.preview = null;
 
         try {
-            this.preview = this.getRequest
+            const preview = this.getRequest
                 ? await this.#api.lifecycleUserExpirationRulesPreviewCreate({
                       id: this.rule.pk,
                       userExpirationRuleRequest: this.getRequest(),
                   })
                 : await this.#api.lifecycleUserExpirationRulesPreviewRetrieve({ id: this.rule.pk });
+
+            if (this.isConnected) {
+                this.preview = preview;
+            }
         } catch (error) {
             showAPIErrorMessage(error);
         } finally {
-            this.loading = false;
+            if (this.isConnected) {
+                this.loading = false;
+            }
         }
     };
+
+    //#endregion
+
+    //#region Render
 
     protected renderUsers(preview: UserExpirationRulePreview): SlottedTemplateResult {
         if (preview.count === 0) {
@@ -99,7 +117,7 @@ export class UserExpirationRulePreviewModal extends ModalButton {
                             <a href=${toAdminInterface(`identity/users/${user.pk}`)}
                                 >${user.username}</a
                             >
-                            ${user.name ? html`<span> &mdash; ${user.name}</span>` : nothing}
+                            ${user.name ? html`<span> &mdash; ${user.name}</span>` : null}
                         </li>`,
                 )}
             </ul>
@@ -108,7 +126,7 @@ export class UserExpirationRulePreviewModal extends ModalButton {
                     ? html`<p>
                           ${msg(str`and ${hidden} more`, { id: "user-expiration.preview.more" })}
                       </p>`
-                    : nothing
+                    : null
             }`;
     }
 
@@ -143,7 +161,7 @@ export class UserExpirationRulePreviewModal extends ModalButton {
         group: UserExpirationRulePendingPreviewGroup,
     ): SlottedTemplateResult {
         if (!group.count) {
-            return nothing;
+            return null;
         }
 
         const hidden = group.count - group.offboardings.length;
@@ -186,7 +204,7 @@ export class UserExpirationRulePreviewModal extends ModalButton {
                     ? html`<p>
                           ${msg(str`and ${hidden} more`, { id: "user-expiration.preview.more" })}
                       </p>`
-                    : nothing
+                    : null
             }`;
     }
 
@@ -261,29 +279,31 @@ export class UserExpirationRulePreviewModal extends ModalButton {
             </p>`;
     }
 
-    protected override renderModalInner(): SlottedTemplateResult {
-        return html`<div class="pf-c-modal-box__header">
-                <h1 class="pf-c-title pf-m-2xl" id="modal-title">
-                    ${msg("Expiration preview", { id: "user-expiration.preview.header" })}
-                </h1>
-                ${
-                    this.rule
-                        ? html`<p class="pf-c-modal-box__description" id="modal-description">
-                              ${this.rule.name}
-                          </p>`
-                        : nothing
-                }
-            </div>
-            <div class="pf-c-modal-box__body pf-c-content">${this.renderBody()}</div>
-            <fieldset class="ak-c-fieldset pf-c-modal-box__footer">
-                <legend class="sr-only">
-                    ${msg("Form actions", { id: "common.form.actions" })}
-                </legend>
-                <button class="pf-c-button pf-m-primary" type="button" @click=${this.close}>
-                    ${msg("Close", { id: "common.actions.close" })}
-                </button>
-            </fieldset>`;
+    protected override renderActions(): SlottedTemplateResult {
+        return html`<footer
+            aria-label=${msg("Form actions", { id: "common.form.actions" })}
+            class="ak-c-dialog__footer"
+            part="actions"
+        >
+            <button class="pf-c-button pf-m-primary" type="button" @click=${this.closeListener}>
+                ${msg("Close", { id: "common.actions.close" })}
+            </button>
+        </footer>`;
     }
+
+    protected override render(): SlottedTemplateResult {
+        return html`<div
+            class="ak-c-dialog__body ak-m-thin-scrollbar ak-m-scroll-shadows pf-c-content"
+            part="body"
+            role="region"
+            aria-label=${msg("Dialog content")}
+        >
+            ${this.rule ? html`<p id="modal-description">${this.rule.name}</p>` : null}
+            ${this.renderBody()}
+        </div>`;
+    }
+
+    //#endregion
 }
 
 declare global {
