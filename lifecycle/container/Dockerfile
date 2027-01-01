@@ -47,7 +47,7 @@ RUN pnpm run build && \
     pnpm run build:sfe
 
 # Stage: download Rust toolchain
-FROM ghcr.io/goauthentik/fips-debian:trixie-slim-fips@sha256:078bb04a0d76569e7d6854bfbd1596e4e1e07739b6f970bb98e643cb17aa2be4 AS rust-toolchain
+FROM ghcr.io/goauthentik/fips-debian:trixie-slim-fips@sha256:0db219c9e2854756311e073f3c54563ffcebf9bd071a307d3d9c350cd7f9fd96 AS rust-toolchain
 
 ARG TARGETARCH
 ARG TARGETVARIANT
