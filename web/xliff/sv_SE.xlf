@@ -10769,7 +10769,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="se1f93749f9f86133">
   <source>Select one or more permissions...</source>
-  <target>Välj en eller flera rättigheter ...</target>
+  <target>Välj en eller flera behörigheter …</target>
 </trans-unit>
 <trans-unit id="s4607a8246d0d6265">
   <source>Avatar for <x id="0" equiv-text="${displayName}"/></source>
@@ -10797,7 +10797,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sea431948ed259f17">
   <source>Bind Existing...</source>
-  <target>Bind befintlig ...</target>
+  <target>Bind befintligt objekt …</target>
 </trans-unit>
 <trans-unit id="s6cd8c9a536fe9778">
   <source>Select a type to bind an existing object instead of creating a new one.</source>
@@ -10909,7 +10909,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="usedBy.description">
   <source>List of objects that are associated with this <x id="0" equiv-text="${verboseName}"/>.</source>
-  <target>Lista över objekt som är kopplade till denna <x id="0" equiv-text="${verboseName}"/>.</target>
+  <target>Lista över objekt som är kopplade till <x id="0" equiv-text="${verboseName}"/>.</target>
 </trans-unit>
 <trans-unit id="s2f93abbfddb3830d">
   <source>Object Name</source>
@@ -10974,11 +10974,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sccb6f4a3d1fb9434">
   <source>Grant Types</source>
-  <target>Typer av auktorisering</target>
+  <target>Auktoriseringstyper</target>
 </trans-unit>
 <trans-unit id="s89c63fb4a8cb6d2b">
   <source>Grant types this provider may use.</source>
-  <target>Typer av auktorisering som leverantören får använda.</target>
+  <target>Auktoriseringstyper som leverantören får använda.</target>
 </trans-unit>
 <trans-unit id="s86a9472dc09ecf48">
   <source>vCenter</source>
