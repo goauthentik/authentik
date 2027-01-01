@@ -1,5 +1,6 @@
 """Plex Source Serializer"""
 
+from django.http import QueryDict
 from django.shortcuts import get_object_or_404
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
@@ -18,6 +19,7 @@ from authentik.core.api.sources import SourceSerializer
 from authentik.core.api.used_by import UsedByMixin
 from authentik.core.api.utils import PassiveSerializer
 from authentik.flows.challenge import RedirectChallenge
+from authentik.flows.storage import FlowExecution
 from authentik.flows.views.executor import to_stage_response
 from authentik.rbac.decorators import permission_required
 from authentik.sources.plex.models import PlexSource, UserPlexSourceConnection
@@ -45,6 +47,14 @@ class PlexTokenRedeemSerializer(PassiveSerializer):
     """Serializer to redeem a plex token"""
 
     plex_token = CharField()
+    query = CharField(
+        required=False,
+        allow_blank=True,
+        help_text=(
+            "Query string of the flow page this request was sent from. "
+            "Used instead of the query stored in the session, which is shared by every tab."
+        ),
+    )
 
 
 class PlexSourceViewSet(UsedByMixin, ModelViewSet):
@@ -100,6 +110,10 @@ class PlexSourceViewSet(UsedByMixin, ModelViewSet):
             PlexSource, slug=request.query_params.get("slug", "")
         )
         plex_token = body.validated_data.get("plex_token", None)
+        # The session holds the query of whichever tab loaded a flow last, so prefer
+        # the query of the tab that is redeeming the token when the UI sends it.
+        if "query" in body.validated_data:
+            FlowExecution(request).query = QueryDict(body.validated_data["query"])
         if not plex_token:
             raise ValidationError("No plex token given")
         auth_api = PlexAuth(source, plex_token)

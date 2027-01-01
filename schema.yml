@@ -56026,6 +56026,10 @@ components:
         plex_token:
           type: string
           minLength: 1
+        query:
+          type: string
+          description: Query string of the flow page this request was sent from. Used
+            instead of the query stored in the session, which is shared by every tab.
       required:
       - plex_token
     Policy:

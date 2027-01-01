@@ -18,6 +18,12 @@
  */
 export interface PlexTokenRedeemRequest {
     plexToken: string;
+    /**
+     * Query string of the flow page this request was sent from. Used instead of the query stored in the session, which is shared by every tab.
+     * @type {string}
+     * @memberof PlexTokenRedeemRequest
+     */
+    query?: string;
 }
 
 /**
@@ -47,6 +53,7 @@ export function PlexTokenRedeemRequestFromJSONTyped(
     }
     return {
         plexToken: json["plex_token"],
+        query: json["query"] == null ? undefined : json["query"],
     };
 }
 
@@ -64,5 +71,6 @@ export function PlexTokenRedeemRequestToJSONTyped(
 
     return {
         plex_token: value["plexToken"],
+        query: value["query"],
     };
 }
