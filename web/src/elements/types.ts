@@ -1,7 +1,5 @@
 import type { OwnPropertyRecord, Writeable } from "#common/types";
 
-import type { DirectiveResult } from "lit-html/directive.js";
-
 import type { Context, ContextProvider, ContextType } from "@lit/context";
 import type {
     LitElement,
@@ -10,6 +8,7 @@ import type {
     ReactiveControllerHost,
     TemplateResult,
 } from "lit";
+import type { DirectiveResult } from "lit/directive.js";
 
 //#region HTML Helpers
 

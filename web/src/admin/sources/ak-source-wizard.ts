@@ -19,8 +19,8 @@ import { BaseSourceForm } from "#admin/sources/BaseSourceForm";
 import { SourcesApi, TypeCreate } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { customElement } from "@lit/reactive-element/decorators/custom-element.js";
 import { html } from "lit";
+import { customElement } from "lit/decorators.js";
 
 // Source types that render a button on the login page.
 const loginButtonSourceModels = [

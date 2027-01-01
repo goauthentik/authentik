@@ -33,12 +33,12 @@ import {
     ModelEnum,
 } from "@goauthentik/api";
 
-import { guard } from "lit-html/directives/guard.js";
 import { match, P } from "ts-pattern";
 
 import { msg, str } from "@lit/localize";
 import { html } from "lit";
 import { customElement } from "lit/decorators.js";
+import { guard } from "lit/directives/guard.js";
 
 const Status = BlueprintInstanceStatusEnum;
 

@@ -8,7 +8,7 @@ import { AKElement } from "#elements/Base";
 
 import { msg } from "@lit/localize";
 import { html, nothing } from "lit";
-import { property } from "lit/decorators/property.js";
+import { property } from "lit/decorators.js";
 
 export interface BreadcrumbItem {
     label: string;

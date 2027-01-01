@@ -164,7 +164,7 @@ function restrictedBrowserGlobalsRule(): DummyRuleMap["no-restricted-globals"] {
 //#region Override generation
 
 /** A restricted-import pattern: a set of gitignore-style globs plus a message. */
-interface RestrictedPattern {
+export interface RestrictedPattern {
     group: string[];
     message: string;
 }
@@ -200,7 +200,10 @@ function crossRuntimePatterns(
  *
  * @returns An array of oxlint `overrides` entries.
  */
-export function createRuntimeOverrides(packageNamespace: string): OxlintOverride[] {
+export function createRuntimeOverrides(
+    packageNamespace: string,
+    extraPatterns: readonly RestrictedPattern[] = [],
+): OxlintOverride[] {
     const overrides: OxlintOverride[] = [];
 
     for (const packageName of RuntimePackageNamesRecord.browser) {
@@ -211,10 +214,13 @@ export function createRuntimeOverrides(packageNamespace: string): OxlintOverride
                     "warn",
                     {
                         paths: ambiguousNodeBuiltinPaths(),
-                        patterns: crossRuntimePatterns(packageNamespace, "browser", [
-                            "node",
-                            "worker",
-                        ]),
+                        patterns: [
+                            ...extraPatterns,
+                            ...crossRuntimePatterns(packageNamespace, "browser", [
+                                "node",
+                                "worker",
+                            ]),
+                        ],
                     },
                 ],
                 "no-restricted-globals": restrictedBrowserGlobalsRule(),
@@ -230,10 +236,13 @@ export function createRuntimeOverrides(packageNamespace: string): OxlintOverride
                     "warn",
                     {
                         paths: ambiguousNodeBuiltinPaths(),
-                        patterns: crossRuntimePatterns(packageNamespace, "node", [
-                            "browser",
-                            "worker",
-                        ]),
+                        patterns: [
+                            ...extraPatterns,
+                            ...crossRuntimePatterns(packageNamespace, "node", [
+                                "browser",
+                                "worker",
+                            ]),
+                        ],
                     },
                 ],
                 "no-restricted-globals": restrictedBrowserGlobalsRule(),
@@ -251,11 +260,14 @@ export function createRuntimeOverrides(packageNamespace: string): OxlintOverride
                         paths: allNodeBuiltinPaths(
                             `A "shared"/"common" module assumes no runtime and must not import Node built-ins.`,
                         ),
-                        patterns: crossRuntimePatterns(packageNamespace, "agnostic", [
-                            "browser",
-                            "node",
-                            "worker",
-                        ]),
+                        patterns: [
+                            ...extraPatterns,
+                            ...crossRuntimePatterns(packageNamespace, "agnostic", [
+                                "browser",
+                                "node",
+                                "worker",
+                            ]),
+                        ],
                     },
                 ],
             },

@@ -5,8 +5,8 @@ import { renderForm } from "#admin/providers/scim/SCIMProviderFormForm";
 import { PaginatedSCIMMappingList, type SCIMProvider } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { customElement, state } from "@lit/reactive-element/decorators.js";
 import { html } from "lit";
+import { customElement, state } from "lit/decorators.js";
 
 @customElement("ak-application-wizard-provider-for-scim")
 export class ApplicationWizardSCIMProvider extends ApplicationWizardProviderForm<SCIMProvider> {

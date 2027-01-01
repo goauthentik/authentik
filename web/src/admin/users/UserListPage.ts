@@ -44,11 +44,10 @@ import { UserImpersonateForm } from "#admin/users/UserImpersonateForm";
 
 import { CoreApi, CoreUsersExportCreateRequest, User, UserPath } from "@goauthentik/api";
 
-import { guard } from "lit-html/directives/guard.js";
-
 import { msg, str } from "@lit/localize";
 import { css, CSSResult, html, nothing, TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
+import { guard } from "lit/directives/guard.js";
 
 const recoveryButtonStyles = css`
     #recovery-request-buttons {

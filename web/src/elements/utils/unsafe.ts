@@ -7,10 +7,10 @@ import {
 } from "#elements/types";
 
 import { spread } from "@open-wc/lit-helpers";
-import { html as staticHTML, unsafeStatic } from "lit-html/static.js";
 
 import { LitElement, nothing, PropertyDeclaration } from "lit";
 import { guard } from "lit/directives/guard.js";
+import { html as staticHTML, unsafeStatic } from "lit/static-html.js";
 
 /**
  * Asserts that a custom element with the given tag name is registered.

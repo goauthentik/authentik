@@ -8,10 +8,9 @@ import type { IdentificationStage } from "#flow/stages/identification/Identifica
 
 import { ConsoleLogger } from "#logger/browser";
 
-import { createRef, Ref } from "lit-html/directives/ref.js";
-
 import { msg } from "@lit/localize";
 import { css, html, ReactiveController } from "lit";
+import { createRef, Ref } from "lit/directives/ref.js";
 
 // TODO: Remove in 2027.2 or later. See #27036
 const LEGACY_USER_KEY = "authentik-remember-me-user" as PersistenceKey;

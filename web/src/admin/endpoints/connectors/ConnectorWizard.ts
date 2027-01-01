@@ -15,7 +15,7 @@ import { TypeCreateWizardPageLayouts } from "#elements/wizard/TypeCreateWizardPa
 import { EndpointsApi, TypeCreate } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { customElement } from "@lit/reactive-element/decorators/custom-element.js";
+import { customElement } from "lit/decorators.js";
 
 @customElement("ak-endpoint-connector-wizard")
 export class AKEndpointConnectorWizard extends CreateWizard {

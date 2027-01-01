@@ -5,9 +5,8 @@ import { SlottedTemplateResult } from "#elements/types";
 
 import { EndpointsApi } from "@goauthentik/api";
 
-import { guard } from "lit-html/directives/guard.js";
-
 import { msg } from "@lit/localize";
+import { guard } from "lit/directives/guard.js";
 
 export function IconEnrollmentTokenCopyButton(tokenUuid?: string | null): SlottedTemplateResult {
     return guard([], () => {

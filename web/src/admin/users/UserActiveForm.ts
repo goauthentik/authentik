@@ -12,7 +12,7 @@ import { CoreApi, User } from "@goauthentik/api";
 
 import { str } from "@lit/localize";
 import { msg } from "@lit/localize/init/install";
-import { html } from "lit-html";
+import { html } from "lit";
 import { customElement } from "lit/decorators.js";
 
 /**

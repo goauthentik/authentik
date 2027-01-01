@@ -1,7 +1,7 @@
 import { SlottedTemplateResult } from "#elements/types";
 
 import { msg, str } from "@lit/localize";
-import { html } from "lit-html";
+import { html } from "lit";
 
 export type WizardButton =
     | { kind: "back"; label?: string; destination: string }

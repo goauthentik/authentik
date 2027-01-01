@@ -300,9 +300,6 @@ importers:
       '@lit/localize-tools':
         specifier: ^0.8.2
         version: 0.8.2
-      '@lit/reactive-element':
-        specifier: ^2.1.2
-        version: 2.1.2
       '@lit/task':
         specifier: ^1.0.3
         version: 1.0.3
@@ -450,12 +447,6 @@ importers:
       lit-analyzer:
         specifier: ^2.0.3
         version: 2.0.3
-      lit-element:
-        specifier: ^4.2.2
-        version: 4.2.2
-      lit-html:
-        specifier: ^3.3.3
-        version: 3.3.3
       maplibre-gl:
         specifier: ^6.20.0
         version: 6.20.0(@types/react@19.3.3)(react@19.3.1)(use-sync-external-store@1.6.0(react@19.3.1))

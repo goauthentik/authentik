@@ -2,7 +2,7 @@ import { AKElement } from "#elements/Base";
 
 import { css, html, nothing } from "lit";
 import { customElement } from "lit/decorators.js";
-import { property } from "lit/decorators/property.js";
+import { property } from "lit/decorators.js";
 
 export const bookmarkStates = ["hidden", "marked", "unmarked"] as const;
 

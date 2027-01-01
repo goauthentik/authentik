@@ -21,7 +21,7 @@ import { AccessRequestFulfillForm } from "#admin/requests/AccessRequestFulfillFo
 import { GrantRequest, RequestsApi, RequestStatus } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { html, nothing } from "lit-html";
+import { html, nothing } from "lit";
 import { customElement } from "lit/decorators.js";
 
 function statusLabel(status: RequestStatus): string {

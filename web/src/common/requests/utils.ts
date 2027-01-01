@@ -2,7 +2,7 @@ import { SlottedTemplateResult } from "#elements/types";
 
 import { RequestableTarget } from "@goauthentik/api";
 
-import { html, nothing } from "lit-html";
+import { html, nothing } from "lit";
 
 /**
  * Renders the first of a list of RequestableTargets (an Application or Application

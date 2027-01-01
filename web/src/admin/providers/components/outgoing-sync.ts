@@ -1,7 +1,7 @@
 import { OutgoingSyncDeleteAction } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { html } from "lit-html";
+import { html } from "lit";
 import "#components/ak-radio-input";
 
 export function userDeleteAction(value: OutgoingSyncDeleteAction | undefined) {

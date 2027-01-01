@@ -6,7 +6,7 @@ import type { IconEditButtonOptions, SplitIconName } from "#elements/dialogs/sha
 import type { LitPropertyRecord, SlottedTemplateResult } from "#elements/types";
 
 import { msg, str } from "@lit/localize";
-import { html } from "lit-html";
+import { html } from "lit";
 
 const isSplitIconName = (v: unknown): v is SplitIconName =>
     typeof v === "object" && v !== null && ("name" in v || "ariaName" in v);

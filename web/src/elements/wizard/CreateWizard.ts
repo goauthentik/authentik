@@ -27,12 +27,11 @@ import { AKWizard } from "#elements/wizard/Wizard";
 
 import { TypeCreate } from "@goauthentik/api";
 
-import { guard } from "lit-html/directives/guard.js";
-import { createRef, ref } from "lit-html/directives/ref.js";
-
 import { msg, str } from "@lit/localize";
 import { html, PropertyValues } from "lit";
 import { property } from "lit/decorators.js";
+import { guard } from "lit/directives/guard.js";
+import { createRef, ref } from "lit/directives/ref.js";
 
 export class CreateWizard extends AKElement implements TransclusionChildElement {
     /**

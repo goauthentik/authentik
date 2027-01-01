@@ -10,12 +10,11 @@ import {
     P4Disposition,
 } from "#styles/patternfly/constants";
 
-import { guard } from "lit-html/directives/guard.js";
-
 import { msg } from "@lit/localize";
 import { css, html } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
+import { guard } from "lit/directives/guard.js";
 
 /**
  * @class Banner

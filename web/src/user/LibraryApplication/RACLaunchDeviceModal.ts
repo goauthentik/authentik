@@ -7,7 +7,7 @@ import { SlottedTemplateResult } from "#elements/types";
 import { Application, RACDevice, RACDeviceProtocol, RacApi } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { html } from "lit-html";
+import { html } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
 @customElement("ak-library-rac-device-launch")

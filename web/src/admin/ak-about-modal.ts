@@ -20,13 +20,12 @@ import {
     Version,
 } from "@goauthentik/api";
 
-import { ref } from "lit-html/directives/ref.js";
-import { styleMap } from "lit-html/directives/style-map.js";
-import { until } from "lit-html/directives/until.js";
-
 import { msg } from "@lit/localize";
 import { css, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
+import { ref } from "lit/directives/ref.js";
+import { styleMap } from "lit/directives/style-map.js";
+import { until } from "lit/directives/until.js";
 
 type AboutEntry = [label: string, content?: SlottedTemplateResult];
 

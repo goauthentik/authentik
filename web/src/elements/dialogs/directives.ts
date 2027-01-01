@@ -8,15 +8,8 @@ import { ElementConstructorBoundary } from "#elements/errors/boundaries";
 import type { LitPropertyRecord } from "#elements/types";
 import { isAKElementConstructor, StrictUnsafe } from "#elements/utils/unsafe";
 
-import {
-    directive,
-    Directive,
-    DirectiveResult,
-    PartInfo,
-    PartType,
-} from "lit-html/async-directive.js";
-
 import { ElementPart, noChange } from "lit";
+import { directive, Directive, DirectiveResult, PartInfo, PartType } from "lit/async-directive.js";
 
 //#region Directives
 
