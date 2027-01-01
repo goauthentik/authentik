@@ -6300,8 +6300,9 @@ msgid ""
 "Invitation is given. By default this Stage will cancel the Flow when no "
 "invitation is given."
 msgstr ""
-"Om flaggan aktiveras går fasen vidare till nästa fas när ingen inbjudan har "
-"angetts. Som standard avbryter fasen flödet om ingen inbjudan har angetts."
+"Om flaggan aktiveras går steget vidare till nästa steg när ingen inbjudan "
+"har angetts. Som standard avbryter steget flödet om ingen inbjudan har "
+"angetts."
 
 #: authentik/stages/invitation/models.py
 msgid "Invitation Stage"
@@ -6314,7 +6315,7 @@ msgstr "Inbjudningssteg"
 #: authentik/stages/invitation/models.py
 msgid "When set, only the configured flow can use this invitation."
 msgstr ""
-"När detta är angivet kan endast det konfigurerade flödet använda inbjudan."
+"När detta har angetts kan endast det konfigurerade flödet använda inbjudan."
 
 #: authentik/stages/invitation/models.py
 msgid "When enabled, the invitation will be deleted after usage."
@@ -6594,12 +6595,12 @@ msgstr "Det finns ingen väntande användare."
 #: authentik/stages/user_login/models.py
 msgid "Bind sessions created by this stage to the configured network"
 msgstr ""
-"Knyt sessioner som skapas i den här fasen till det konfigurerade nätverket."
+"Knyt sessioner som skapas i det här steget till det konfigurerade nätverket."
 
 #: authentik/stages/user_login/models.py
 msgid "Bind sessions created by this stage to the configured GeoIP location"
 msgstr ""
-"Knyt sessioner som skapas i den här fasen till den konfigurerade GeoIP-"
+"Knyt sessioner som skapas i det här steget till den konfigurerade GeoIP-"
 "platsen."
 
 #: authentik/stages/user_login/models.py
