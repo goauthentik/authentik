@@ -69,7 +69,12 @@ class WSFedEntryView(PolicyAccessView):
             return HttpResponse("Unsupported WS-Federation action", status=400)
 
     def ws_fed_sign_in(self) -> HttpResponse:
-        planner = FlowPlanner(self.provider.authorization_flow)
+        authorization_flow = self.provider.authorization_flow
+        if not authorization_flow:
+            return bad_request_message(
+                self.request, _("This provider has no authorization flow configured.")
+            )
+        planner = FlowPlanner(authorization_flow)
         planner.allow_empty_flows = True
         try:
             plan = planner.plan(
@@ -86,10 +91,7 @@ class WSFedEntryView(PolicyAccessView):
         except FlowNonApplicableException:
             raise Http404 from None
         plan.append_stage(in_memory_stage(WSFedFlowFinalView))
-        return plan.to_redirect(
-            self.request,
-            self.provider.authorization_flow,
-        )
+        return plan.to_redirect(self.request, authorization_flow)
 
     def ws_fed_sign_out(self) -> HttpResponse:
         flow = self.provider.invalidation_flow or self.request.brand.flow_invalidation
