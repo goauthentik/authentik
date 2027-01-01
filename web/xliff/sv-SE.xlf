@@ -288,7 +288,7 @@
 </trans-unit>
 <trans-unit id="sf45a0d2f00bcc6ff">
   <source>no tabs defined</source>
-  <target>inga flikar definierade</target>
+  <target>Inga flikar definierade</target>
 </trans-unit>
 <trans-unit id="s355b21b89ce5d9c5">
   <source>Details</source>
@@ -344,7 +344,7 @@
 </trans-unit>
 <trans-unit id="s7e537ad68d7c16e1">
   <source>User was written to</source>
-  <target>Användaruppgifter skrevs</target>
+  <target>Användaruppgifter skrevs till</target>
 </trans-unit>
 <trans-unit id="sa0e0bdd7e244416b">
   <source>Suspicious request</source>
@@ -360,7 +360,7 @@
 </trans-unit>
 <trans-unit id="s92ca679592a36b35">
   <source>Secret was rotated</source>
-  <target>Hemligheten roterades</target>
+  <target>Hemligheten byttes</target>
 </trans-unit>
 <trans-unit id="s8a1d9403ca90989b">
   <source>Invitation used</source>
@@ -496,7 +496,7 @@
 </trans-unit>
 <trans-unit id="sff930bf2834e2201">
   <source>Service account (internal)</source>
-  <target>Tjänstkonto (internt)</target>
+  <target>Tjänstekonto (internt)</target>
 </trans-unit>
 <trans-unit id="s08df8d0a773a3ea0">
   <source>Remove item</source>
@@ -616,11 +616,11 @@
 </trans-unit>
 <trans-unit id="s113c05ef9996ca4b">
   <source>Embedded outpost is not configured correctly.</source>
-  <target>Inbäddad utpost är inte korrekt konfigurerad.</target>
+  <target>Den inbäddade utposten är felaktigt konfigurerad.</target>
 </trans-unit>
 <trans-unit id="seb5ba88f21937c98">
   <source>Check outposts.</source>
-  <target>Kontrollera utposter.</target>
+  <target>Kontrollera utposterna.</target>
 </trans-unit>
 <trans-unit id="sd0bc94e11935ee5a">
   <source>HTTPS is not detected correctly</source>
@@ -652,7 +652,7 @@
 </trans-unit>
 <trans-unit id="s713d147e1761d0f0">
   <source>Up-to-date!</source>
-  <target>Aktuell!</target>
+  <target>Uppdaterad!</target>
 </trans-unit>
 <trans-unit id="s00bcaadd620a11f8">
   <source>Latest version unknown</source>
@@ -664,11 +664,11 @@
 </trans-unit>
 <trans-unit id="s341ab68d4130de20">
   <source>No workers connected. Background tasks will not run.</source>
-  <target>Inga arbetarprocesser är anslutna. Bakgrundsuppgifter körs inte.</target>
+  <target>Inga arbetsprocesser är anslutna. Bakgrundsuppgifter körs inte.</target>
 </trans-unit>
 <trans-unit id="s82cced87e15e0665">
   <source>Worker with incorrect version connected.</source>
-  <target>En arbetarprocess med fel version är ansluten.</target>
+  <target>En arbetsprocess med fel version är ansluten.</target>
 </trans-unit>
 <trans-unit id="s98327528f00365a7">
   <source>Failed to fetch data.</source>
@@ -884,11 +884,11 @@
 </trans-unit>
 <trans-unit id="sfd81bd296e2f7585">
   <source>Submit action</source>
-  <target>Skicka åtgärd</target>
+  <target>Skicka</target>
 </trans-unit>
 <trans-unit id="s5baec8151f4a4433">
   <source>Cancel action</source>
-  <target>Avbryt åtgärd</target>
+  <target>Avbryt</target>
 </trans-unit>
 <trans-unit id="sbcdf61483337948a">
   <source>Successfully updated schedule.</source>
@@ -1028,7 +1028,7 @@
 </trans-unit>
 <trans-unit id="s2139d19009989a19">
   <source>Successful tasks</source>
-  <target>Lyckade uppgifter</target>
+  <target>Uppgifter som lyckats</target>
 </trans-unit>
 <trans-unit id="s0787cd9eab5aa6e3">
   <source>Error tasks</source>
@@ -1160,7 +1160,7 @@
 </trans-unit>
 <trans-unit id="s317f3ab0da3d068a">
   <source>Not a valid slug</source>
-  <target>Ogiltig slug</target>
+  <target>Ogiltig URL-identifierare</target>
 </trans-unit>
 <trans-unit id="s0268ce9f2abb84de">
   <source>Configure the Application</source>
@@ -1196,7 +1196,7 @@
 </trans-unit>
 <trans-unit id="s0639662111324466">
   <source>Policy engine mode</source>
-  <target>Läge för policyhanteraren</target>
+  <target>Läge för policyutvärderingsmotorn</target>
 </trans-unit>
 <trans-unit id="se2b29e6cfe59414c">
   <source>UI Settings</source>
@@ -1476,7 +1476,7 @@
 </trans-unit>
 <trans-unit id="s1889ba2eaeec2f1e">
   <source>When enabled, code-based multi-factor authentication can be used by appending a semicolon and the TOTP code to the password. This should only be enabled if all users that will bind to this provider have a TOTP device configured, as otherwise a password may incorrectly be rejected if it contains a semicolon.</source>
-  <target>När funktionen är aktiverad kan kodbaserad flerfaktorsautentisering användas genom att lägga till ett semikolon och TOTP-koden efter lösenordet. Aktivera endast detta om alla användare som ska bindas till leverantören har en TOTP-enhet konfigurerad, annars kan ett lösenord som innehåller ett semikolon felaktigt avvisas.</target>
+  <target>När funktionen är aktiverad kan kodbaserad flerfaktorsautentisering användas genom att lägga till ett semikolon och TOTP-koden efter lösenordet. Aktivera bara funktionen om alla användare som ska använda leverantören har konfigurerat en TOTP-enhet. Annars kan ett lösenord som innehåller ett semikolon felaktigt avvisas.</target>
 </trans-unit>
 <trans-unit id="s4647b2c92638d6fd">
   <source>The certificate for the above configured Base DN. As a fallback, the provider uses a self-signed certificate.</source>
@@ -1524,7 +1524,7 @@
 </trans-unit>
 <trans-unit id="s6773ec2a233bbf41">
   <source>Flow used for unbinding users.</source>
-  <target>Flöde som används för att ta bort användarbindningar.</target>
+  <target>Flöde som används för att koppla bort användare.</target>
 </trans-unit>
 <trans-unit id="sfe388f0313f52da2">
   <source>Protocol settings</source>
@@ -1584,7 +1584,7 @@
 </trans-unit>
 <trans-unit id="sa3056b3252b4b52c">
   <source>Back-channel</source>
-  <target>Backchannel</target>
+  <target>Bakkanal</target>
 </trans-unit>
 <trans-unit id="saa3d821fc889a636">
   <source>Server-to-server logout notifications</source>
@@ -1592,7 +1592,7 @@
 </trans-unit>
 <trans-unit id="s9f448d01a0354e8e">
   <source>Front-channel</source>
-  <target>Frontchannel</target>
+  <target>Frontkanal</target>
 </trans-unit>
 <trans-unit id="s83ba71823baf9a51">
   <source>Browser iframe logout notifications</source>
@@ -1676,7 +1676,7 @@
 </trans-unit>
 <trans-unit id="s2e527acc2a73da87">
   <source>The logout method determines how the logout URI is called — back-channel (server-to-server) or front-channel (browser iframe).</source>
-  <target>Utloggningsmetoden avgör hur utloggnings-URI:n anropas — bakkanal (server till server) eller framkanal (iframe i webbläsaren).</target>
+  <target>Utloggningsmetoden avgör hur utloggnings-URI:n anropas – bakkanal (server till server) eller frontkanal (iframe i webbläsaren).</target>
 </trans-unit>
 <trans-unit id="s55787f4dfcdce52b">
   <source>Signing Key</source>
@@ -2188,11 +2188,11 @@
 </trans-unit>
 <trans-unit id="scb58b8a60cad8762">
   <source>Default relay state</source>
-  <target>Standardvärde för vidarebefordringsstatus</target>
+  <target>Standardvärde för relay state</target>
 </trans-unit>
 <trans-unit id="s6827a456c9dfc6ee">
   <source>When using IDP-initiated logins, the relay state will be set to this value.</source>
-  <target>Vid IDP-initierade inloggningar ställs vidarebefordringsstatus in till detta värde.</target>
+  <target>Vid IdP-initierade inloggningar får relay state detta värde.</target>
 </trans-unit>
 <trans-unit id="s9839619155ed2cf6">
   <source>Default NameID Policy</source>
@@ -2320,11 +2320,11 @@
 </trans-unit>
 <trans-unit id="s4d3933feb8dc7cee">
   <source>Enable dry-run mode</source>
-  <target>Aktivera testkörningsläge</target>
+  <target>Aktivera provkörningsläge</target>
 </trans-unit>
 <trans-unit id="s8c9ca09b5eeb5ae9">
   <source>When enabled, mutating requests will be dropped and logged instead.</source>
-  <target>När alternativet är aktiverat ignoreras ändringsbegäranden och loggas i stället.</target>
+  <target>När alternativet är aktiverat släpps ändringsbegäranden och loggas i stället.</target>
 </trans-unit>
 <trans-unit id="sc0d0890fbd46ef62">
   <source>Exclude service accounts</source>
@@ -2520,7 +2520,7 @@
 </trans-unit>
 <trans-unit id="sc668815044e218c2">
   <source>Delegated Subject</source>
-  <target>Delegerat ämne</target>
+  <target>Delegerad identitet</target>
 </trans-unit>
 <trans-unit id="s2e707072d5a9615d">
   <source>Email address of the user the actions of authentik will be delegated to.</source>
@@ -2544,7 +2544,7 @@
 </trans-unit>
 <trans-unit id="s3906cd4a102867a3">
   <source>Suspend</source>
-  <target>Pausa kontot</target>
+  <target>Stäng av kontot tillfälligt</target>
 </trans-unit>
 <trans-unit id="s4acb0250d735c2a9">
   <source>Do Nothing</source>
@@ -2584,11 +2584,11 @@
 </trans-unit>
 <trans-unit id="s25c2392ffcb78df2">
   <source>Tenant ID</source>
-  <target>Klientorganisations-id</target>
+  <target>Klientorganisations-ID</target>
 </trans-unit>
 <trans-unit id="s89e4e698cdb1187f">
   <source>ID of the tenant accounts will be synced into.</source>
-  <target>ID för klientorganisationen som konton synkroniseras till.</target>
+  <target>ID för klientorganisationen som kontona synkroniseras till.</target>
 </trans-unit>
 <trans-unit id="s56bc67239b9255a2">
   <source>Delete authorization on disconnect</source>
@@ -2636,7 +2636,7 @@
 </trans-unit>
 <trans-unit id="s3b579c4bb6b447ae">
   <source>Successfully triggered sync.</source>
-  <target>Synkronisering utlöstes.</target>
+  <target>Synkroniseringen startades.</target>
 </trans-unit>
 <trans-unit id="s5deac600e329de1b">
   <source>Log messages</source>
@@ -2644,11 +2644,11 @@
 </trans-unit>
 <trans-unit id="sc4bf1a365af696eb">
   <source>Override dry-run mode</source>
-  <target>Åsidosätt testkörningsläge</target>
+  <target>Åsidosätt provkörningsläge</target>
 </trans-unit>
 <trans-unit id="s94a5233931be4110">
   <source>When enabled, this sync will still execute mutating requests regardless of the dry-run mode in the provider.</source>
-  <target>När alternativet är aktiverat utför synkroniseringen ändrande begäranden oavsett leverantörens testkörningsläge.</target>
+  <target>När alternativet är aktiverat skickar synkroniseringen även ändringsbegäranden oavsett leverantörens provkörningsläge.</target>
 </trans-unit>
 <trans-unit id="s05073d2537b45d1a">
   <source>Sync</source>
@@ -2708,7 +2708,7 @@
 </trans-unit>
 <trans-unit id="sc2473aae093ce256">
   <source>Dry-run</source>
-  <target>Testkörning</target>
+  <target>Provkörning</target>
 </trans-unit>
 <trans-unit id="sd520a4089006ca93">
   <source>Update Google Workspace Provider</source>
@@ -3060,7 +3060,7 @@
 </trans-unit>
 <trans-unit id="sda4e78c19f5b6f35">
   <source>The policy takes a random time to execute. This controls the minimum time it will take.</source>
-  <target>Policyn tar slumpmässigt lång tid att köra. Detta styr den kortaste tiden körningen kan ta.</target>
+  <target>Policyns körtid varierar. Detta anger den kortaste möjliga tiden.</target>
 </trans-unit>
 <trans-unit id="s1d30ff9ba938e68d">
   <source>Wait (max)</source>
@@ -3204,7 +3204,7 @@
 </trans-unit>
 <trans-unit id="sb3651834cca86735">
   <source>Minimum amount of Symbols Characters</source>
-  <target>Minsta antal symboltecken</target>
+  <target>Minsta antal symboler</target>
 </trans-unit>
 <trans-unit id="sc2f116c0ea77d58a">
   <source>Error message</source>
@@ -3212,7 +3212,7 @@
 </trans-unit>
 <trans-unit id="s21d0e290c51a8ef9">
   <source>Symbol charset</source>
-  <target>Symbolteckenuppsättning</target>
+  <target>Uppsättning symboltecken</target>
 </trans-unit>
 <trans-unit id="s545d99afa61e4095">
   <source>Characters which are considered as symbols.</source>
@@ -3252,7 +3252,7 @@
 </trans-unit>
 <trans-unit id="se8a81c75b6e30a33">
   <source>Field key to check, field keys defined in Prompt stages are available.</source>
-  <target>Fältnyckel att kontrollera. Fältnycklar som definieras i frågesteg är tillgängliga.</target>
+  <target>Fältnyckel att kontrollera. De fältnycklar som definieras i inmatningsstegen kan användas.</target>
 </trans-unit>
 <trans-unit id="s2f8c4cf12350a36c">
   <source>Check static rules</source>
@@ -3411,7 +3411,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s5c18f85cda6e89be">
   <source>Connections</source>
-  <target>Kontakter</target>
+  <target>Anslutningar</target>
 </trans-unit>
 <trans-unit id="s168565f5ac74a89f">
   <source>Update RAC Provider</source>
@@ -3587,7 +3587,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="sb6fcdabf769208a1">
   <source>Failed to fetch application "<x id="0" equiv-text="${this.applicationSlug}"/>".</source>
-  <target>Kunde inte hämta applikationen &quot;<x id="0" equiv-text="${this.applicationSlug}"/>&quot;.</target>
+  <target>Det gick inte att hämta programmet ”<x id="0" equiv-text="${this.applicationSlug}"/>”.</target>
 </trans-unit>
 <trans-unit id="application.outpost.missing.warning">
   <source>Warning: Application is not used by any Outpost.</source>
@@ -3807,7 +3807,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s1d3f07bfba32fc84">
   <source>Certificate used for signing device compliance challenges.</source>
-  <target>Certifikat som används för att signera utmaningar vid kontroll av enheters efterlevnad.</target>
+  <target>Certifikat som används för att signera utmaningar vid kontroll av enheternas efterlevnad.</target>
 </trans-unit>
 <trans-unit id="sb85ffe141d7c229d">
   <source>Session duration</source>
@@ -3827,7 +3827,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s3f009bda38b93134">
   <source>Interval how frequently the agent tries to update its config.</source>
-  <target>Intervall för hur ofta agenten försöker uppdatera sin konfiguration.</target>
+  <target>Hur ofta agenten försöker uppdatera sin konfiguration.</target>
 </trans-unit>
 <trans-unit id="seb040746311faa64">
   <source>Unix settings</source>
@@ -3887,7 +3887,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s3a38fceae14534dd">
   <source>Device access groups</source>
-  <target>Enhetsåtkomstgrupper</target>
+  <target>Åtkomstgrupper för enheter</target>
 </trans-unit>
 <trans-unit id="sbe0fb540e9dee187">
   <source>Create groups of devices to manage access.</source>
@@ -3955,7 +3955,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="sd80b0b8aeae3abe3">
   <source>User password writeback</source>
-  <target>Tillbakaskrivning av användarlösenord</target>
+  <target>Återskrivning av användarlösenord</target>
 </trans-unit>
 <trans-unit id="sf52ff57fd136cc2f">
   <source>Enable this option to write password changes made in authentik back to Kerberos. Ignored if sync is disabled.</source>
@@ -3987,7 +3987,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s2386539a0bd62fab">
   <source>Sync connection settings</source>
-  <target>Inställningar för synkroniseringsanslutning</target>
+  <target>Inställningar för synkroniseringsanslutningen</target>
 </trans-unit>
 <trans-unit id="s3cc2b33d2a8000d3">
   <source>KAdmin type</source>
@@ -4103,7 +4103,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s42b57339ad2f3ac7">
   <source>Delete Not Found Objects</source>
-  <target>Ta bort objekt som inte hittas</target>
+  <target>Ta bort objekt som saknas</target>
 </trans-unit>
 <trans-unit id="se3b26b762110bda0">
   <source>Delete authentik users and groups which were previously supplied by this source, but are now missing from it.</source>
@@ -4271,7 +4271,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s3926da5b20cdf3b6">
   <source>URL used to request the initial token. This URL is only required for OAuth 1.</source>
-  <target>URL som används för att begära det första tokenet. Denna URL krävs endast för OAuth 1.</target>
+  <target>URL som används för att begära den första tokenen. Den här URL:en krävs bara för OAuth 1.</target>
 </trans-unit>
 <trans-unit id="s199b55513a739f43">
   <source>OIDC Well-known URL</source>
@@ -4335,7 +4335,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s91f389c796720a81">
   <source>Load servers</source>
-  <target>Läs in servrar</target>
+  <target>Hämta serverlista</target>
 </trans-unit>
 <trans-unit id="s4f820625804ed29b">
   <source>Re-authenticate with Plex</source>
@@ -4351,7 +4351,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s216eb300543edd91">
   <source>Select which server a user has to be a member of to be allowed to authenticate.</source>
-  <target>Välj vilken server användaren måste tillhöra för att få autentisera sig.</target>
+  <target>Välj vilken server användaren måste vara medlem i för att få autentisera sig.</target>
 </trans-unit>
 <trans-unit id="s4b9501c321dc4922">
   <source>Plex Attribute mapping</source>
@@ -4439,7 +4439,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s37b8d48b9416fc25">
   <source>When selected, encrypted assertions will be decrypted using this keypair.</source>
-  <target>När detta väljs dekrypteras krypterade intyg med det här nyckelparet.</target>
+  <target>När alternativet är valt dekrypteras krypterade intyg med det här nyckelparet.</target>
 </trans-unit>
 <trans-unit id="s924a87f37bc0201e">
   <source>SAML Attribute mapping</source>
@@ -4689,7 +4689,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s59bf194136d0d13a">
   <source>Used to login using a flow executor</source>
-  <target>Används för att logga in via en flödeskörning</target>
+  <target>Används för inloggning via en flödeskörning</target>
 </trans-unit>
 <trans-unit id="s78fd8c03f8c967f3">
   <source>Tokens</source>
@@ -4813,7 +4813,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s5d4669050d36a5ab">
   <source>Select a recovery flow...</source>
-  <target>Välj ett återställningsflöde ...</target>
+  <target>Välj ett återställningsflöde …</target>
 </trans-unit>
 <trans-unit id="s836aa192b30c21da">
   <source>Unenrollment flow</source>
@@ -4821,7 +4821,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s796ab9d9a9131241">
   <source>Select an unenrollment flow...</source>
-  <target>Välj ett avregistreringsflöde ...</target>
+  <target>Välj ett avregistreringsflöde …</target>
 </trans-unit>
 <trans-unit id="s081d3c4b47a6ff83">
   <source>If set, users are able to unenroll themselves using this flow. If no flow is set, option is not shown.</source>
@@ -5033,11 +5033,11 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="sf466142da6a65052">
   <source>Impersonate</source>
-  <target>Anta identitet</target>
+  <target>Anta användarens identitet</target>
 </trans-unit>
 <trans-unit id="s43fe853bf219a9b8">
   <source>Temporarily assume the identity of this user</source>
-  <target>Anta tillfälligt denna användares identitet</target>
+  <target>Anta tillfälligt användarens identitet</target>
 </trans-unit>
 <trans-unit id="s58888ef1ee9b5bb8">
   <source>User status</source>
@@ -5085,11 +5085,11 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="sac6c67e92bd30229">
   <source>Assign Additional Users</source>
-  <target>Tilldela ytterligare användare</target>
+  <target>Lägg till fler användare</target>
 </trans-unit>
 <trans-unit id="s4c41f3f4c23e8eaa">
   <source>Warning: This group is configured with superuser access. Added users will have superuser access.</source>
-  <target>Varning: Gruppen är konfigurerad med superanvändaråtkomst. Tillagda användare får superanvändaråtkomst.</target>
+  <target>Varning: Gruppen har superanvändarbehörighet. Användare som läggs till får samma behörighet.</target>
 </trans-unit>
 <trans-unit id="s462975174949cfc0">
   <source>New User</source>
@@ -5113,7 +5113,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s634448e4942cf452">
   <source>Edit the notes attribute of this group to add notes here.</source>
-  <target>Redigera gruppens anteckningsattribut för att lägga till anteckningar här.</target>
+  <target>Redigera gruppens attribut för anteckningar för att lägga till anteckningar här.</target>
 </trans-unit>
 <trans-unit id="sb26035b596566abf">
   <source>Unnamed</source>
@@ -5349,7 +5349,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s5c5f240cbb6d0bae">
   <source>When a user with the selected Role creates an object, the Initial Permissions will be applied to that object.</source>
-  <target>När en användare med den valda rollen skapar ett objekt tillämpas de ursprungliga behörigheterna på objektet.</target>
+  <target>När en användare med den valda rollen skapar ett objekt tillämpas de inledande behörigheterna på objektet.</target>
 </trans-unit>
 <trans-unit id="s93f04537efda1b24">
   <source>Available Permissions</source>
@@ -5361,7 +5361,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s0ea71d53764d781c">
   <source>Permissions to grant when a new object is created.</source>
-  <target>Behörigheter att ge när ett nytt objekt skapas.</target>
+  <target>Behörigheter som ska tilldelas när ett nytt objekt skapas.</target>
 </trans-unit>
 <trans-unit id="s891cd64acabf23bf">
   <source>Initial Permissions</source>
@@ -5389,7 +5389,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s0433d667ea6eec1a">
   <source>The name of an invitation must be a slug: only lower case letters, numbers, and the hyphen are permitted here.</source>
-  <target>Namnet på en inbjudan måste vara en slug: endast gemener, siffror och bindestreck tillåts.</target>
+  <target>Namnet på en inbjudan måste vara en URL-identifierare med endast gemener, siffror och bindestreck.</target>
 </trans-unit>
 <trans-unit id="sfcebd18506f1e535">
   <source>Flow</source>
@@ -5533,7 +5533,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s4d53f4b7ff33bedd">
   <source>Unique name of this field, used for selecting fields in prompt stages.</source>
-  <target>Unikt namn för detta fält, som används för att välja fält i frågesteget.</target>
+  <target>Unikt namn på fältet som används för att välja fält i inmatningssteg.</target>
 </trans-unit>
 <trans-unit id="s3b58f8d2155ae90c">
   <source>Field Key</source>
@@ -5594,9 +5594,7 @@ Om utvärderingen misslyckas returneras initialvärdet.</target>
   <source>Optionally pre-fill the input with an initial value.
             When creating a fixed choice field, enable interpreting as expression and
         return a list to return multiple default choices.</source>
-  <target>Förifyll vid behov inmatningen med ett initialvärde.
-När ett fält med fasta val skapas kan du aktivera tolkning som uttryck och
-returnera en lista för flera standardval.</target>
+  <target>Fyll vid behov i inmatningsfältet med ett initialvärde. När du skapar ett fält med fasta val kan du aktivera tolkning som uttryck och returnera en lista för att ange flera standardval.</target>
 </trans-unit>
 <trans-unit id="s72c1c17a9bdc76ad">
   <source>Help text</source>
@@ -5668,7 +5666,7 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="sd2b106933823b754">
   <source>When using a Duo MFA, Access or Beyond plan, an Admin API application can be created. This will allow authentik to import devices automatically.</source>
-  <target>Vid användning av Duo MFA-, Access- eller Beyond-plan kan en Admin API-applikation skapas. Då kan authentik importera enheter automatiskt.</target>
+  <target>Med en Duo MFA-, Access- eller Beyond-prenumeration kan du skapa ett Admin API-program. Då kan authentik importera enheter automatiskt.</target>
 </trans-unit>
 <trans-unit id="s9a34d1520e320465">
   <source>Stage-specific settings</source>
@@ -5828,7 +5826,7 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="s9ca3310e1999fd5b">
   <source>If enabled, only a hash of the phone number will be saved. This can be done for data-protection reasons. Devices created from a stage with this enabled cannot be used with the authenticator validation stage.</source>
-  <target>När detta är aktiverat sparas bara en hash av telefonnumret. Det kan göras av dataskyddsskäl. Enheter som skapats med detta aktiverat kan inte användas i autentiserarens valideringssteg.</target>
+  <target>När detta är aktiverat sparas bara en hash av telefonnumret. Det kan göras av dataskyddsskäl. Enheter som skapas i ett steg med den här inställningen aktiverad kan inte användas i autentiserarens valideringssteg.</target>
 </trans-unit>
 <trans-unit id="s128e7f5f34bfa155">
   <source>Stage used to configure a static authenticator (i.e. static tokens). This stage should be used for configuration flows.</source>
@@ -5996,7 +5994,7 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="s428b7859907f6db2">
   <source>Required: The authenticator MUST create a dedicated credential. If it cannot, the RP is prepared for an error to occur</source>
-  <target>Krävs: Autentiseraren MÅSTE skapa en särskild inloggningsuppgift. Om den inte kan det är RP:n beredd på ett fel.</target>
+  <target>Krävs: Autentiseraren MÅSTE skapa en särskild autentiseringsuppgift. Om den inte kan det är RP:n beredd på ett fel.</target>
 </trans-unit>
 <trans-unit id="s33e3766d4a02b042">
   <source>Preferred: The authenticator can create and store a dedicated credential, but if it doesn't that's alright too</source>
@@ -6084,7 +6082,7 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="s87b7e3bc944c728c">
   <source>Activate pending user on success</source>
-  <target>Aktivera väntande användare vid lyckat resultat</target>
+  <target>Aktivera väntande användare när verifieringen lyckas</target>
 </trans-unit>
 <trans-unit id="s9e9c8d99f4c26baf">
   <source>When a user returns from the email successfully, their account will be activated.</source>
@@ -6100,11 +6098,11 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="s8341dba451980abe">
   <source>Account Recovery Cache Timeout</source>
-  <target>Tidsgräns för cache vid kontoåterställning</target>
+  <target>Tidsgräns för cachen vid kontoåterställning</target>
 </trans-unit>
 <trans-unit id="sede4ad68849ce0c5">
   <source>The time window used to count recent account recovery attempts.</source>
-  <target>Tidsfönster som används för att räkna nyligen gjorda försök till kontoåterställning.</target>
+  <target>Tidsfönster som används för att räkna de senaste försöken att återställa kontot.</target>
 </trans-unit>
 <trans-unit id="sc7d071fb5cc1f6bf">
   <source>A selection is required</source>
@@ -6128,7 +6126,7 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="s08c91cb1a2cd3d97">
   <source>When selected, a password field is shown on the same page instead of a separate page. This prevents username enumeration attacks.</source>
-  <target>När detta är valt visas ett lösenordsfält på samma sida i stället för på en separat sida. Det förhindrar attacker genom uppräkning av användarnamn.</target>
+  <target>När detta är valt visas ett lösenordsfält på samma sida i stället för på en separat sida. Det förhindrar attacker där giltiga användarnamn kartläggs.</target>
 </trans-unit>
 <trans-unit id="s54154a8d64a3597b">
   <source>Captcha stage</source>
@@ -6224,7 +6222,7 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="sbf990ec848470f5c">
   <source>Certificate optional</source>
-  <target>Certifikat valfritt</target>
+  <target>Valfritt certifikat</target>
 </trans-unit>
 <trans-unit id="s72e2876e9409b9eb">
   <source>If no certificate was provided, this stage will succeed and continue to the next stage.</source>
@@ -6284,11 +6282,11 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="sb8d4f44a1d5b9a14">
   <source>Backends</source>
-  <target>Autentiseringskällor</target>
+  <target>Bakändar</target>
 </trans-unit>
 <trans-unit id="sd35ae4be63df1f9f">
   <source>Selection of backends to test the password against.</source>
-  <target>Välj vilka källor lösenordet ska kontrolleras mot.</target>
+  <target>Välj vilka bakändar lösenordet ska kontrolleras mot.</target>
 </trans-unit>
 <trans-unit id="s69bc087c166b4177">
   <source>Flow used by an authenticated user to configure their password. If empty, user will not be able to change their password.</source>
@@ -6432,7 +6430,7 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="s226381aca231644f">
   <source>Configure if sessions created by this stage should be bound to the Networks they were created in.</source>
-  <target>Konfigurera om sessioner som skapas av detta steg ska bindas till nätverken där de skapades.</target>
+  <target>Ange om sessioner som skapas av detta steg ska bindas till nätverken där de skapades.</target>
 </trans-unit>
 <trans-unit id="s2555a1f20f3fd93e">
   <source>GeoIP binding</source>
@@ -6469,7 +6467,7 @@ returnera en lista för flera standardval.</target>
 <trans-unit id="s927398c400970760">
   <source>Write any data from the flow's context's 'prompt_data' to the currently pending user. If no user
         is pending, a new user is created, and data is written to them.</source>
-  <target>Skriv data från flödets kontext ”prompt_data” till den användare som väntar.
+  <target>Skriv data från flödets kontextvariabel ”prompt_data” till användaren som väntar på att behandlas.
 Om ingen användare väntar skapas en ny och data skrivs till den.</target>
 </trans-unit>
 <trans-unit id="sb379d861cbed0b47">
@@ -6562,7 +6560,7 @@ Om ingen användare väntar skapas en ny och data skrivs till den.</target>
 </trans-unit>
 <trans-unit id="seb0805249661d15b">
   <source>Returns the error message and a similar challenge to the executor</source>
-  <target>Returnerar felmeddelandet och en liknande utmaning till flödesköraren</target>
+  <target>Returnerar felmeddelandet och en liknande utmaning till flödesköraren.</target>
 </trans-unit>
 <trans-unit id="sd891d8463d0ebace">
   <source>Restarts the flow from the beginning</source>
@@ -6574,7 +6572,7 @@ Om ingen användare väntar skapas en ny och data skrivs till den.</target>
 </trans-unit>
 <trans-unit id="sbc88fb27a4c3b894">
   <source>Configure how the flow executor should handle an invalid response to a challenge given by this bound stage.</source>
-  <target>Konfigurera hur flödesköraren ska hantera ett ogiltigt svar på en utmaning från detta bundna steg.</target>
+  <target>Ange hur flödesköraren ska hantera ett ogiltigt svar på en utmaning från det här bundna steget.</target>
 </trans-unit>
 <trans-unit id="s71633a67e0d7c0e4">
   <source>Successfully imported device.</source>
@@ -6646,7 +6644,7 @@ Om ingen användare väntar skapas en ny och data skrivs till den.</target>
 </trans-unit>
 <trans-unit id="sb25d9afe10941425">
   <source>Decides what this Flow is used for. For example, the Authentication flow is redirect to when an un-authenticated user visits authentik.</source>
-  <target>Avgör vad flödet används till. Exempelvis omdirigeras en oautentiserad användare till autentiseringsflödet när den besöker authentik.</target>
+  <target>Avgör vad flödet används till. En användare som inte är autentiserad och besöker authentik omdirigeras till exempel till autentiseringsflödet.</target>
 </trans-unit>
 <trans-unit id="sb36e4c05244278c1">
   <source>No requirement</source>
@@ -6754,7 +6752,7 @@ Om ingen användare väntar skapas en ny och data skrivs till den.</target>
 </trans-unit>
 <trans-unit id="s59572c1be31a812e">
   <source>Failed to delete flow cache</source>
-  <target>Kunde inte ta bort flödescachen</target>
+  <target>Det gick inte att tömma flödescachen</target>
 </trans-unit>
 <trans-unit id="sa2b727168b090d34">
   <source>Clear Flow cache</source>
@@ -6800,7 +6798,7 @@ Då utvärderas alla flöden på nytt vid nästa användning.</target>
 </trans-unit>
 <trans-unit id="s61e5043203e94d0a">
   <source>Execute "<x id="0" equiv-text="${this.flow.name}"/>" normally</source>
-  <target>Kör &quot;<x id="0" equiv-text="${this.flow.name}"/>&quot; normalt</target>
+  <target>Kör ”<x id="0" equiv-text="${this.flow.name}"/>” normalt</target>
 </trans-unit>
 <trans-unit id="s9ff3121d30f88d52">
   <source>Normal</source>
@@ -6808,7 +6806,7 @@ Då utvärderas alla flöden på nytt vid nästa användning.</target>
 </trans-unit>
 <trans-unit id="s02eb960c270a837e">
   <source>Execute "<x id="0" equiv-text="${this.flow.name}"/>" as current user</source>
-  <target>Kör &quot;<x id="0" equiv-text="${this.flow.name}"/>&quot; som aktuell användare</target>
+  <target>Kör ”<x id="0" equiv-text="${this.flow.name}"/>” som aktuell användare</target>
 </trans-unit>
 <trans-unit id="saf579a36a54c92e1">
   <source>Current user</source>
