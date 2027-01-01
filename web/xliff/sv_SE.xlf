@@ -10054,7 +10054,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s399592d27c549c96">
   <source>Valid redirect URIs after a successful authorization or invalidation flow. Also specify any origins here for Implicit flows. Use the type dropdown to designate URIs for authorization or post-logout redirection.</source>
-  <target>Giltiga omdirigerings-URI:er efter ett lyckat auktoriserings- eller ogiltigförklaringsflöde. Ange även eventuella ursprung här för implicita flöden. Använd typlistan för att ange URI:er för auktorisering eller omdirigering efter utloggning.</target>
+  <target>Giltiga omdirigerings-URI:er efter ett lyckat auktoriserings- eller ogiltigförklaringsflöde. Ange även eventuella ursprung här för implicita flöden. Välj typ i listrutan för att ange om URI:erna gäller auktorisering eller omdirigering efter utloggning.</target>
 </trans-unit>
 <trans-unit id="s272aa39ee16e3fe7">
   <source>If no explicit authorization redirect URIs are specified, the first successfully used authorization redirect URI will be saved.</source>
