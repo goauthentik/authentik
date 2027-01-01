@@ -48,10 +48,10 @@ def _wrap_close(proxy: PostgresChannelLayerLoopProxy, loop: asyncio.AbstractEven
             layer = proxy._layers[loop]
             del proxy._layers[loop]
             loop.run_until_complete(layer.flush())
-        self.close = original_impl  # type: ignore[method-assign]
+        self.close = original_impl
         return self.close(*args, **kwargs)
 
-    loop.close = types.MethodType(_wrapper, loop)  # type: ignore[method-assign]
+    loop.close = types.MethodType(_wrapper, loop)
 
 
 class PostgresChannelLayerLoopProxy:

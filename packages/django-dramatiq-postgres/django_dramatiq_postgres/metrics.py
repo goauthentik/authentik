@@ -69,7 +69,7 @@ class HTTPServer(BaseHTTPServer):
 class _MetricsHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         registry = CollectorRegistry()
-        multiprocess.MultiProcessCollector(registry)  # type: ignore[no-untyped-call]
+        multiprocess.MultiProcessCollector(registry)
         output = generate_latest(registry)
         self.send_response(200)
         self.send_header("Content-Type", CONTENT_TYPE_LATEST)
@@ -175,7 +175,7 @@ class MetricsMiddleware(Middleware):
 
     def after_worker_shutdown(self, broker: Broker, worker: Any) -> None:
         # TODO: worker_id
-        multiprocess.mark_process_dead(os.getpid())  # type: ignore[no-untyped-call]
+        multiprocess.mark_process_dead(os.getpid())
 
     def _make_labels(self, message: MessageProxy | Message[Any]) -> list[str]:
         return [message.queue_name, message.actor_name]

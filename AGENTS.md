@@ -37,7 +37,7 @@ scripts/            # Repo automation (schema build, compose generation, node se
 schema.yml          # GENERATED OpenAPI schema — the contract between core and every client
 Makefile            # The command hub — almost everything is a make target (see below)
 manage.py           # Django management entrypoint
-pyproject.toml      # Python deps + tool config (uv, black, ruff, mypy, bandit)
+pyproject.toml      # Python deps + tool config (uv, black, ruff, ty, bandit)
 Cargo.toml          # Rust workspace manifest
 go.mod              # Go module (module path: goauthentik.io)
 ```
@@ -105,7 +105,7 @@ make web-test          # Web UI tests (delegates to web/)
 
 ```bash
 make lint-fix          # Auto-fix: black + ruff (Python) and rustfmt (Rust)
-make lint              # Check: bandit, mypy --strict, golangci-lint, cargo deny/machete
+make lint              # Check: bandit, ty, golangci-lint, cargo deny/machete
 make lint-spellcheck   # cspell across the repo (typo-only mode: reports known misspellings and forbidden British spellings, not unknown words)
 make lint-catalogs     # pnpm catalog pins in sync across the root/web/website workspaces
 make lint-locales      # translation files + generated locale lists match locales.yaml (`make gen-locales` regenerates)
@@ -161,7 +161,7 @@ Authoritative contributor docs live under `website/docs/developer-docs/` and are
 | Web UI          | TypeScript, Lit 3, PatternFly 4 (see `web/`)                             |
 | Docs            | Docusaurus 3 (see `website/`)                                            |
 | API             | OpenAPI (`drf-spectacular`) → generated Go/Rust/TS clients               |
-| Python tooling  | `uv`, black, ruff, mypy (`--strict`), bandit                             |
+| Python tooling  | `uv`, black, ruff, ty, bandit                                            |
 | Build hub       | GNU Make + per-language toolchains                                       |
 | CI / hosting    | GitHub Actions; distributed as Docker images and a Helm chart            |
 

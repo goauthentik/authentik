@@ -1,5 +1,5 @@
 from datetime import timedelta
-from typing import Any, cast
+from typing import Any
 
 from django.db import DEFAULT_DB_ALIAS
 from django.db.models import QuerySet
@@ -34,7 +34,7 @@ class PostgresBackend(ResultBackend):
         message = self.query_set.filter(message_id=message_key).first()
         if message is None:
             return Missing
-        data = cast(bytes | None, message.result)
+        data = message.result
         if data is None:
             return Missing
         return self.encoder.decode(data)
