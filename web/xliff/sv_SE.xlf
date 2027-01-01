@@ -14205,11 +14205,11 @@ Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ä
 </trans-unit>
 <trans-unit id="offboarding.source.automatic">
   <source>Expiration rule</source>
-  <target>Regel för användarkontots utgång</target>
+  <target>Kontots utgångsregel</target>
 </trans-unit>
 <trans-unit id="offboarding.source.rule-fallback">
   <source>Expiration rule</source>
-  <target>Regel för användarkontots utgång</target>
+  <target>Kontots utgångsregel</target>
 </trans-unit>
 <trans-unit id="offboarding.source.rule-deleted">
   <source>Expiration rule (deleted)</source>
@@ -14341,15 +14341,15 @@ Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ä
 </trans-unit>
 <trans-unit id="user-expiration.field.notification-transports.label">
   <source>Notification transports</source>
-  <target>Aviseringsmetoder</target>
+  <target>Aviseringskanaler</target>
 </trans-unit>
 <trans-unit id="user-expiration.field.notification-transports.available-label">
   <source>Available Transports</source>
-  <target>Tillgängliga aviseringsmetoder</target>
+  <target>Tillgängliga aviseringskanaler</target>
 </trans-unit>
 <trans-unit id="user-expiration.field.notification-transports.selected-label">
   <source>Selected Transports</source>
-  <target>Valda aviseringsmetoder</target>
+  <target>Valda aviseringskanaler</target>
 </trans-unit>
 <trans-unit id="user-expiration.field.notification-transports.description">
   <source>Select which transports should be used to warn the user. If none are selected, the notification is only shown in the authentik UI.</source>
@@ -14357,7 +14357,7 @@ Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ä
 </trans-unit>
 <trans-unit id="user-expiration.field.policy-engine-mode.label">
   <source>Policy engine mode</source>
-  <target>Läge för policyhantering</target>
+  <target>Läge för policyutvärderingsmotorn</target>
 </trans-unit>
 <trans-unit id="user-expiration.field.policy-engine-mode.description">
   <source>How the policies bound to this rule are combined. A user is only expired if they pass them.</source>
@@ -14652,11 +14652,11 @@ Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ä
 <group id="roles.add-user.success" restype="x-gettext-plurals">
   <trans-unit id="roles.add-user.success[0]" xml:space="preserve">
     <source>Successfully added user to <x id="0" equiv-text="${formattedCount}"/> role.</source>
-    <target>Användaren har lagts till i <x id="0" equiv-text="${formattedCount}"/> roll.</target>
+    <target>Användaren har lagts till i <x id="0" equiv-text="${formattedCount}"/> roller.</target>
   </trans-unit>
   <trans-unit id="roles.add-user.success[1]" xml:space="preserve">
     <source>Successfully added user to <x id="0" equiv-text="${formattedCount}"/> roles.</source>
-    <target>Användaren har lagts till i <x id="0" equiv-text="${formattedCount}"/> roll.</target>
+    <target>Användaren har lagts till i <x id="0" equiv-text="${formattedCount}"/> roller.</target>
   </trans-unit>
 </group>
 <group id="stages.duo.import.success" restype="x-gettext-plurals">
