@@ -4331,7 +4331,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s91f389c796720a81">
   <source>Load servers</source>
-  <target>Läs in servrar</target>
+  <target>Hämta serverlista</target>
 </trans-unit>
 <trans-unit id="s4f820625804ed29b">
   <source>Re-authenticate with Plex</source>
@@ -4347,7 +4347,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s216eb300543edd91">
   <source>Select which server a user has to be a member of to be allowed to authenticate.</source>
-  <target>Välj vilken server användaren måste tillhöra för att få autentisera sig.</target>
+  <target>Välj vilken server användaren måste vara medlem i för att få autentisera sig.</target>
 </trans-unit>
 <trans-unit id="s4b9501c321dc4922">
   <source>Plex Attribute mapping</source>
