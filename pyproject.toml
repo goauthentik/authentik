@@ -60,7 +60,7 @@ dependencies = [
   "opentelemetry-sdk==1.45.2",
   "packaging==26.4",
   "paramiko==5.0.1",
-  "psycopg[c,pool]==3.3.10",
+  "psycopg[c,pool]==3.3.11",
   "pydantic-scim==0.0.8",
   "pydantic==2.14.4",
   "pyjwt==2.15.1",
@@ -82,7 +82,7 @@ dependencies = [
   "urllib3<3",
   "uvicorn[standard]==0.58.0",
   "watchdog==7.1.1",
-  "webauthn==3.0.1",
+  "webauthn==3.1.0",
   "wsproto==1.3.2",
   "xmlsec==1.3.18",
   "zxcvbn==4.5.0",
@@ -96,11 +96,11 @@ dev = [
   "bpython==0.26",
   "colorama==0.4.6",
   "constructs==10.8.1",
-  "coverage[toml]==7.18.0",
+  "coverage[toml]==7.18.1",
   "daphne==4.2.3",
   "debugpy==1.8.23",
   "django-migration-linter==7.0.0",
-  "django-stubs[compatible-mypy]==6.1.3",
+  "django-stubs[compatible-mypy]==6.1.4",
   "djangorestframework-stubs[compatible-mypy]==3.18.2",
   "drf-jsonschema-serializer==3.0.0",
   "freezegun==1.5.5",
@@ -119,11 +119,11 @@ dev = [
   "requests-mock==1.12.1",
   "ruff==0.17.8",
   "selenium==4.55.0",
-  "types-channels==4.3.0.20261204",
+  "types-channels==4.3.0.20261223",
   "types-defusedxml==0.7.0.20260504",
-  "types-docker==7.2.0.20261217",
+  "types-docker==7.2.0.20261219",
   "types-jwcrypto==1.6.4.20261217",
-  "types-ldap3==2.9.13.20261122",
+  "types-ldap3==2.9.13.20261220",
   "types-requests==2.33.0.20261030",
   "types-zxcvbn==4.5.0.20261204",
 ]
@@ -190,10 +190,10 @@ select = [
   "PL",  # pylint
   "BLE", # flake8-blind-except
   "INT", # flake8-gettext
-  "TID251", # flake8-tidy-imports banned-api
+  "TID", # flake8-tidy-imports
 ]
 ignore = [
-  "DJ001",   # Avoid using `null=True` on string-based fields,
+  "DJ001", # Avoid using `null=True` on string-based fields,
 ]
 
 [tool.ruff.lint.flake8-gettext]
@@ -208,6 +208,10 @@ extend-function-names = [
 ]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
+"authentik.flows.storage.SESSION_KEY_PLAN".msg = "Use `FlowExecution` instead of accessing the session directly"
+"authentik.flows.storage.SESSION_KEY_GET".msg = "Use `FlowExecution` instead of accessing the session directly"
+"authentik.flows.storage.SESSION_KEY_POST".msg = "Use `FlowExecution` instead of accessing the session directly"
+"authentik.flows.storage.SESSION_KEY_HISTORY".msg = "Use `FlowExecution` instead of accessing the session directly"
 "typing.TYPE_CHECKING".msg = "Use a lazy module-level import instead"
 
 [tool.ruff.lint.pylint]

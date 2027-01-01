@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 00:10+0000\n"
+"POT-Creation-Date: 2026-12-31 00:09+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1029,6 +1029,11 @@ msgid ""
 "are: {allowed}."
 msgstr ""
 
+#: authentik/crypto/validators.py
+#, python-brace-format
+msgid "EC curve {curve} is not supported. Supported EC curves are: {allowed}."
+msgstr ""
+
 #: authentik/endpoints/api/stages.py
 msgid "Selected connector is not compatible with this stage."
 msgstr ""
@@ -1085,6 +1090,10 @@ msgstr ""
 
 #: authentik/endpoints/connectors/agent/models.py
 msgid "Enrollment Tokens"
+msgstr ""
+
+#: authentik/endpoints/connectors/agent/models.py
+msgid "Whether the token was exchanged for tokens of a federated provider."
 msgstr ""
 
 #: authentik/endpoints/connectors/agent/models.py

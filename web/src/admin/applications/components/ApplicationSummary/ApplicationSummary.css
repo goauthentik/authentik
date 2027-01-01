@@ -1,0 +1,159 @@
+:host {
+    display: block;
+    container: application-summary / inline-size;
+}
+
+.pf-c-card__header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ak-global--spacer--sm);
+    align-items: center;
+    justify-content: space-between;
+}
+
+.pf-c-card__title {
+    margin: 0;
+    font-size: var(--ak-global--font-size--lg);
+}
+
+.toolbar,
+.labels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ak-global--spacer--sm);
+}
+
+.muted {
+    color: var(--ak-global--color--ink--muted);
+}
+
+p,
+ul,
+dl {
+    margin-block: 0 var(--ak-global--spacer--sm);
+}
+
+ul {
+    padding-inline-start: var(--ak-global--spacer--md);
+}
+
+/* #region Issues */
+
+.issues {
+    margin-block-end: var(--ak-global--spacer--lg);
+    padding: var(--ak-global--spacer--sm) var(--ak-global--spacer--md);
+    border-inline-start: 4px solid var(--ak-global--color--success);
+    background: var(--ak-global--color--surface--muted);
+}
+
+.issues[data-severity="warning"] {
+    border-inline-start-color: var(--ak-global--color--warning);
+}
+
+.issues[data-severity="blocking"] {
+    border-inline-start-color: var(--ak-global--color--danger);
+}
+
+.issues ul {
+    padding-inline-start: 0;
+    list-style: none;
+}
+
+.issues li + li {
+    margin-block-start: var(--ak-global--spacer--xs);
+}
+
+.incomplete {
+    margin-block-end: 0;
+    color: var(--ak-global--color--ink--muted);
+}
+
+/* #endregion */
+
+/* #region Path */
+
+.path {
+    --application-summary-gap: var(--ak-global--spacer--lg);
+
+    display: grid;
+    gap: var(--application-summary-gap);
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.step {
+    position: relative;
+    padding: var(--ak-global--spacer--md);
+    border: var(--ak-global--border-width--sm) solid var(--ak-global--color--border);
+    border-radius: var(--ak-global--radius--sm);
+}
+
+.step h3 {
+    display: flex;
+    gap: var(--ak-global--spacer--sm);
+    align-items: baseline;
+    margin-block: 0 var(--ak-global--spacer--sm);
+    font-size: var(--ak-global--font-size--md);
+    font-weight: var(--ak-global--font-weight--bold);
+}
+
+.step .index {
+    color: var(--ak-global--color--ink--muted);
+}
+
+.step dl > div + div {
+    margin-block-start: var(--ak-global--spacer--xs);
+}
+
+.step dt {
+    font-weight: var(--ak-global--font-weight--bold);
+}
+
+.step dd {
+    margin: 0;
+}
+
+.step ak-label {
+    max-width: 100%;
+}
+
+.blocking {
+    color: var(--ak-global--color--danger--deep);
+}
+
+/* Decorative connectors between steps: downward when stacked, rightward in columns. */
+.step:not(:last-child)::after {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: var(--ak-global--spacer--lg);
+    block-size: var(--application-summary-gap);
+    border-inline-start: 2px solid var(--ak-global--color--border);
+    content: "";
+}
+
+@container application-summary (min-width: 900px) {
+    .path {
+        grid-template-columns: none;
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+    }
+
+    .step:not(:last-child)::after {
+        inset-block-start: var(--ak-global--spacer--lg);
+        inset-inline-start: 100%;
+        block-size: 0;
+        inline-size: var(--application-summary-gap);
+        border-inline-start: 0;
+        border-block-start: 2px solid var(--ak-global--color--border);
+    }
+}
+
+@media (forced-colors: active) {
+    .issues {
+        border-inline-start-color: CanvasText;
+    }
+}
+
+/* #endregion */
