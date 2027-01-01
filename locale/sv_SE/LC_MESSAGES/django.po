@@ -4612,8 +4612,7 @@ msgstr ""
 #: authentik/sources/kerberos/models.py
 msgid "SPNEGO keytab base64-encoded or path to keytab in the form FILE:path"
 msgstr ""
-"SPNEGO-nyckelfliken ska vara base64-kodad eller anges med sökvägen "
-"FILE:path."
+"SPNEGO-keytab ska vara base64-kodad eller anges med sökvägen FILE:path."
 
 #: authentik/sources/kerberos/models.py
 msgid "Credential cache to use for SPNEGO in form type:residual"
@@ -4645,19 +4644,19 @@ msgstr "Egenskapsmappningar för Kerberos-källor"
 
 #: authentik/sources/kerberos/models.py
 msgid "User Kerberos Source Connection"
-msgstr "Användaranslutning för Kerberos-källa"
+msgstr "Användaranslutning till Kerberos-källa"
 
 #: authentik/sources/kerberos/models.py
 msgid "User Kerberos Source Connections"
-msgstr "Användaranslutningar för Kerberos-källor"
+msgstr "Användaranslutningar till Kerberos-källor"
 
 #: authentik/sources/kerberos/models.py
 msgid "Group Kerberos Source Connection"
-msgstr "Gruppanslutning för Kerberos-källa"
+msgstr "Gruppanslutning till Kerberos-källa"
 
 #: authentik/sources/kerberos/models.py
 msgid "Group Kerberos Source Connections"
-msgstr "Gruppanslutningar för Kerberos-källor"
+msgstr "Gruppanslutningar till Kerberos-källor"
 
 #: authentik/sources/kerberos/tasks.py
 msgid "Check connectivity for Kerberos sources."
