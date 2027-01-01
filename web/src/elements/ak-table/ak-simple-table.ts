@@ -87,7 +87,7 @@ export class SimpleTable extends AKElement implements ISimpleTable, Transclusion
     public static verboseNamePlural: string = msg("Objects");
 
     @localeCode()
-    public activeLanguageTag = "en";
+    public activeLanguageTag!: Intl.UnicodeBCP47LocaleIdentifier;
 
     public static styles = [
         PFTable,

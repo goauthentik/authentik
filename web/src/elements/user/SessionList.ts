@@ -19,7 +19,7 @@ export class AuthenticatedSessionList extends Table<AuthenticatedSession> {
     public static override verboseNamePlural = msg("Sessions");
 
     @localeCode()
-    public activeLanguageTag = "en";
+    public activeLanguageTag!: Intl.UnicodeBCP47LocaleIdentifier;
 
     @property()
     targetUser!: string;

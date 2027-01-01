@@ -37,7 +37,7 @@ export class UserViewPage extends WithLazyTabs(
     #api = aki(CoreApi);
 
     @localeCode()
-    public activeLanguageTag = "en";
+    public activeLanguageTag!: Intl.UnicodeBCP47LocaleIdentifier;
 
     @property({ type: Number, useDefault: true })
     public userId: number | null = null;

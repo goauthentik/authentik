@@ -17,7 +17,7 @@ import { customElement } from "lit/decorators.js";
 @customElement("ak-user-password-lock-form")
 export class UserPasswordLockForm extends DestructiveModelForm<User> {
     @localeCode()
-    public activeLanguageTag = "en";
+    public activeLanguageTag!: Intl.UnicodeBCP47LocaleIdentifier;
     public override size = PFSize.Small;
 
     protected authenticatorsAPI = aki(AuthenticatorsApi);

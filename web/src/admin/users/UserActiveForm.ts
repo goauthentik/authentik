@@ -24,7 +24,7 @@ export class UserActivationToggleForm extends DestructiveModelForm<User> {
     public static override verboseNamePlural = msg("Users");
 
     @localeCode()
-    public activeLanguageTag = "en";
+    public activeLanguageTag!: Intl.UnicodeBCP47LocaleIdentifier;
 
     public override size = PFSize.Small;
 

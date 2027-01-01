@@ -50,7 +50,7 @@ export abstract class BaseStage<Tin extends StageChallengeLike | FlowErrorChalle
     protected logger = ConsoleLogger.prefix(`flow:${this.localName}`);
 
     @localeCode()
-    public activeLanguageTag = "en";
+    public activeLanguageTag!: Intl.UnicodeBCP47LocaleIdentifier;
 
     @property({ type: Object, attribute: false })
     public host!: StageHost;

@@ -41,7 +41,7 @@ export abstract class ChartCardWithStats extends EventChart {
     ];
 
     @localeCode()
-    public activeLanguageTag = "en";
+    public activeLanguageTag!: Intl.UnicodeBCP47LocaleIdentifier;
 
     @property({ type: String })
     public icon: string | null = null;

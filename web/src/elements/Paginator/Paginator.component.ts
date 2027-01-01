@@ -45,7 +45,7 @@ export class Paginator extends AKElement {
     static readonly styles = [Styles];
 
     @localeCode()
-    public activeLanguageTag = "en";
+    public activeLanguageTag!: Intl.UnicodeBCP47LocaleIdentifier;
 
     @property({ type: Number, attribute: "item-count" })
     itemCount = 0;
