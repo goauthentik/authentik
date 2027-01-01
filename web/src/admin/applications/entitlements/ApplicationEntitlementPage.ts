@@ -1,24 +1,22 @@
-import "#admin/applications/entitlements/ApplicationEntitlementForm";
 import "#admin/rbac/ObjectPermissionModal";
 import "#components/ak-status-label";
 import "#elements/Tabs";
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
 import { aki } from "#common/api/client";
-import { PFSize } from "#common/enums";
 import { PolicyBindingCheckTarget } from "#common/policies/utils";
 
+import { IconEditButton } from "#elements/dialogs";
 import { PaginatedResponse, Table, TableColumn } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
 
+import { ApplicationEntitlementForm } from "#admin/applications/entitlements/ApplicationEntitlementForm";
 import { renderBoundPoliciesExpansion } from "#admin/policies/renderPolicyBindings";
 
 import { ApplicationEntitlement, CoreApi, ModelEnum } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { html, TemplateResult } from "lit";
+import { html } from "lit";
 import { customElement, property } from "lit/decorators.js";
-import { ifDefined } from "lit/directives/if-defined.js";
 
 @customElement("ak-application-entitlements-list")
 export class ApplicationEntitlementsPage extends Table<ApplicationEntitlement> {
@@ -29,31 +27,41 @@ export class ApplicationEntitlementsPage extends Table<ApplicationEntitlement> {
         id: "application-entitlements.verbose-name-plural.label",
     });
 
+    //#region Properties
+
     @property()
-    app?: string;
+    public app?: string;
 
-    checkbox = true;
-    clearOnRefresh = true;
-    expandable = true;
+    public override checkbox = true;
+    public override clearOnRefresh = true;
+    public override expandable = true;
 
-    order = "order";
+    public override order = "order";
 
     protected override searchEnabled = true;
 
-    async apiEndpoint(): Promise<PaginatedResponse<ApplicationEntitlement>> {
+    protected override columns: TableColumn[] = [
+        // ---
+        [msg("Name"), "name"],
+        [msg("Actions"), null, msg("Row Actions")],
+    ];
+
+    //#endregion
+
+    //#region Data
+
+    protected override async apiEndpoint(): Promise<PaginatedResponse<ApplicationEntitlement>> {
         return aki(CoreApi).coreApplicationEntitlementsList({
             ...(await this.defaultEndpointConfig()),
             app: this.app || "",
         });
     }
 
-    protected columns: TableColumn[] = [
-        // ---
-        [msg("Name"), "name"],
-        [msg("Actions"), null, msg("Row Actions")],
-    ];
+    //#endregion
 
-    renderToolbarSelected(): TemplateResult {
+    //#region Render
+
+    protected override renderToolbarSelected(): SlottedTemplateResult {
         const disabled = this.selectedElements.length < 1;
 
         return html`<ak-forms-delete-bulk
@@ -75,33 +83,26 @@ export class ApplicationEntitlementsPage extends Table<ApplicationEntitlement> {
         </ak-forms-delete-bulk>`;
     }
 
-    row(item: ApplicationEntitlement): SlottedTemplateResult[] {
+    protected override row(item: ApplicationEntitlement): SlottedTemplateResult[] {
         return [
             html`${item.name}`,
-            html`<ak-forms-modal size=${PFSize.Medium}>
-                    <span slot="submit">${msg("Save Changes")}</span>
-                    <span slot="header">${msg("Update Entitlement")}</span>
-                    <ak-application-entitlement-form
-                        slot="form"
-                        .instancePk=${item.pbmUuid}
-                        targetPk=${ifDefined(this.app)}
-                    >
-                    </ak-application-entitlement-form>
-                    <button slot="trigger" class="pf-c-button pf-m-plain">
-                        <pf-tooltip position="top" content=${msg("Edit")}>
-                            <i class="fas fa-edit" aria-hidden="true"></i>
-                        </pf-tooltip>
-                    </button>
-                </ak-forms-modal>
+            html`<div class="ak-c-table__actions">
+                ${IconEditButton(ApplicationEntitlementForm, item.pbmUuid, item.name, {
+                    modalProps: {
+                        targetPk: this.app,
+                        headline: msg("Update Entitlement"),
+                    },
+                })}
                 <ak-rbac-object-permission-modal
                     model=${ModelEnum.AuthentikCoreApplicationentitlement}
                     objectPk=${item.pbmUuid}
                 >
-                </ak-rbac-object-permission-modal>`,
+                </ak-rbac-object-permission-modal>
+            </div>`,
         ];
     }
 
-    renderExpanded(item: ApplicationEntitlement): TemplateResult {
+    protected override renderExpanded(item: ApplicationEntitlement): SlottedTemplateResult {
         return renderBoundPoliciesExpansion({
             target: item.pbmUuid,
             allowed: [PolicyBindingCheckTarget.Group, PolicyBindingCheckTarget.User],
@@ -124,27 +125,26 @@ export class ApplicationEntitlementsPage extends Table<ApplicationEntitlement> {
         );
     }
 
-    renderToolbar(): TemplateResult {
-        return html`<ak-forms-modal size=${PFSize.Medium}>
-            <span slot="submit">${msg("Create")}</span>
-            <span slot="header">${msg("Create Entitlement")}</span>
-            <ak-application-entitlement-form slot="form" targetPk=${ifDefined(this.app)}>
-            </ak-application-entitlement-form>
-            <button slot="trigger" class="pf-c-button pf-m-primary">
-                ${msg("Create entitlement")}
-            </button>
-        </ak-forms-modal> `;
+    protected override renderToolbar(): SlottedTemplateResult {
+        return html`<button
+            type="button"
+            aria-haspopup="dialog"
+            class="pf-c-button pf-m-primary"
+            ${ApplicationEntitlementForm.asModalInvoker({
+                targetPk: this.app,
+                headline: msg("Create Entitlement"),
+            })}
+        >
+            ${msg("Create entitlement")}
+        </button>`;
     }
+
+    //#endregion
 }
 
 declare global {
     interface HTMLElementTagNameMap {
         "ak-application-roles-list": ApplicationEntitlementsPage;
-    }
-}
-
-declare global {
-    interface HTMLElementTagNameMap {
         "ak-application-entitlements-list": ApplicationEntitlementsPage;
     }
 }

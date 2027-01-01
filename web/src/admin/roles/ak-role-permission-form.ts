@@ -1,19 +1,18 @@
 import "#admin/rbac/ak-rbac-permission-table";
-import "#elements/ak-toggle-group";
 import "#elements/chips/Chip";
 import "#elements/chips/ChipGroup";
 import "#elements/forms/HorizontalFormElement";
-import "#elements/forms/Radio";
-import "#elements/forms/SearchSelect/index";
 import { aki } from "#common/api/client";
+import { PFSize } from "#common/enums";
 
 import { modalInvoker, TableSelectModal } from "#elements/dialogs";
 import { ModelForm } from "#elements/forms/ModelForm";
+import { SlottedTemplateResult } from "#elements/types";
 
 import { Permission, RbacApi } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { html, TemplateResult } from "lit";
+import { html } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
 interface RolePermissionAssign {
@@ -22,11 +21,27 @@ interface RolePermissionAssign {
 
 @customElement("ak-role-permission-form")
 export class RolePermissionForm extends ModelForm<RolePermissionAssign, number> {
-    @state()
-    protected permissionsToAdd: Permission[] = [];
+    //#region Properties
+
+    public override size: PFSize = PFSize.Small;
 
     @property({ type: String, attribute: "role-uuid" })
     public roleUUID: string | null = null;
+
+    @state()
+    protected permissionsToAdd: Permission[] = [];
+
+    //#endregion
+
+    //#region Event Listeners
+
+    protected confirmPermissionsListener = (permissions: Permission[]): void => {
+        this.permissionsToAdd = permissions;
+    };
+
+    //#endregion
+
+    //#region Form Lifecycle
 
     public override reset(): void {
         super.reset();
@@ -57,17 +72,19 @@ export class RolePermissionForm extends ModelForm<RolePermissionAssign, number> 
         this.permissionsToAdd = [];
     }
 
-    #renderPermissionsTable = () => html`<ak-rbac-permission-table></ak-rbac-permission-table>`;
+    //#endregion
 
-    #confirmPermissions = (permissions: Permission[]) => {
-        this.permissionsToAdd = permissions;
+    //#region Render
+
+    protected renderPermissionsTable = (): SlottedTemplateResult => {
+        return html`<ak-rbac-permission-table></ak-rbac-permission-table>`;
     };
 
-    protected override renderForm(): TemplateResult {
+    protected override renderForm(): SlottedTemplateResult {
         const selectModalProps = {
             headline: msg("Select permissions to assign"),
-            renderTable: this.#renderPermissionsTable,
-            onConfirm: this.#confirmPermissions,
+            renderTable: this.renderPermissionsTable,
+            onConfirm: this.confirmPermissionsListener,
         };
 
         return html`<form class="pf-c-form pf-m-horizontal">
@@ -97,9 +114,9 @@ export class RolePermissionForm extends ModelForm<RolePermissionAssign, number> 
                                     removable
                                     value=${`${permission.appLabel}.${permission.codename}`}
                                     @remove=${() => {
-                                        const idx = this.permissionsToAdd.indexOf(permission);
-                                        this.permissionsToAdd.splice(idx, 1);
-                                        this.requestUpdate();
+                                        this.permissionsToAdd = this.permissionsToAdd.filter(
+                                            (item) => item !== permission,
+                                        );
                                     }}
                                 >
                                     ${permission.name}
@@ -111,6 +128,8 @@ export class RolePermissionForm extends ModelForm<RolePermissionAssign, number> 
             </ak-form-element-horizontal>
         </form>`;
     }
+
+    //#endregion
 }
 
 declare global {

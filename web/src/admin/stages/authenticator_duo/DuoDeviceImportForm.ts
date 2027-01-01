@@ -6,7 +6,6 @@ import { aki } from "#common/api/client";
 import { MessageLevel } from "#common/messages";
 import { plural } from "#common/ui/locale/plurals";
 
-import { ModalForm } from "#elements/forms/ModalForm";
 import { ModelForm } from "#elements/forms/ModelForm";
 import type { SearchSelectSource } from "#elements/forms/SearchSelect/shared";
 import { showMessage } from "#elements/messages/MessageContainer";
@@ -93,41 +92,33 @@ export class DuoDeviceImportForm extends ModelForm<AuthenticatorDuoStage, string
             </ak-text-input>`;
     }
 
-    renderFormAutomatic(): SlottedTemplateResult {
-        return html`<ak-form-element-horizontal label=${msg("Automatic import")}>
-                <ak-action-button
-                    class="pf-m-primary"
-                    .apiRequest=${() => {
-                        return aki(StagesApi)
-                            .stagesAuthenticatorDuoImportDevicesAutomaticCreate({
-                                stageUuid: this.instance?.pk || "",
-                            })
-                            .then((res) => {
-                                showMessage({
-                                    level: MessageLevel.info,
-                                    message: plural(res.count, {
-                                        one: (formattedCount) =>
-                                            msg(
-                                                str`Successfully imported ${formattedCount} device.`,
-                                                {
-                                                    id: "stages.duo.import.success.one",
-                                                },
-                                            ),
-                                        other: (formattedCount) =>
-                                            msg(
-                                                str`Successfully imported ${formattedCount} devices.`,
-                                                {
-                                                    id: "stages.duo.import.success.other",
-                                                },
-                                            ),
-                                    }),
-                                });
+    protected automaticImportListener = () => {
+        return aki(StagesApi)
+            .stagesAuthenticatorDuoImportDevicesAutomaticCreate({
+                stageUuid: this.instance?.pk || "",
+            })
+            .then((res) => {
+                showMessage({
+                    level: MessageLevel.info,
+                    message: plural(res.count, {
+                        one: (formattedCount) =>
+                            msg(str`Successfully imported ${formattedCount} device.`, {
+                                id: "stages.duo.import.success.one",
+                            }),
+                        other: (formattedCount) =>
+                            msg(str`Successfully imported ${formattedCount} devices.`, {
+                                id: "stages.duo.import.success.other",
+                            }),
+                    }),
+                });
 
-                                const modal = this.parentElement as ModalForm;
-                                modal.open = false;
-                            });
-                    }}
-                >
+                this.closest("ak-modal")?.close("submitted");
+            });
+    };
+
+    protected renderFormAutomatic(): SlottedTemplateResult {
+        return html`<ak-form-element-horizontal label=${msg("Automatic import")}>
+                <ak-action-button class="pf-m-primary" .apiRequest=${this.automaticImportListener}>
                     ${msg("Start automatic import")}
                 </ak-action-button>
             </ak-form-element-horizontal>

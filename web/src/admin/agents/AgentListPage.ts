@@ -24,6 +24,8 @@ export class AgentListPage extends TablePage<Agent> {
         id: "agent.verbose-name-plural.label",
     });
 
+    //#region Properties
+
     public override checkbox = true;
     public override clearOnRefresh = true;
     public override searchPlaceholder = msg("Search for a agent...");
@@ -37,20 +39,36 @@ export class AgentListPage extends TablePage<Agent> {
 
     protected override searchEnabled = true;
 
-    protected async apiEndpoint(): Promise<PaginatedResponse<Agent>> {
-        return aki(AgentsApi).agentsAgentsList(await this.defaultEndpointConfig());
-    }
-
     protected override columns: TableColumn[] = [
         [msg("Name"), "username"],
         [msg("Parent")],
         [msg("Expires"), "expires"],
     ];
 
+    //#endregion
+
+    //#region Event Listeners
+
+    protected dialogDisposeListener = (): void => {
+        this.fetch();
+    };
+
+    //#endregion
+
+    //#region Data
+
+    protected override async apiEndpoint(): Promise<PaginatedResponse<Agent>> {
+        return aki(AgentsApi).agentsAgentsList(await this.defaultEndpointConfig());
+    }
+
+    //#endregion
+
+    //#region Render
+
     protected override renderToolbarSelected(): SlottedTemplateResult {
         const disabled = this.selectedElements.length < 1;
 
-        return html` <ak-forms-delete-bulk
+        return html`<ak-forms-delete-bulk
             .objects=${this.selectedElements}
             .delete=${(item: Agent) => {
                 return aki(AgentsApi).agentsAgentsDestroy({
@@ -79,8 +97,13 @@ export class AgentListPage extends TablePage<Agent> {
     }
 
     protected override renderObjectCreate(): SlottedTemplateResult {
-        return ModalInvokerButton(AgentForm);
+        return ModalInvokerButton(AgentForm, null, null, {
+            closedBy: "closerequest",
+            onDispose: this.dialogDisposeListener,
+        });
     }
+
+    //#endregion
 }
 
 declare global {

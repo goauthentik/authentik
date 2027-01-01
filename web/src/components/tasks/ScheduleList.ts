@@ -1,9 +1,7 @@
 import "#elements/buttons/ActionButton/index";
 import "#elements/buttons/SpinnerButton/index";
 import "#elements/forms/DeleteBulkForm";
-import "#elements/forms/ModalForm";
 import "#elements/ak-crontab";
-import "#components/tasks/ScheduleForm";
 import "#components/tasks/TaskStatus";
 import "#elements/table/ak-table-filter-select";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";
@@ -12,10 +10,12 @@ import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList
 import { aki } from "#common/api/client";
 import { EVENT_REFRESH } from "#common/constants";
 
+import { IconEditButton } from "#elements/dialogs";
 import { FilterOption } from "#elements/table/ak-table-filter-select";
 import { PaginatedResponse, Table, TableColumn, Timestamp } from "#elements/table/Table";
 import { SlottedTemplateResult } from "#elements/types";
 
+import { ScheduleForm } from "#components/tasks/ScheduleForm";
 import { taskCard } from "#components/tasks/taskCard";
 
 import { ModelEnum, Schedule, TasksApi } from "@goauthentik/api";
@@ -131,16 +131,11 @@ export class ScheduleList extends Table<Schedule> {
                         <i class="fas fa-play" aria-hidden="true"></i>
                     </pf-tooltip>
                 </ak-action-button>
-                <ak-forms-modal>
-                    <span slot="submit">${msg("Save Changes")}</span>
-                    <span slot="header">${msg("Update Schedule")}</span>
-                    <ak-schedule-form slot="form" .instancePk=${item.id}> </ak-schedule-form>
-                    <button slot="trigger" class="pf-c-button pf-m-plain">
-                        <pf-tooltip position="top" content=${msg("Edit")}>
-                            <i class="fas fa-edit" aria-hidden="true"></i>
-                        </pf-tooltip>
-                    </button>
-                </ak-forms-modal>`,
+                ${IconEditButton(ScheduleForm, item.id, item.actorName, {
+                    modalProps: {
+                        headline: msg("Update Schedule"),
+                    },
+                })}`,
         ];
     }
 
