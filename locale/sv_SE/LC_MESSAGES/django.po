@@ -3270,11 +3270,11 @@ msgstr "Logga ut"
 
 #: authentik/providers/oauth2/models.py
 msgid "Back-channel"
-msgstr "Bakkanal"
+msgstr "Bakomliggande kanal"
 
 #: authentik/providers/oauth2/models.py
 msgid "Front-channel"
-msgstr "Framkanal"
+msgstr "Främre kanal"
 
 #: authentik/providers/oauth2/models.py
 msgid "code (Authorization Code Flow)"
@@ -3338,7 +3338,7 @@ msgstr "ML-DSA-87 (Post-quantum, asymmetrisk kryptering)"
 
 #: authentik/providers/oauth2/models.py
 msgid "Scope used by the client"
-msgstr "Omfattning som används av klienten"
+msgstr "Omfång som klienten använder"
 
 #: authentik/providers/oauth2/models.py
 msgid ""
@@ -3350,7 +3350,7 @@ msgstr ""
 
 #: authentik/providers/oauth2/models.py
 msgid "Scope Mapping"
-msgstr "Omfattningsmappning"
+msgstr "Omfångsmappning"
 
 #: authentik/providers/oauth2/models.py
 msgid "Scope Mappings"
