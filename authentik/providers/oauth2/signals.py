@@ -6,6 +6,7 @@ from structlog.stdlib import get_logger
 from authentik.common.oauth.constants import (
     OAUTH2_BINDING,
     PLAN_CONTEXT_OIDC_LOGOUT_IFRAME_SESSIONS,
+    SCOPE_OFFLINE_ACCESS,
 )
 from authentik.core.models import AuthenticatedSession, ProviderPropertyMapping, User
 from authentik.core.signals import deactivation_token_cleanup_inhibited
@@ -117,7 +118,17 @@ def user_session_deleted_oauth_backchannel_logout_and_tokens_removal(
     if backchannel_tokens:
         backchannel_logout_notification_dispatch.send(revocations=backchannel_tokens)
 
-    access_tokens.delete()
+    # Access tokens granted with offline_access are meant to outlive the
+    # browser session, like the refresh token issued alongside them. Detach
+    # them from the session instead of deleting them, so they stay valid
+    # until their own expiry. All other access tokens are removed with
+    # the session.
+    offline_token_pks = [
+        token.pk for token in access_tokens if SCOPE_OFFLINE_ACCESS in token.scope
+    ]
+    if offline_token_pks:
+        AccessToken.objects.filter(pk__in=offline_token_pks).update(session=None)
+    access_tokens.exclude(pk__in=offline_token_pks).delete()
 
 
 @receiver(post_save, sender=User)
