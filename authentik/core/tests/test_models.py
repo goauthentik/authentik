@@ -63,6 +63,49 @@ class TestModels(TestCase):
         self.assertEqual(user.group_attributes(request)["settings"]["theme"]["base"], "dark")
         self.assertEqual(brand.attributes, {"settings": {"theme": {"base": "light"}}})
 
+    def test_update_attributes_replaces_lists(self):
+        """update_attributes replaces list values so removed items are not retained."""
+        user = create_test_user()
+        user.attributes = {
+            "untouched": "keep",
+            "roles": ["admin", "editor"],
+            "nested": {"keep": True, "scopes": ["read", "write"]},
+        }
+        user.save()
+
+        user.update_attributes(
+            {
+                "attributes": {
+                    "roles": ["editor"],
+                    "nested": {"scopes": ["read"]},
+                }
+            }
+        )
+        user.refresh_from_db()
+        self.assertEqual(
+            user.attributes,
+            {
+                "untouched": "keep",
+                "roles": ["editor"],
+                "nested": {"keep": True, "scopes": ["read"]},
+            },
+        )
+
+        # Replacing a list with an empty list clears it
+        user.update_attributes({"attributes": {"roles": []}})
+        user.refresh_from_db()
+        self.assertEqual(user.attributes["roles"], [])
+
+    def test_update_attributes_nested_dict_persists(self):
+        """Updating only a nested dict key persists instead of mutating self.attributes in place."""
+        group = Group.objects.create(
+            name=generate_id(),
+            attributes={"nested": {"a": 1}},
+        )
+        group.update_attributes({"attributes": {"nested": {"b": 2}}})
+        group.refresh_from_db()
+        self.assertEqual(group.attributes, {"nested": {"a": 1, "b": 2}})
+
     @patch("authentik.core.models.get_file_manager")
     def test_source_icon_url_can_bypass_cache(self, get_file_manager):
         request = RequestFactory().get("/")

@@ -52,7 +52,7 @@ from authentik.core.types import UILoginButton, UserSettingSerializer
 from authentik.lib.avatars import get_avatar
 from authentik.lib.expression.exceptions import ControlFlowException
 from authentik.lib.generators import generate_id
-from authentik.lib.merge import MERGE_LIST_UNIQUE
+from authentik.lib.merge import MERGE_LIST_REPLACE
 from authentik.lib.models import (
     CreatedUpdatedModel,
     DomainlessFormattedURLValidator,
@@ -196,9 +196,8 @@ class AttributesMixin(models.Model):
             if getattr(self, key, None) != value:
                 setattr(self, key, value)
                 needs_update = True
-        final_attributes = {}
-        MERGE_LIST_UNIQUE.merge(final_attributes, self.attributes)
-        MERGE_LIST_UNIQUE.merge(final_attributes, properties.get("attributes", {}))
+        final_attributes = deepcopy(self.attributes)
+        MERGE_LIST_REPLACE.merge(final_attributes, deepcopy(properties.get("attributes", {})))
         if self.attributes != final_attributes:
             self.attributes = final_attributes
             needs_update = True
