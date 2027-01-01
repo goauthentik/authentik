@@ -72,6 +72,45 @@
     ],
     "js/ts.preferences.importModuleSpecifier": "non-relative",
     "js/ts.preferences.importModuleSpecifierEnding": "index",
+    "js/ts.preferences.autoImportFileExcludePatterns": [
+        // --- Lit internal subpackages (import from `lit`, `lit/decorators.js`, `lit/directives/*`) ---
+        "**/node_modules/lit-html/**",
+        "**/node_modules/lit-element/**",
+        "**/node_modules/@lit/reactive-element/**",
+        "**/node_modules/lit/decorators/**",
+        "**/node_modules/lit/development/**",
+        // --- Test, story, and fixture files ---
+        "**/*.{test,spec}.{ts,tsx}",
+        "**/*.stories.{ts,tsx}",
+        "**/*.fixtures.{ts,tsx}",
+        // --- Compiled and generated output ---
+        "**/out/**",
+        "**/dist/**",
+        "**/web/src/locales/**",
+        // --- TypeScript syntax & Node-builtin overlaps ---
+        "**/@types/node/os.d.ts",
+        "os",
+        "node:os",
+        "**/@types/node/constants.d.ts",
+        "constants",
+        "node:constants",
+        "**/@types/node/console.d.ts",
+        "console",
+        "node:console",
+        "**/@types/node/http.d.ts",
+        "http",
+        "node:http",
+        "**/@types/node/https.d.ts",
+        "https",
+        "node:https",
+        "**/@types/node/vm.d.ts",
+        "vm",
+        "node:vm",
+        // Avoid accidental `import { satisfies } from "semver"`
+        "**/semver/**",
+        // --- React type overlaps (Storybook DocsContainer only) ---
+        "**/@types/react/**"
+    ],
     "js/ts.tsdk.path": "./node_modules/typescript/lib",
     "js/ts.tsdk.promptToUseWorkspaceVersion": true,
     "yaml.schemas": {
