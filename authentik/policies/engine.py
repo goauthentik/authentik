@@ -3,8 +3,9 @@
 from collections import defaultdict
 from collections.abc import Iterable
 from copy import copy
-from multiprocessing import Pipe, current_process
+from multiprocessing import Pipe
 from multiprocessing.connection import Connection
+from time import monotonic
 
 from django.core.cache import cache
 from django.db.models import Q, QuerySet
@@ -21,8 +22,6 @@ from authentik.policies.exceptions import PolicyEngineException
 from authentik.policies.models import Policy, PolicyBinding, PolicyBindingModel, PolicyEngineMode
 from authentik.policies.process import PolicyProcess, cache_key, create_policy_event
 from authentik.policies.types import PolicyRequest, PolicyResult
-
-CURRENT_PROCESS = current_process()
 
 # Actors are always service accounts, so a cheap type check keeps the hot policy path free of an
 # extra query for ordinary (human) users.
@@ -62,12 +61,14 @@ class PolicyProcessInfo:
     connection: Connection
     result: PolicyResult | None
     binding: PolicyBinding
+    started_at: float
 
     def __init__(self, process: PolicyProcess, connection: Connection, binding: PolicyBinding):
         self.process = process
         self.connection = connection
         self.binding = binding
         self.result = None
+        self.started_at = monotonic()
 
 
 class _PolicyEngineBase:
@@ -187,19 +188,49 @@ class _PolicyEngineBase:
             self.logger.debug("P_ENG: Evaluating policy", binding=binding, request=request)
             our_end, task_end = Pipe(False)
             task = PolicyProcess(binding, request, task_end, use_cache=self.use_cache)
-            task.daemon = False
+            # Always evaluate in a child process so a stuck policy can be terminated
+            # when the binding's timeout expires; running inline made the timeout a
+            # no-op and pinned the request worker indefinitely.
+            task.daemon = True
             self.logger.debug("P_ENG: Starting Process", binding=binding, request=request)
-            if not CURRENT_PROCESS._config.get("daemon"):
-                task.run()
-            else:
-                task.start()
+            task.start()
             pending.append(
                 (idx, PolicyProcessInfo(process=task, connection=our_end, binding=binding))
             )
         for idx, proc_info in pending:
+            deadline = proc_info.started_at + proc_info.binding.timeout
+            remaining = max(0.0, deadline - monotonic())
+            proc_info.process.join(remaining)
             if proc_info.process.is_alive():
-                proc_info.process.join(proc_info.binding.timeout)
-            result = proc_info.connection.recv()
+                self.logger.warning(
+                    "P_ENG: Policy execution timed out",
+                    binding=proc_info.binding,
+                    timeout=proc_info.binding.timeout,
+                )
+                proc_info.process.terminate()
+                proc_info.process.join(1)
+                if proc_info.process.is_alive():
+                    proc_info.process.kill()
+                    proc_info.process.join()
+                result = PolicyResult(
+                    proc_info.binding.failure_result,
+                    f"Policy execution timed out after {proc_info.binding.timeout}s",
+                )
+                result.source_binding = proc_info.binding
+            else:
+                try:
+                    if proc_info.connection.poll():
+                        result = proc_info.connection.recv()
+                    else:
+                        result = PolicyResult(
+                            proc_info.binding.failure_result,
+                            "Policy process exited without a result",
+                        )
+                        result.source_binding = proc_info.binding
+                except (EOFError, OSError) as exc:
+                    result = PolicyResult(proc_info.binding.failure_result, str(exc))
+                    result.source_binding = proc_info.binding
+            proc_info.connection.close()
             if result is not None and result._exec_time:
                 HIST_POLICIES_EXECUTION_TIME.labels(
                     binding_order=proc_info.binding.order,
