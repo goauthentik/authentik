@@ -1,5 +1,7 @@
 """authentik SAML IDP Views"""
 
+from typing import cast
+
 from django.core.validators import URLValidator
 from django.http import HttpRequest, HttpResponse
 from django.http.response import HttpResponseBadRequest
@@ -8,9 +10,10 @@ from django.template.response import TemplateResponse
 from django.utils.cache import add_never_cache_headers
 from django.utils.http import urlencode
 from django.utils.translation import gettext as _
+from rest_framework.request import Request
 from structlog.stdlib import get_logger
 
-from authentik.core.models import Application, AuthenticatedSession
+from authentik.core.models import Application, AuthenticatedSession, User
 from authentik.events.models import Event, EventAction
 from authentik.flows.apps import ContinuousLogin
 from authentik.flows.challenge import (
@@ -22,7 +25,7 @@ from authentik.flows.challenge import (
     HttpChallengeResponse,
     RedirectChallenge,
 )
-from authentik.flows.planner import PLAN_CONTEXT_APPLICATION
+from authentik.flows.planner import PLAN_CONTEXT_APPLICATION, FlowPlan
 from authentik.flows.stage import ChallengeStageView
 from authentik.lib.views import bad_request_message
 from authentik.policies.utils import delete_none_values
@@ -57,7 +60,7 @@ class SAMLFlowFinalView(ChallengeStageView):
 
     response_class = AutoSubmitChallengeResponse
 
-    def post(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
+    def post(self, request: Request, *args, **kwargs) -> HttpResponse:
         """Fulfill direct authorization requests that arrive via the SAML HTTP-POST binding.
         Requests to the flow executor keep the regular challenge-response handling."""
         if self.executor.direct_execution:
@@ -69,21 +72,25 @@ class SAMLFlowFinalView(ChallengeStageView):
         return bad_request_message(self.request, message)
 
     def get(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
-        application: Application = self.executor.plan.context[PLAN_CONTEXT_APPLICATION]
+        # Stages only run inside an executor with an active plan
+        plan = cast(FlowPlan, self.executor.plan)
+        application: Application = plan.context[PLAN_CONTEXT_APPLICATION]
         provider: SAMLProvider = get_object_or_404(SAMLProvider, pk=application.provider_id)
-        if PLAN_CONTEXT_SAML_AUTH_N_REQUEST not in self.executor.plan.context:
+        if PLAN_CONTEXT_SAML_AUTH_N_REQUEST not in plan.context:
             self.logger.warning("No AuthNRequest in context")
             if self.executor.direct_execution:
                 return self.direct_error(_("The SAML request payload is missing."))
             return self.executor.stage_invalid()
 
-        auth_n_request: AuthNRequest = self.executor.plan.context[PLAN_CONTEXT_SAML_AUTH_N_REQUEST]
+        auth_n_request: AuthNRequest = plan.context[PLAN_CONTEXT_SAML_AUTH_N_REQUEST]
         try:
             processor = AssertionProcessor(provider, request, auth_n_request)
             response = processor.build_response()
 
             # Create SAMLSession to track this login
-            auth_session = AuthenticatedSession.from_request(request, request.user)
+            # Only reached at the end of the authorization flow, after PolicyAccessView
+            # required an authenticated user
+            auth_session = AuthenticatedSession.from_request(request, cast(User, request.user))
             if auth_session:
                 # Since samlsessions should only exist uniquely for an active session and a provider
                 # any existing combination is likely an old, dead session
@@ -118,7 +125,7 @@ class SAMLFlowFinalView(ChallengeStageView):
         Event.new(
             EventAction.AUTHORIZE_APPLICATION,
             authorized_application=application,
-            flow=self.executor.plan.flow_pk,
+            flow=plan.flow_pk,
         ).from_http(self.request)
 
         if provider.sp_binding == SAMLBindings.POST:
@@ -141,7 +148,7 @@ class SAMLFlowFinalView(ChallengeStageView):
                 self.request,
                 **{
                     "component": "ak-stage-autosubmit",
-                    "title": self.executor.plan.context.get(
+                    "title": plan.context.get(
                         PLAN_CONTEXT_TITLE,
                         _("Redirecting to {app}...").format(app=application.name),
                     ),

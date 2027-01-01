@@ -9,7 +9,6 @@ from django.db import models, transaction
 from django.http import HttpRequest
 from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
-from django.views import View
 from rest_framework.serializers import BaseSerializer
 
 from authentik.core.models import User
@@ -23,6 +22,7 @@ from authentik.stages.password import (
     BACKEND_KERBEROS,
     BACKEND_LDAP,
 )
+lazy from authentik.flows.stage import StageView
 lazy from authentik.stages.password.api import PasswordStageSerializer
 lazy from authentik.stages.password.stage import PasswordStageView
 
@@ -98,7 +98,7 @@ class PasswordStage(ConfigurableStage, Stage):
         return PasswordStageSerializer
 
     @property
-    def view(self) -> type[View]:
+    def view(self) -> type[StageView]:
         return PasswordStageView
 
     @property

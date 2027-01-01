@@ -75,7 +75,7 @@ class EndpointDevice(InternallyManagedMixin, SerializerModel, Device):
     data = models.JSONField()
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         return GoogleEndpointDeviceSerializer
 
     def __str__(self):

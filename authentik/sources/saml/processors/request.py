@@ -1,13 +1,14 @@
 """SAML AuthnRequest Processor"""
 
 from base64 import b64encode
+from typing import cast
 from urllib.parse import quote_plus
 
 import xmlsec
 from django.http import HttpRequest
 from django.urls import reverse
 from lxml import etree  # nosec
-from lxml.etree import Element  # nosec
+from lxml.etree import Element, _Element  # nosec
 
 from authentik.common.saml.constants import (
     DIGEST_ALGORITHM_TRANSLATION_MAP,
@@ -45,19 +46,19 @@ class RequestProcessor:
         self.http_request.session[SESSION_KEY_REQUEST_ID] = self.request_id
         self.issue_instant = get_time_string()
 
-    def get_issuer(self) -> Element:
+    def get_issuer(self) -> _Element:
         """Get Issuer Element"""
         issuer = Element(f"{{{NS_SAML_ASSERTION}}}Issuer")
         issuer.text = self.source.get_issuer(self.http_request)
         return issuer
 
-    def get_name_id_policy(self) -> Element:
+    def get_name_id_policy(self) -> _Element:
         """Get NameID Policy Element"""
         name_id_policy = Element(f"{{{NS_SAML_PROTOCOL}}}NameIDPolicy")
         name_id_policy.attrib["Format"] = self.source.name_id_policy
         return name_id_policy
 
-    def get_auth_n(self) -> Element:
+    def get_auth_n(self) -> _Element:
         """Get full AuthnRequest"""
         auth_n_request = Element(f"{{{NS_SAML_PROTOCOL}}}AuthnRequest", nsmap=NS_MAP)
         auth_n_request.attrib["AssertionConsumerServiceURL"] = self.http_request.build_absolute_uri(
@@ -112,7 +113,10 @@ class RequestProcessor:
                 self.source.digest_algorithm, xmlsec.constants.TransformSha1
             )
 
-            signature_node = xmlsec.tree.find_node(auth_n_request, xmlsec.constants.NodeSignature)
+            # get_auth_n() added the Signature template under the same condition
+            signature_node = cast(
+                _Element, xmlsec.tree.find_node(auth_n_request, xmlsec.constants.NodeSignature)
+            )
 
             ref = xmlsec.template.add_reference(
                 signature_node,

@@ -1,5 +1,7 @@
 """Device flow finish stage"""
 
+from typing import cast
+
 from django.http import HttpResponse
 from rest_framework.fields import CharField
 
@@ -31,7 +33,8 @@ class OAuthDeviceCodeFinishStage(ChallengeStageView):
     response_class = OAuthDeviceCodeFinishChallengeResponse
 
     def get_challenge(self, *args, **kwargs) -> Challenge:
-        plan: FlowPlan = FlowExecution(self.request).plan
+        # The plan exists while a stage is executing
+        plan = cast(FlowPlan, FlowExecution(self.request).plan)
         token: DeviceToken = plan.context[PLAN_CONTEXT_DEVICE]
         # As we're required to be authenticated by now, we can rely on
         # request.user

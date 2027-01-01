@@ -88,7 +88,9 @@ class SAMLSourceSerializer(SourceSerializer):
     def create(self, validated_data: dict) -> SAMLSource:
         return self._apply_metadata(super().create(validated_data))
 
-    def update(self, instance: SAMLSource, validated_data: dict) -> SAMLSource:
+    def update(  # ty: ignore[incompatible-method-override]
+        self, instance: SAMLSource, validated_data: dict
+    ) -> SAMLSource:
         return self._apply_metadata(super().update(instance, validated_data))
 
     class Meta:

@@ -2,7 +2,7 @@
 
 import json
 import time
-from typing import Any
+from typing import Any, cast
 
 from django.db import transaction
 from django.http import HttpRequest, HttpResponse, JsonResponse
@@ -19,7 +19,7 @@ from authentik.core.apps import AppAccessWithoutBindings
 from authentik.core.models import Application, User
 from authentik.lib.generators import generate_id
 from authentik.policies.engine import PolicyEngine
-from authentik.policies.models import PolicyBinding
+from authentik.policies.models import PolicyBinding, PolicyEngineMode
 from authentik.providers.oauth2.models import (
     AccessToken,
     ClientType,
@@ -68,9 +68,10 @@ class DynamicClientRegistrationView(View):
 
     def _check_policy_access(self, request: HttpRequest, user: User) -> bool:
         engine = PolicyEngine(self.application, user, request)
-        engine.empty_result = AppAccessWithoutBindings.get()
+        # The flag has a non-None default
+        engine.empty_result = cast(bool, AppAccessWithoutBindings.get())
         engine.use_cache = False
-        engine.mode = self.application.policy_engine_mode
+        engine.mode = cast(PolicyEngineMode, self.application.policy_engine_mode)
         engine.build()
         return engine.result.passing
 

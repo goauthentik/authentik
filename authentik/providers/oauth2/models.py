@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from functools import cached_property
 from hashlib import sha256, sha384, sha512, shake_256
-from typing import Any
+from typing import Any, cast
 from urllib.parse import urlparse, urlunparse
 from uuid import UUID, uuid4
 
@@ -251,6 +251,9 @@ def token_hash_claim(value: str, algorithm: str, public_key: PublicKeyTypes | No
 class ScopeMapping(PropertyMapping):
     """Map an OAuth Scope to users properties"""
 
+    # Reverse relation of Provider.property_mappings
+    provider_set: models.Manager[Provider]
+
     expression_allowed_types = [dict]
 
     scope_name = models.TextField(help_text=_("Scope used by the client"))
@@ -280,6 +283,9 @@ class ScopeMapping(PropertyMapping):
 
 class OAuth2Provider(WebfingerProvider, Provider):
     """OAuth2 Provider for generic OAuth and OpenID Connect Applications."""
+
+    # Reverse relation of OAuth2DynamicClientRegistration.provider
+    dcr_configuration: OAuth2DynamicClientRegistration
 
     client_type = models.CharField(
         max_length=30,
@@ -442,7 +448,8 @@ class OAuth2Provider(WebfingerProvider, Provider):
             return self.client_secret, JWTAlgorithms.HS256
         key: CertificateKeyPair = self.signing_key
         private_key = key.private_key
-        return private_key, JWTAlgorithms.from_private_key(private_key)
+        # from_private_key() raises ValueError when there is no private key
+        return cast(PrivateKeyTypes, private_key), JWTAlgorithms.from_private_key(private_key)
 
     @cached_property
     def jwt_alg(self) -> str:
@@ -564,14 +571,22 @@ class OAuth2Provider(WebfingerProvider, Provider):
         if jwt_type is not None:
             headers["typ"] = jwt_type
         key, alg = self.jwt_key
-        encoded = encode(payload, key, algorithm=alg, headers=headers)
+        encoded = encode(
+            payload,
+            # PyJWT's key types omit the ML-DSA keys registered by authentik.lib.jwt_mldsa
+            key,  # ty: ignore[invalid-argument-type]
+            algorithm=alg,
+            headers=headers,
+        )
         if self.encryption_key:
             return self.encrypt(encoded)
         return encoded
 
     def encrypt(self, raw: str) -> str:
         """Encrypt JWT"""
-        key = JWK.from_pem(self.encryption_key.certificate_data.encode())
+        # Only called by encode() when an encryption key is set
+        encryption_key = cast(CertificateKeyPair, self.encryption_key)
+        key = JWK.from_pem(encryption_key.certificate_data.encode())
         jwe = JWE(
             raw,
             json_encode(
@@ -579,7 +594,7 @@ class OAuth2Provider(WebfingerProvider, Provider):
                     "alg": "RSA-OAEP-256",
                     "enc": "A256CBC-HS512",
                     "typ": "JWE",
-                    "kid": self.encryption_key.kid,
+                    "kid": encryption_key.kid,
                 }
             ),
         )
@@ -716,7 +731,7 @@ class AuthorizationCode(InternallyManagedMixin, SerializerModel, ExpiringModel, 
         return f"Authorization code for {self.provider_id} for user {self.user_id}"
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         return ExpiringBaseGrantModelSerializer
 
     @property
@@ -768,7 +783,7 @@ class AccessToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseGr
         return self.provider.token_hash(self.token)
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         return TokenModelSerializer
 
 
@@ -992,7 +1007,7 @@ class RefreshToken(InternallyManagedMixin, SerializerModel, ExpiringModel, BaseG
         self._id_token = json.dumps(asdict(value))
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         return TokenModelSerializer
 
 

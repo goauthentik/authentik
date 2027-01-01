@@ -65,7 +65,10 @@ class GitHubType(SourceType):
 
     authorization_code_auth_method = AuthorizationCodeAuthMethod.POST_BODY
 
-    def get_base_user_properties(
+    # TODO(ty): `client` and `token` are only passed by the OAuthCallback flow (via
+    # user_info); JWT federation (create_user_from_jwt) only passes `info`, so this
+    # raises TypeError for GitHub sources used as federation sources.
+    def get_base_user_properties(  # ty: ignore[incompatible-method-override]
         self,
         source: OAuthSource,
         client: GitHubOAuth2Client,

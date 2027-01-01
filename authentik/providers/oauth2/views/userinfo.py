@@ -1,5 +1,6 @@
 """authentik OAuth2 OpenID Userinfo views"""
 
+from collections.abc import Collection
 from typing import Any
 
 from deepmerge import always_merger
@@ -42,7 +43,7 @@ class UserInfoView(View):
     token: RefreshToken | None
 
     def get_scope_descriptions(
-        self, scopes: list[str], provider: OAuth2Provider
+        self, scopes: Collection[str], provider: OAuth2Provider
     ) -> list[PermissionDict]:
         """Get a list of all Scopes's descriptions"""
         scope_descriptions = []

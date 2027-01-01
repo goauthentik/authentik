@@ -33,7 +33,7 @@ class Migration(migrations.Migration):
             model_name="authenticatortotpstage",
             name="digits",
             field=models.IntegerField(
-                choices=[
+                choices=[  # ty: ignore[invalid-argument-type]
                     ("6", "6 digits, widely compatible"),
                     ("8", "8 digits, not compatible with apps like Google Authenticator"),
                 ]

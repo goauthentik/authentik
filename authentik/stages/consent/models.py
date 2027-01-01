@@ -57,7 +57,7 @@ class UserConsent(InternallyManagedMixin, SerializerModel, ExpiringModel):
     permissions = models.TextField(default="")
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         return UserConsentSerializer
 
     def __str__(self):

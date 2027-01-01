@@ -1,5 +1,7 @@
 """Static OTP Setup stage"""
 
+from typing import cast
+
 from django.http import HttpRequest, HttpResponse
 from rest_framework.fields import CharField, ListField
 
@@ -48,7 +50,7 @@ class AuthenticatorStaticStageView(ChallengeStageView):
             self.logger.debug("No pending user, continuing")
             return self.executor.stage_ok()
 
-        stage: AuthenticatorStaticStage = self.executor.current_stage
+        stage = cast(AuthenticatorStaticStage, self.executor.current_stage)
 
         if SESSION_STATIC_DEVICE not in self.request.session:
             device = StaticDevice(user=user, confirmed=False, name="Static Token")

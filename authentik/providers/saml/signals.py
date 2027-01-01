@@ -1,5 +1,7 @@
 """SAML Provider signals"""
 
+from typing import cast
+
 from django.db.models.signals import pre_delete
 from django.dispatch import receiver
 from django.http import HttpRequest
@@ -8,6 +10,7 @@ from structlog.stdlib import get_logger
 
 from authentik.core.models import AuthenticatedSession, User
 from authentik.flows.models import in_memory_stage
+from authentik.flows.planner import FlowPlan
 from authentik.flows.views.executor import FlowExecutorView
 from authentik.providers.iframe_logout import IframeLogoutStageView
 from authentik.providers.saml.models import SAMLBindings, SAMLLogoutMethods, SAMLSession
@@ -62,8 +65,10 @@ def handle_saml_iframe_pre_user_logout(
         reverse("authentik_core:if-flow", kwargs={"flow_slug": executor.flow.slug})
     )
 
+    # flow_pre_user_logout is sent by UserLogoutStage, so the executor has an active plan
+    plan = cast(FlowPlan, executor.plan)
     # Store return URL in plan context as fallback if SP doesn't echo relay_state
-    executor.plan.context[PLAN_CONTEXT_SAML_RELAY_STATE] = relay_state
+    plan.context[PLAN_CONTEXT_SAML_RELAY_STATE] = relay_state
 
     for session in iframe_saml_sessions:
         try:
@@ -103,13 +108,11 @@ def handle_saml_iframe_pre_user_logout(
             )
 
     if saml_sessions:
-        executor.plan.context[PLAN_CONTEXT_SAML_LOGOUT_IFRAME_SESSIONS] = saml_sessions
+        plan.context[PLAN_CONTEXT_SAML_LOGOUT_IFRAME_SESSIONS] = saml_sessions
         # Stage already exists, don't reinject it
-        if not any(
-            binding.stage.view == IframeLogoutStageView for binding in executor.plan.bindings
-        ):
+        if not any(binding.stage.view == IframeLogoutStageView for binding in plan.bindings):
             iframe_stage = in_memory_stage(IframeLogoutStageView)
-            executor.plan.insert_stage(iframe_stage, index=1)
+            plan.insert_stage(iframe_stage, index=1)
 
         LOGGER.debug("saml iframe sessions gathered")
 
@@ -151,8 +154,10 @@ def handle_flow_pre_user_logout(
         reverse("authentik_core:if-flow", kwargs={"flow_slug": executor.flow.slug})
     )
 
+    # flow_pre_user_logout is sent by UserLogoutStage, so the executor has an active plan
+    plan = cast(FlowPlan, executor.plan)
     # Store return URL in plan context as fallback if SP doesn't echo relay_state
-    executor.plan.context[PLAN_CONTEXT_SAML_RELAY_STATE] = relay_state
+    plan.context[PLAN_CONTEXT_SAML_RELAY_STATE] = relay_state
 
     for session in native_saml_sessions:
         try:
@@ -193,9 +198,9 @@ def handle_flow_pre_user_logout(
             )
 
     if native_sessions:
-        executor.plan.context[PLAN_CONTEXT_SAML_LOGOUT_NATIVE_SESSIONS] = native_sessions
+        plan.context[PLAN_CONTEXT_SAML_LOGOUT_NATIVE_SESSIONS] = native_sessions
         native_logout_stage = in_memory_stage(NativeLogoutStageView)
-        executor.plan.insert_stage(native_logout_stage, index=2)
+        plan.insert_stage(native_logout_stage, index=2)
 
 
 @receiver(pre_delete, sender=AuthenticatedSession)

@@ -179,7 +179,13 @@ class DPoPValidator:
         """Verify the DPoP proof signature and return the payload."""
         try:
             key = key or PyJWK.from_dict(jwk).key
-            return jwt_decode(dpop_proof, key, algorithms=[alg], options={"verify_iat": False})
+            return jwt_decode(
+                dpop_proof,
+                # PyJWT's key types omit the ML-DSA keys registered by authentik.lib.jwt_mldsa
+                key,  # ty: ignore[invalid-argument-type]
+                algorithms=[alg],
+                options={"verify_iat": False},
+            )
         except (PyJWTError, InvalidTokenError, TypeError, ValueError) as exc:
             raise DPoPError("DPoP proof signature verification failed") from exc
 

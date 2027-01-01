@@ -1,6 +1,7 @@
 """SAML IdentityProvider Metadata Parser and dataclass"""
 
 from dataclasses import dataclass
+from typing import cast
 
 from cryptography.hazmat.backends import default_backend
 from cryptography.x509 import InvalidVersion, load_pem_x509_certificate
@@ -87,12 +88,15 @@ class IdentityProviderMetadata:
 class IdentityProviderMetadataParser:
     """Identity-Provider Metadata Parser"""
 
-    def get_signing_cert(self, descriptor: etree.Element) -> CertificateKeyPair | None:
+    def get_signing_cert(self, descriptor: etree._Element) -> CertificateKeyPair | None:
         """Extract the signing X509Certificate from the IDPSSODescriptor, when given.
         A KeyDescriptor without a `use` attribute is valid for both signing and encryption."""
-        certs = descriptor.xpath(
-            'md:KeyDescriptor[@use="signing" or not(@use)]//ds:X509Certificate/text()',
-            namespaces=NS_MAP,
+        certs = cast(
+            list[str],
+            descriptor.xpath(
+                'md:KeyDescriptor[@use="signing" or not(@use)]//ds:X509Certificate/text()',
+                namespaces=NS_MAP,
+            ),
         )
         if len(certs) < 1:
             return None
@@ -104,7 +108,7 @@ class IdentityProviderMetadataParser:
         return CertificateKeyPair(certificate_data=raw_cert)
 
     def select_endpoint(
-        self, endpoints: list[etree.Element]
+        self, endpoints: list[etree._Element]
     ) -> tuple[str, str] | tuple[None, None]:
         """Select the endpoint authentik should use out of `endpoints`, ignoring any endpoint
         with a binding we don't support. Endpoints are picked by `BINDING_PREFERENCE` first,
@@ -138,7 +142,7 @@ class IdentityProviderMetadataParser:
         if len(sso_services) < 1:
             raise ValueError("No SingleSignOnService found.")
         sso_binding, sso_location = self.select_endpoint(sso_services)
-        if not sso_binding:
+        if not sso_binding or not sso_location:
             raise ValueError(
                 "No SingleSignOnService with a supported binding found. "
                 "Only HTTP-POST and HTTP-Redirect are supported."

@@ -1,6 +1,7 @@
 """Unified SAML endpoint - handles SSO and SLO based on message type"""
 
 from base64 import b64decode
+from typing import cast
 
 from django.http import HttpRequest, HttpResponse
 from django.utils.decorators import method_decorator
@@ -8,6 +9,7 @@ from django.utils.translation import gettext as _
 from django.views import View
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.csrf import csrf_exempt
+from lxml.etree import _Element  # nosec
 from structlog.stdlib import get_logger
 
 from authentik.common.saml.constants import NS_MAP
@@ -47,9 +49,9 @@ def detect_saml_message_type(saml_request: str, is_post_binding: bool) -> str | 
             decoded_xml = decoded_xml.encode()
 
         root = lxml_from_string(decoded_xml)
-        if len(root.xpath("//samlp:AuthnRequest", namespaces=NS_MAP)):
+        if len(cast(list[_Element], root.xpath("//samlp:AuthnRequest", namespaces=NS_MAP))):
             return SAML_MESSAGE_TYPE_AUTHN_REQUEST
-        if len(root.xpath("//samlp:LogoutRequest", namespaces=NS_MAP)):
+        if len(cast(list[_Element], root.xpath("//samlp:LogoutRequest", namespaces=NS_MAP))):
             return SAML_MESSAGE_TYPE_LOGOUT_REQUEST
         return None
     except Exception:  # noqa: BLE001

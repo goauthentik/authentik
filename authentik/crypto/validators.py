@@ -1,10 +1,13 @@
 """Validate that a Certificate-Key Pair's algorithm is usable for a given purpose"""
 
+from typing import cast
+
 from cryptography.hazmat.primitives.asymmetric.ec import (
     SECP256R1,
     SECP384R1,
     SECP521R1,
     EllipticCurve,
+    EllipticCurvePublicKey,
 )
 from django.utils.translation import gettext_lazy as _
 from rest_framework.exceptions import ValidationError
@@ -70,7 +73,7 @@ class KeyTypeValidator:
 
     allowed: list[KeyType]
     ec_curves: tuple[type[EllipticCurve], ...] | None
-    message = _("Key type {key_type} is not supported. Supported key types are: {allowed}.")
+    message: str = _("Key type {key_type} is not supported. Supported key types are: {allowed}.")
     unknown_message = _(
         "Unable to determine the key type of this certificate. "
         "Supported key types are: {allowed}."
@@ -101,7 +104,8 @@ class KeyTypeValidator:
                     code="invalid",
                 )
             if self.ec_curves is not None and keypair.key_type == KeyType.EC:
-                curve = keypair.certificate.public_key().curve
+                public_key = cast(EllipticCurvePublicKey, keypair.certificate.public_key())
+                curve = public_key.curve
                 if type(curve) not in self.ec_curves:
                     supported = ", ".join(ec_curve().name for ec_curve in self.ec_curves)
                     raise ValidationError(

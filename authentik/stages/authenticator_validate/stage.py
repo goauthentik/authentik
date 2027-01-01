@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from hashlib import sha256
+from typing import cast
 
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse
@@ -9,6 +10,7 @@ from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
 from jwt import PyJWTError, decode, encode
 from rest_framework.fields import CharField, IntegerField, ListField, UUIDField
+from rest_framework.request import Request
 from rest_framework.serializers import ValidationError
 
 from authentik.core.api.utils import JSONDictField, PassiveSerializer
@@ -18,7 +20,7 @@ from authentik.events.models import Event, EventAction
 from authentik.flows.challenge import ChallengeResponse, WithUserInfoChallenge
 from authentik.flows.exceptions import FlowSkipStageException, StageInvalidException
 from authentik.flows.models import FlowDesignation, NotConfiguredAction, Stage
-from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER
+from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER, FlowPlan
 from authentik.flows.stage import ChallengeStageView
 from authentik.lib.utils.time import timedelta_from_string
 from authentik.policies.reputation.signals import update_score
@@ -68,7 +70,9 @@ class AuthenticatorValidationChallenge(WithUserInfoChallenge):
 class AuthenticatorValidationChallengeResponse(ChallengeResponse):
     """Challenge used for Code-based and WebAuthn authenticators"""
 
-    device: Device | None
+    # Set by the validate_{code,webauthn,duo} field validators, which raise instead of
+    # returning None; validate() only runs after one of them succeeded
+    device: Device
 
     selected_challenge = DeviceChallenge(required=False)
     selected_stage = CharField(required=False)
@@ -79,7 +83,9 @@ class AuthenticatorValidationChallengeResponse(ChallengeResponse):
     component = CharField(default="ak-stage-authenticator-validate")
 
     def _challenge_allowed(self, classes: list):
-        device_challenges: list[dict] = self.stage.executor.plan.context.get(
+        # Set by get_response_instance(), the plan exists while a stage is executing
+        stage_view = cast(AuthenticatorValidateStageView, self.stage)
+        device_challenges: list[dict] = cast(FlowPlan, stage_view.executor.plan).context.get(
             PLAN_CONTEXT_DEVICE_CHALLENGES, []
         )
         if not any(x["device_class"] in classes for x in device_challenges):
@@ -90,9 +96,11 @@ class AuthenticatorValidationChallengeResponse(ChallengeResponse):
         self._challenge_allowed(
             [DeviceClasses.TOTP, DeviceClasses.STATIC, DeviceClasses.SMS, DeviceClasses.EMAIL]
         )
-        challenges = self.stage.executor.plan.context.get(PLAN_CONTEXT_DEVICE_CHALLENGES, [])
+        stage_view = cast(AuthenticatorValidateStageView, self.stage)
+        plan = cast(FlowPlan, stage_view.executor.plan)
+        challenges = plan.context.get(PLAN_CONTEXT_DEVICE_CHALLENGES, [])
         self.device = validate_challenge_code(
-            code, self.stage, self.stage.get_pending_user(), challenges
+            code, stage_view, stage_view.get_pending_user(), challenges
         )
         return code
 
@@ -100,22 +108,25 @@ class AuthenticatorValidationChallengeResponse(ChallengeResponse):
         """Validate webauthn response, raise error if webauthn wasn't allowed
         or response is invalid"""
         self._challenge_allowed([DeviceClasses.WEBAUTHN])
+        stage_view = cast(AuthenticatorValidateStageView, self.stage)
         self.device = validate_challenge_webauthn(
-            webauthn, self.stage, self.stage.get_pending_user()
+            webauthn, stage_view, stage_view.get_pending_user()
         )
         return webauthn
 
     def validate_duo(self, duo: int) -> int:
         """Initiate Duo authentication"""
         self._challenge_allowed([DeviceClasses.DUO])
-        self.device = validate_challenge_duo(duo, self.stage, self.stage.get_pending_user())
+        stage_view = cast(AuthenticatorValidateStageView, self.stage)
+        self.device = validate_challenge_duo(duo, stage_view, stage_view.get_pending_user())
         return duo
 
     def validate_selected_challenge(self, challenge: dict) -> dict:
         """Check which challenge the user has selected. Actual logic only used for SMS stage."""
+        stage_view = cast(AuthenticatorValidateStageView, self.stage)
         # First check if the challenge is valid
         allowed = False
-        for device_challenge in self.stage.executor.plan.context.get(
+        for device_challenge in cast(FlowPlan, stage_view.executor.plan).context.get(
             PLAN_CONTEXT_DEVICE_CHALLENGES, []
         ):
             if device_challenge.get("device_class", "") == challenge.get(
@@ -130,21 +141,23 @@ class AuthenticatorValidationChallengeResponse(ChallengeResponse):
             devices = SMSDevice.objects.filter(pk=int(challenge.get("device_uid", "0")))
             if not devices.exists():
                 raise ValidationError("invalid challenge selected")
-            select_challenge(self.stage.request, devices.first())
+            select_challenge(stage_view.request, devices.first())
         elif device_class == "email":
             devices = EmailDevice.objects.filter(pk=int(challenge.get("device_uid", "0")))
             if not devices.exists():
                 raise ValidationError("invalid challenge selected")
-            select_challenge(self.stage.request, devices.first())
+            select_challenge(stage_view.request, devices.first())
         return challenge
 
     def validate_selected_stage(self, stage_pk: str) -> str:
         """Check that the selected stage is valid"""
-        stages = self.stage.executor.plan.context.get(PLAN_CONTEXT_STAGES, [])
+        stage_view = cast(AuthenticatorValidateStageView, self.stage)
+        plan = cast(FlowPlan, stage_view.executor.plan)
+        stages = plan.context.get(PLAN_CONTEXT_STAGES, [])
         if not any(str(stage.pk) == stage_pk for stage in stages):
             raise ValidationError("Selected stage is invalid")
-        self.stage.logger.debug("Setting selected stage to ", stage=stage_pk)
-        self.stage.executor.plan.context[PLAN_CONTEXT_SELECTED_STAGE] = stage_pk
+        stage_view.logger.debug("Setting selected stage to ", stage=stage_pk)
+        plan.context[PLAN_CONTEXT_SELECTED_STAGE] = stage_pk
         return stage_pk
 
     def validate(self, attrs: dict):
@@ -152,12 +165,11 @@ class AuthenticatorValidationChallengeResponse(ChallengeResponse):
         # Here we only check if the any data was sent at all
         if "code" not in attrs and "webauthn" not in attrs and "duo" not in attrs:
             raise ValidationError("Empty response")
-        self.stage.executor.plan.context.setdefault(PLAN_CONTEXT_METHOD, "auth_mfa")
-        self.stage.executor.plan.context.setdefault(PLAN_CONTEXT_METHOD_ARGS, {})
-        self.stage.executor.plan.context[PLAN_CONTEXT_METHOD_ARGS].setdefault("mfa_devices", [])
-        self.stage.executor.plan.context[PLAN_CONTEXT_METHOD_ARGS]["mfa_devices"].append(
-            self.device
-        )
+        plan = cast(FlowPlan, cast(AuthenticatorValidateStageView, self.stage).executor.plan)
+        plan.context.setdefault(PLAN_CONTEXT_METHOD, "auth_mfa")
+        plan.context.setdefault(PLAN_CONTEXT_METHOD_ARGS, {})
+        plan.context[PLAN_CONTEXT_METHOD_ARGS].setdefault("mfa_devices", [])
+        plan.context[PLAN_CONTEXT_METHOD_ARGS]["mfa_devices"].append(self.device)
         with audit_ignore():
             self.device.last_used = now()
             self.device.save()
@@ -190,7 +202,7 @@ class AuthenticatorValidateStageView(ChallengeStageView):
         # since their challenges are device-independent
         seen_classes = []
 
-        stage: AuthenticatorValidateStage = self.executor.current_stage
+        stage = cast(AuthenticatorValidateStage, self.executor.current_stage)
 
         threshold = timedelta_from_string(stage.last_auth_threshold)
         allowed_devices = []
@@ -249,7 +261,7 @@ class AuthenticatorValidateStageView(ChallengeStageView):
                 "device_uid": -1,
                 "challenge": get_webauthn_challenge_without_user(
                     self,
-                    self.executor.current_stage,
+                    cast(AuthenticatorValidateStage, self.executor.current_stage),
                 ),
                 "last_used": None,
             }
@@ -261,12 +273,13 @@ class AuthenticatorValidateStageView(ChallengeStageView):
         """Check if a user is set, and check if the user has any devices
         if not, we can skip this entire stage"""
         user = self.get_pending_user()
-        stage: AuthenticatorValidateStage = self.executor.current_stage
+        stage = cast(AuthenticatorValidateStage, self.executor.current_stage)
+        plan = cast(FlowPlan, self.executor.plan)
         if user and not user.is_anonymous:
             try:
                 challenges = self.get_device_challenges()
             except FlowSkipStageException:
-                self.executor.plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
+                plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
                 return self.executor.stage_ok()
         else:
             if self.executor.flow.designation != FlowDesignation.AUTHENTICATION:
@@ -279,7 +292,7 @@ class AuthenticatorValidateStageView(ChallengeStageView):
             else:
                 self.logger.debug("No pending user, continuing")
                 return self.executor.stage_ok()
-        self.executor.plan.context[PLAN_CONTEXT_DEVICE_CHALLENGES] = challenges
+        plan.context[PLAN_CONTEXT_DEVICE_CHALLENGES] = challenges
 
         # No allowed devices
         if len(challenges) < 1:
@@ -298,7 +311,8 @@ class AuthenticatorValidateStageView(ChallengeStageView):
         """Check how the user can configure themselves. If no stages are set, return an error.
         If a single stage is set, insert that stage directly. If multiple are selected, include
         them in the challenge."""
-        stage: AuthenticatorValidateStage = self.executor.current_stage
+        stage = cast(AuthenticatorValidateStage, self.executor.current_stage)
+        plan = cast(FlowPlan, self.executor.plan)
         if not stage.configuration_stages.exists():
             Event.new(
                 EventAction.CONFIGURATION_ERROR,
@@ -310,37 +324,42 @@ class AuthenticatorValidateStageView(ChallengeStageView):
             ).from_http(self.request).set_user(user).save()
             return self.executor.stage_invalid()
         if stage.configuration_stages.count() == 1:
-            next_stage = Stage.objects.get_subclass(pk=stage.configuration_stages.first().pk)
+            # count() == 1 above guarantees first() returns a stage
+            configuration_stage = cast(Stage, stage.configuration_stages.first())
+            next_stage = Stage.objects.get_subclass(pk=configuration_stage.pk)
             self.logger.debug("Single stage configured, auto-selecting", stage=next_stage)
-            self.executor.plan.context[PLAN_CONTEXT_SELECTED_STAGE] = next_stage
+            plan.context[PLAN_CONTEXT_SELECTED_STAGE] = next_stage
             # Because that normal execution only happens on post, we directly inject it here and
             # return it
-            self.executor.plan.insert_stage(next_stage)
+            plan.insert_stage(next_stage)
             return self.executor.stage_ok()
         stages = Stage.objects.filter(pk__in=stage.configuration_stages.all()).select_subclasses()
-        self.executor.plan.context[PLAN_CONTEXT_STAGES] = stages
+        plan.context[PLAN_CONTEXT_STAGES] = stages
         return super().get(self.request, *args, **kwargs)
 
-    def post(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
+    def post(self, request: Request, *args, **kwargs) -> HttpResponse:
         res = super().post(request, *args, **kwargs)
+        plan = cast(FlowPlan, self.executor.plan)
+        current_stage = cast(AuthenticatorValidateStage, self.executor.current_stage)
         if (
-            PLAN_CONTEXT_SELECTED_STAGE in self.executor.plan.context
-            and self.executor.current_stage.not_configured_action == NotConfiguredAction.CONFIGURE
+            PLAN_CONTEXT_SELECTED_STAGE in plan.context
+            and current_stage.not_configured_action == NotConfiguredAction.CONFIGURE
         ):
             self.logger.debug("Got selected stage in context, running that")
-            stage_pk = self.executor.plan.context.get(PLAN_CONTEXT_SELECTED_STAGE)
+            stage_pk = plan.context.get(PLAN_CONTEXT_SELECTED_STAGE)
             # Because the foreign key to stage.configuration_stage points to
             # a base stage class, we need to do another lookup
             stage = Stage.objects.get_subclass(pk=stage_pk)
             # plan.insert inserts at 1 index, so when stage_ok pops 0,
             # the configuration stage is next
-            self.executor.plan.insert_stage(stage)
+            plan.insert_stage(stage)
             return self.executor.stage_ok()
         return res
 
     def get_challenge(self) -> AuthenticatorValidationChallenge:
-        challenges = self.executor.plan.context.get(PLAN_CONTEXT_DEVICE_CHALLENGES, [])
-        stages = self.executor.plan.context.get(PLAN_CONTEXT_STAGES, [])
+        plan = cast(FlowPlan, self.executor.plan)
+        challenges = plan.context.get(PLAN_CONTEXT_DEVICE_CHALLENGES, [])
+        stages = plan.context.get(PLAN_CONTEXT_STAGES, [])
         stage_challenges = []
         for stage in stages:
             serializer = SelectableStageSerializer(
@@ -378,7 +397,7 @@ class AuthenticatorValidateStageView(ChallengeStageView):
         correct user and with an allowed class"""
         if COOKIE_NAME_MFA not in self.request.COOKIES:
             return
-        stage: AuthenticatorValidateStage = self.executor.current_stage
+        stage = cast(AuthenticatorValidateStage, self.executor.current_stage)
         threshold = timedelta_from_string(stage.last_auth_threshold)
         latest_allowed = datetime.now() + threshold
         try:
@@ -401,7 +420,7 @@ class AuthenticatorValidateStageView(ChallengeStageView):
         """Set an MFA cookie to allow users to skip MFA validation in this context (browser)
 
         The cookie is JWT which is signed with a hash of the secret key and the UID of the stage"""
-        stage: AuthenticatorValidateStage = self.executor.current_stage
+        stage = cast(AuthenticatorValidateStage, self.executor.current_stage)
         delta = timedelta_from_string(stage.last_auth_threshold)
         if delta.total_seconds() < 1:
             self.logger.info("Not setting MFA cookie since threshold is not set.")
@@ -424,24 +443,31 @@ class AuthenticatorValidateStageView(ChallengeStageView):
         )
         return response
 
-    def challenge_invalid(self, response: AuthenticatorValidationChallengeResponse) -> HttpResponse:
+    # response_class guarantees the narrower response type
+    def challenge_invalid(  # ty: ignore[incompatible-method-override]
+        self, response: AuthenticatorValidationChallengeResponse
+    ) -> HttpResponse:
         update_score(self.request, self.get_pending_user().username, -1)
         return super().challenge_invalid(response)
 
-    def challenge_valid(self, response: AuthenticatorValidationChallengeResponse) -> HttpResponse:
+    def challenge_valid(  # ty: ignore[incompatible-method-override]
+        self, response: AuthenticatorValidationChallengeResponse
+    ) -> HttpResponse:
         # All validation is done by the serializer
         # The WebAuthn challenge has been answered, don't allow it to be answered again
-        self.executor.plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
-        user = self.executor.plan.context.get(PLAN_CONTEXT_PENDING_USER)
+        plan = cast(FlowPlan, self.executor.plan)
+        plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
+        user = plan.context.get(PLAN_CONTEXT_PENDING_USER)
         if not user and "webauthn" in response.data:
-            webauthn_device: WebAuthnDevice = response.device
+            # validate_webauthn() set the device
+            webauthn_device = cast(WebAuthnDevice, response.device)
             self.logger.debug("Set user from user-less flow", user=webauthn_device.user)
-            self.executor.plan.context[PLAN_CONTEXT_PENDING_USER] = webauthn_device.user
+            plan.context[PLAN_CONTEXT_PENDING_USER] = webauthn_device.user
             # We already set a default method in the validator above
             # so this needs to have higher priority
-            self.executor.plan.context[PLAN_CONTEXT_METHOD] = "auth_webauthn_pwl"
-            self.executor.plan.context.setdefault(PLAN_CONTEXT_METHOD_ARGS, {})
-            self.executor.plan.context[PLAN_CONTEXT_METHOD_ARGS].update(
+            plan.context[PLAN_CONTEXT_METHOD] = "auth_webauthn_pwl"
+            plan.context.setdefault(PLAN_CONTEXT_METHOD_ARGS, {})
+            plan.context[PLAN_CONTEXT_METHOD_ARGS].update(
                 {
                     "device": webauthn_device,
                     "device_type": webauthn_device.device_type,

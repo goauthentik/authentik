@@ -1,6 +1,6 @@
 """OAuth Source Serializer"""
 
-from typing import Any
+from typing import Any, cast
 
 from django.urls.base import reverse_lazy
 from django_filters.filters import BooleanFilter
@@ -233,7 +233,7 @@ class OAuthSourceViewSet(UsedByMixin, ModelViewSet):
         If <name> isn't found, returns the default type."""
         data = []
         if "name" in request.query_params:
-            source_type = registry.find_type(request.query_params.get("name"))
+            source_type = registry.find_type(cast(str, request.query_params.get("name")))
             if source_type.__class__ != SourceType:
                 data.append(SourceTypeSerializer(source_type).data)
         else:

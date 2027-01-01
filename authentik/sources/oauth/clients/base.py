@@ -69,7 +69,8 @@ class BaseOAuthClient:
             ).save()
         parsed_url = urlparse(authorization_url)
         parsed_args = parse_qs(parsed_url.query)
-        args = self.get_redirect_args()
+        # parse_qs() values are lists, so this is no longer dict[str, str]
+        args: dict[str, Any] = self.get_redirect_args()
         args.update(parameters or {})
         args.update(parsed_args)
         # Special handling for scope, since it's set as array

@@ -51,8 +51,7 @@ class MetadataProcessor:
             )
         )
 
-    # Using type unions doesn't work with cython types (which is what lxml is)
-    def get_signing_key_descriptor(self) -> Element | None:
+    def get_signing_key_descriptor(self) -> _Element | None:
         """Get Signing KeyDescriptor, if enabled for the provider"""
         if not self.provider.signing_kp:
             return None
@@ -64,7 +63,7 @@ class MetadataProcessor:
         x509_certificate.text = x509_certificate_b64(self.provider.signing_kp.certificate)
         return key_descriptor
 
-    def get_name_id_formats(self) -> Iterator[Element]:
+    def get_name_id_formats(self) -> Iterator[_Element]:
         """Get compatible NameID Formats"""
         formats = [
             SAML_NAME_ID_FORMAT_EMAIL,
@@ -86,7 +85,7 @@ class MetadataProcessor:
             )
         )
 
-    def get_sso_bindings(self) -> Iterator[Element]:
+    def get_sso_bindings(self) -> Iterator[_Element]:
         """Get all SSO Bindings - both point to unified endpoint"""
         unified_url = self._get_unified_url()
         for binding in SAML_BINDINGS_SUPPORTED:
@@ -97,7 +96,7 @@ class MetadataProcessor:
             element.attrib["Location"] = unified_url
             yield element
 
-    def get_slo_bindings(self) -> Iterator[Element]:
+    def get_slo_bindings(self) -> Iterator[_Element]:
         """Get all SLO Bindings - both point to unified endpoint"""
         unified_url = self._get_unified_url()
         for binding in SAML_BINDINGS_SUPPORTED:

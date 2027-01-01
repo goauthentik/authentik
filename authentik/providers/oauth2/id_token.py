@@ -20,7 +20,12 @@ from authentik.events.signals import get_login_event
 from authentik.lib.generators import generate_id
 from authentik.lib.tracing import active_tracer
 from authentik.stages.password.stage import PLAN_CONTEXT_METHOD, PLAN_CONTEXT_METHOD_ARGS
-lazy from authentik.providers.oauth2.models import BaseGrantModel, OAuth2Provider
+lazy from authentik.providers.oauth2.models import (
+    AccessToken,
+    BaseGrantModel,
+    OAuth2Provider,
+    RefreshToken,
+)
 lazy from authentik.providers.oauth2.views.userinfo import UserInfoView
 
 
@@ -82,10 +87,13 @@ class IDToken:
     @staticmethod
     @active_tracer().instrument()
     def new(
-        provider: OAuth2Provider, token: BaseGrantModel, request: HttpRequest, **kwargs
+        provider: OAuth2Provider,
+        token: AccessToken | RefreshToken,
+        request: HttpRequest,
+        **kwargs,
     ) -> IDToken:
         """Create ID Token"""
-        id_token = IDToken(provider, token, **kwargs)
+        id_token = IDToken(**kwargs)
         id_token.exp = int(
             (token.expires if token.expires is not None else default_token_duration()).timestamp()
         )

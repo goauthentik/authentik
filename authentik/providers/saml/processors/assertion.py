@@ -3,6 +3,7 @@
 from datetime import datetime
 from hashlib import sha256
 from types import GeneratorType
+from typing import cast
 
 import xmlsec
 from django.http import HttpRequest
@@ -26,6 +27,7 @@ from authentik.common.saml.constants import (
     SIGN_ALGORITHM_TRANSFORM_MAP,
 )
 from authentik.core.expression.exceptions import PropertyMappingExpressionException
+from authentik.core.models import User
 from authentik.events.models import Event, EventAction
 from authentik.events.signals import get_login_event
 from authentik.lib.utils.time import timedelta_from_string
@@ -97,11 +99,17 @@ class AssertionProcessor:
         # Sessionless requests (e.g. token exchange) fall back to a per-response value
         return self.http_request.session.session_key or self._response_id
 
-    def get_attributes(self) -> Element:
+    @property
+    def _user(self) -> User:
+        # Assertions are only built for an authenticated authentik user (flow executor,
+        # token exchange, or the admin preview which sets the user explicitly)
+        return cast(User, self.http_request.user)
+
+    def get_attributes(self) -> _Element:
         """Get AttributeStatement Element with Attributes from Property Mappings."""
         # https://commons.lbl.gov/display/IDMgmt/Attribute+Definitions
         attribute_statement = Element(f"{{{NS_SAML_ASSERTION}}}AttributeStatement")
-        user = self.http_request.user
+        user = self._user
         for mapping in SAMLPropertyMapping.objects.filter(provider=self.provider).order_by(
             "saml_name"
         ):
@@ -157,14 +165,14 @@ class AssertionProcessor:
             )
         )
 
-    def get_issuer(self) -> Element:
+    def get_issuer(self) -> _Element:
         """Get Issuer Element"""
         issuer = Element(f"{{{NS_SAML_ASSERTION}}}Issuer", nsmap=NS_MAP)
         self.issuer = self._get_issuer_value()
         issuer.text = self.issuer
         return issuer
 
-    def get_assertion_auth_n_statement(self) -> Element:
+    def get_assertion_auth_n_statement(self) -> _Element:
         """Generate AuthnStatement with AuthnContext and ContextClassRef Elements."""
         auth_n_statement = Element(f"{{{NS_SAML_ASSERTION}}}AuthnStatement")
         auth_n_statement.attrib["AuthnInstant"] = self._auth_instant
@@ -196,7 +204,7 @@ class AssertionProcessor:
         if self.provider.authn_context_class_ref_mapping:
             try:
                 value = self.provider.authn_context_class_ref_mapping.evaluate(
-                    user=self.http_request.user,
+                    user=self._user,
                     request=self.http_request,
                     provider=self.provider,
                 )
@@ -217,7 +225,7 @@ class AssertionProcessor:
                 return auth_n_statement
         return auth_n_statement
 
-    def get_assertion_conditions(self) -> Element:
+    def get_assertion_conditions(self) -> _Element:
         """Generate Conditions with AudienceRestriction and Audience Elements."""
         conditions = Element(f"{{{NS_SAML_ASSERTION}}}Conditions")
         conditions.attrib["NotBefore"] = self._valid_not_before
@@ -230,7 +238,7 @@ class AssertionProcessor:
             audience.text = self.provider.audience
         return conditions
 
-    def get_name_id(self) -> Element:
+    def get_name_id(self) -> _Element:
         """Get NameID Element"""
         name_id = Element(f"{{{NS_SAML_ASSERTION}}}NameID")
         # For requests that don't specify a NameIDPolicy, check if we
@@ -243,14 +251,14 @@ class AssertionProcessor:
         name_id.attrib["Format"] = self.auth_n_request.name_id_policy
         self.name_id_format = self.auth_n_request.name_id_policy
         # persistent is used as a fallback, so always generate it
-        persistent = self.http_request.user.uid
+        persistent = self._user.uid
         name_id.text = persistent
         self.name_id = persistent
         # If name_id_mapping is set, we override the value, regardless of what the SP asks for
         if self.provider.name_id_mapping:
             try:
                 value = self.provider.name_id_mapping.evaluate(
-                    user=self.http_request.user,
+                    user=self._user,
                     request=self.http_request,
                     provider=self.provider,
                 )
@@ -271,8 +279,8 @@ class AssertionProcessor:
                 LOGGER.warning("Failed to evaluate property mapping", exc=exc)
                 return name_id
         if self.auth_n_request.name_id_policy == SAML_NAME_ID_FORMAT_EMAIL:
-            name_id.text = self.http_request.user.email
-            self.name_id = self.http_request.user.email
+            name_id.text = self._user.email
+            self.name_id = self._user.email
             return name_id
         if self.auth_n_request.name_id_policy in [
             SAML_NAME_ID_FORMAT_PERSISTENT,
@@ -283,14 +291,12 @@ class AssertionProcessor:
             return name_id
         if self.auth_n_request.name_id_policy == SAML_NAME_ID_FORMAT_X509:
             # This attribute is statically set by the LDAP source
-            name_id.text = self.http_request.user.attributes.get(
-                LDAP_DISTINGUISHED_NAME, persistent
-            )
+            name_id.text = self._user.attributes.get(LDAP_DISTINGUISHED_NAME, persistent)
             self.name_id = name_id.text
             return name_id
         if self.auth_n_request.name_id_policy == SAML_NAME_ID_FORMAT_WINDOWS:
             # This attribute is statically set by the LDAP source
-            name_id.text = self.http_request.user.attributes.get("upn", persistent)
+            name_id.text = self._user.attributes.get("upn", persistent)
             self.name_id = name_id.text
             return name_id
         if self.auth_n_request.name_id_policy == SAML_NAME_ID_FORMAT_TRANSIENT:
@@ -303,7 +309,7 @@ class AssertionProcessor:
             f"format {self.auth_n_request.name_id_policy}."
         )
 
-    def get_assertion_subject(self) -> Element:
+    def get_assertion_subject(self) -> _Element:
         """Generate Subject Element with NameID and SubjectConfirmation Objects"""
         subject = Element(f"{{{NS_SAML_ASSERTION}}}Subject")
         subject.append(self.get_name_id())
@@ -320,7 +326,7 @@ class AssertionProcessor:
         subject_confirmation_data.attrib["Recipient"] = self.provider.acs_url
         return subject
 
-    def get_assertion(self) -> Element:
+    def get_assertion(self) -> _Element:
         """Generate Main Assertion Element"""
         assertion = Element(f"{{{NS_SAML_ASSERTION}}}Assertion", nsmap=NS_MAP)
         assertion.attrib["Version"] = "2.0"
@@ -347,7 +353,7 @@ class AssertionProcessor:
         assertion.append(self.get_attributes())
         return assertion
 
-    def get_response(self) -> Element:
+    def get_response(self) -> _Element:
         """Generate Root response element"""
         response = Element(f"{{{NS_SAML_PROTOCOL}}}Response", nsmap=NS_MAP)
         response.attrib["Version"] = "2.0"
@@ -394,9 +400,12 @@ class AssertionProcessor:
         # Remove the original element from the tree since we're replacing it with encrypted version
         parent.remove(element)
 
+        encryption_kp = self.provider.encryption_kp
+        if encryption_kp is None:
+            raise ValueError("Cannot encrypt without an encryption keypair.")
         manager = xmlsec.KeysManager()
         key = xmlsec.Key.from_memory(
-            self.provider.encryption_kp.certificate_data,
+            encryption_kp.certificate_data,
             xmlsec.constants.KeyDataFormatCertPem,
         )
 
@@ -411,11 +420,11 @@ class AssertionProcessor:
 
         container = SubElement(parent, f"{{{NS_SAML_ASSERTION}}}EncryptedAssertion")
         enc_data = xmlsec.template.encrypted_data_create(
-            container, transform, type=xmlsec.EncryptionType.ELEMENT, ns="xenc"
+            container, transform, type=xmlsec.constants.TypeEncElement, ns="xenc"
         )
         xmlsec.template.encrypted_data_ensure_cipher_value(enc_data)
         key_info = xmlsec.template.encrypted_data_ensure_key_info(enc_data, ns="ds")
-        enc_key = xmlsec.template.add_encrypted_key(key_info, xmlsec.Transform.RSA_OAEP)
+        enc_key = xmlsec.template.add_encrypted_key(key_info, xmlsec.constants.TransformRsaOaep)
         xmlsec.template.encrypted_data_ensure_cipher_value(enc_key)
 
         try:
@@ -430,14 +439,20 @@ class AssertionProcessor:
         root_response = self.get_response()
         # Sign assertion first (before encryption)
         if self.provider.signing_kp and self.provider.sign_assertion:
-            assertion = root_response.xpath("//saml:Assertion", namespaces=NS_MAP)[0]
+            assertion = cast(
+                list[_Element], root_response.xpath("//saml:Assertion", namespaces=NS_MAP)
+            )[0]
             self._sign(assertion)
         # Encrypt assertion (this replaces Assertion with EncryptedAssertion)
         if self.provider.encryption_kp:
-            assertion = root_response.xpath("//saml:Assertion", namespaces=NS_MAP)[0]
+            assertion = cast(
+                list[_Element], root_response.xpath("//saml:Assertion", namespaces=NS_MAP)
+            )[0]
             self._encrypt(assertion, root_response)
         # Sign response AFTER encryption so signature covers the encrypted content
         if self.provider.signing_kp and self.provider.sign_response:
-            response = root_response.xpath("//samlp:Response", namespaces=NS_MAP)[0]
+            response = cast(
+                list[_Element], root_response.xpath("//samlp:Response", namespaces=NS_MAP)
+            )[0]
             self._sign(response)
         return etree.tostring(root_response).decode("utf-8")  # nosec

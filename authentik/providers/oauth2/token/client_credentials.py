@@ -1,5 +1,6 @@
 from base64 import b64decode
 from datetime import datetime
+from typing import Any
 
 from django.http import HttpRequest
 from django.utils import timezone
@@ -37,7 +38,7 @@ class ClientCredentialsTokenRequest(FederatedTokenRequest):
         # authentik-custom-ish client credentials flow
         if request.POST.get("username", "") != "":
             return self.post_init_client_credentials_creds(
-                request, request.POST.get("username"), request.POST.get("password")
+                request, request.POST.get("username", ""), request.POST.get("password")
             )
         # Standard method which creates an automatic user
         if self.client_secret == self.provider.client_secret:
@@ -51,13 +52,13 @@ class ClientCredentialsTokenRequest(FederatedTokenRequest):
             raise TokenError("invalid_grant") from None
 
     def post_init_client_credentials_creds(
-        self, request: HttpRequest, username: str, password: str
+        self, request: HttpRequest, username: str, password: str | None
     ):
         # Authenticate user based on credentials
         user = User.objects.filter(username=username, is_active=True).first()
         if not user:
             raise TokenError("invalid_grant")
-        token: Token = Token.objects.filter(
+        token: Token | None = Token.objects.filter(
             key=password, intent=TokenIntents.INTENT_APP_PASSWORD, user=user
         ).first()
         if not token or token.user.uid != user.uid:
@@ -69,16 +70,14 @@ class ClientCredentialsTokenRequest(FederatedTokenRequest):
             raise TokenError("invalid_grant")
         self.check_policy_access(app, request)
 
-        Event.new(
-            action=EventAction.LOGIN,
-            **{
-                PLAN_CONTEXT_METHOD: "token",
-                PLAN_CONTEXT_METHOD_ARGS: {
-                    "identifier": token.identifier,
-                },
-                PLAN_CONTEXT_APPLICATION: app,
+        context: dict[str, Any] = {
+            PLAN_CONTEXT_METHOD: "token",
+            PLAN_CONTEXT_METHOD_ARGS: {
+                "identifier": token.identifier,
             },
-        ).from_http(request, user=user)
+            PLAN_CONTEXT_APPLICATION: app,
+        }
+        Event.new(action=EventAction.LOGIN, **context).from_http(request, user=user)
 
     def post_init_client_credentials_jwt(self, request: HttpRequest):
         assertion_type = request.POST.get(CLIENT_ASSERTION_TYPE, "")
@@ -120,14 +119,12 @@ class ClientCredentialsTokenRequest(FederatedTokenRequest):
             "jwt": federated_party.parsed_token,
             federated_party.type: federated_party.party,
         }
-        Event.new(
-            action=EventAction.LOGIN,
-            **{
-                PLAN_CONTEXT_METHOD: "jwt",
-                PLAN_CONTEXT_METHOD_ARGS: method_args,
-                PLAN_CONTEXT_APPLICATION: app,
-            },
-        ).from_http(request, user=self.user)
+        context: dict[str, Any] = {
+            PLAN_CONTEXT_METHOD: "jwt",
+            PLAN_CONTEXT_METHOD_ARGS: method_args,
+            PLAN_CONTEXT_APPLICATION: app,
+        }
+        Event.new(action=EventAction.LOGIN, **context).from_http(request, user=self.user)
 
     def post_init_client_credentials_generated(self, request: HttpRequest):
         # Authorize user access
@@ -150,10 +147,8 @@ class ClientCredentialsTokenRequest(FederatedTokenRequest):
             self.user.save()
         self.check_policy_access(app, request)
 
-        Event.new(
-            action=EventAction.LOGIN,
-            **{
-                PLAN_CONTEXT_METHOD: "oauth_client_secret",
-                PLAN_CONTEXT_APPLICATION: app,
-            },
-        ).from_http(request, user=self.user)
+        context: dict[str, Any] = {
+            PLAN_CONTEXT_METHOD: "oauth_client_secret",
+            PLAN_CONTEXT_APPLICATION: app,
+        }
+        Event.new(action=EventAction.LOGIN, **context).from_http(request, user=self.user)

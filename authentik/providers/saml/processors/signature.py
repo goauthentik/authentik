@@ -24,6 +24,8 @@ def sign_xml_element(
     )
     xmlsec.tree.add_ids(element, [id_attribute])
     signature_node = xmlsec.tree.find_node(element, xmlsec.constants.NodeSignature)
+    if signature_node is None:
+        raise ValueError("Cannot sign without a signature template on the element.")
     reference = xmlsec.template.add_reference(
         signature_node,
         digest_algorithm_transform,

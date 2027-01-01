@@ -91,7 +91,7 @@ class DuoDevice(SerializerModel, Device):
     last_t = models.DateTimeField(auto_now=True)
 
     @property
-    def serializer(self) -> Serializer:
+    def serializer(self) -> type[Serializer]:
         return DuoDeviceSerializer
 
     def __str__(self):

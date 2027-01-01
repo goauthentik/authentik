@@ -809,7 +809,7 @@ class NotificationWebhookMapping(PropertyMapping):
         return "ak-property-mapping-notification-form"
 
     @property
-    def serializer(self) -> type[type[Serializer]]:
+    def serializer(self) -> type[Serializer]:
         return NotificationWebhookMappingSerializer
 
     def __str__(self):
