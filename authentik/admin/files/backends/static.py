@@ -3,6 +3,7 @@ from pathlib import Path, PurePosixPath
 
 from django.conf import settings
 from django.http.request import HttpRequest
+from django.templatetags.static import static
 
 from authentik.admin.files.backends.base import THEME_VARIABLE, Backend, get_valid_themes
 from authentik.admin.files.usage import FileUsage
@@ -14,6 +15,11 @@ STATIC_ASSETS_SOURCES_DIR = Path("web/authentik/sources")
 STATIC_FILE_EXTENSIONS = [".svg", ".png", ".jpg", ".jpeg"]
 STATIC_PATH_PREFIX = "/static"
 STATIC_SOURCES_PREFIX = f"{STATIC_PATH_PREFIX}/authentik/sources/"
+
+
+def source_icon_url(name: str, extension: str = "svg") -> str:
+    """Default static URL for a built-in themed icon under ``web/authentik/sources/``."""
+    return static(f"authentik/sources/{name}/light.{extension}")
 
 
 def static_url_name(url: str | None) -> str | None:

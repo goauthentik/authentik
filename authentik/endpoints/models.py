@@ -211,6 +211,10 @@ class Connector(ScheduledModel, SerializerModel):
     objects = InheritanceManager()
 
     @property
+    def icon_url(self) -> str | None:
+        return None
+
+    @property
     def stage(self) -> type[StageView] | None:
         return None
 

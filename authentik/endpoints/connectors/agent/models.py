@@ -65,7 +65,7 @@ class AgentConnector(Connector):
     challenge_trigger_check_in = models.BooleanField(default=False)
 
     @property
-    def icon_url(self):
+    def icon_url(self) -> str | None:
         return static("dist/assets/icons/icon.svg")
 
     @property

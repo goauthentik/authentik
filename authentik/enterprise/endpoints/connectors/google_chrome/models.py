@@ -1,12 +1,12 @@
 """Endpoint stage"""
 
 from django.db import models
-from django.templatetags.static import static
 from django.utils.translation import gettext_lazy as _
 from rest_framework.serializers import BaseSerializer
 lazy from google.auth.exceptions import GoogleAuthError
 lazy from google.oauth2.service_account import Credentials
 
+from authentik.admin.files.backends.static import source_icon_url
 from authentik.endpoints.controller import ConnectorSyncException
 from authentik.endpoints.models import Connector
 from authentik.flows.stage import StageView
@@ -35,8 +35,8 @@ class GoogleChromeConnector(Connector):
             raise ConnectorSyncException from exc
 
     @property
-    def icon_url(self):
-        return static("authentik/sources/google/light.svg")
+    def icon_url(self) -> str | None:
+        return source_icon_url("google")
 
     @property
     def serializer(self) -> type[BaseSerializer]:

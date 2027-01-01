@@ -1,8 +1,8 @@
 from django.db import models
-from django.templatetags.static import static
 from django.utils.translation import gettext_lazy as _
 lazy from azure.identity import ClientSecretCredential
 
+from authentik.admin.files.backends.static import source_icon_url
 from authentik.crypto.models import CertificateKeyPair
 from authentik.endpoints.models import Connector
 from authentik.lib.models import SimpleThroughModel
@@ -56,8 +56,8 @@ class MicrosoftIntuneConnector(Connector):
         return MicrosoftIntuneStageView
 
     @property
-    def icon_url(self):
-        return static("authentik/sources/entraid.svg")
+    def icon_url(self) -> str | None:
+        return source_icon_url("entraid")
 
     @property
     def component(self) -> str:
