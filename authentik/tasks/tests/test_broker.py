@@ -2,7 +2,9 @@ from datetime import timedelta
 from unittest.mock import ANY, MagicMock, call, patch
 from uuid import uuid4
 
-from django.test import SimpleTestCase, TestCase, TransactionTestCase
+from django.conf import settings
+from django.db import DEFAULT_DB_ALIAS, connection, connections, transaction
+from django.test import SimpleTestCase, TestCase, TransactionTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.utils.timezone import now
 from django_dramatiq_postgres.broker import (
@@ -14,6 +16,8 @@ from django_dramatiq_postgres.conf import Conf
 from django_dramatiq_postgres.models import TaskState
 from dramatiq.broker import MessageProxy
 from dramatiq.message import Message
+from dramatiq.middleware import Middleware
+from dramatiq.middleware.time_limit import TimeLimitExceeded
 
 from authentik.tasks.models import Task, TaskDependency, TaskLog, TaskStatus
 
@@ -473,3 +477,57 @@ class TestPostgresConsumerAdvisoryLocks(TransactionTestCase):
                 self.assertEqual(len(queries), 1)
                 self.assertEqual(notices, [])
                 self.assertEqual(self._held_advisory_locks(self.loser), 0)
+
+
+@override_settings(DRAMATIQ={**settings.DRAMATIQ, "test": False})
+class TestPostgresBrokerInterruptedTransaction(TransactionTestCase):
+    """A time limit that lands while Django enters or leaves transaction.atomic() leaves the
+    connection in a transaction"""
+
+    def setUp(self):
+        self.broker = PostgresBroker()
+        self.message = MessageProxy(
+            Message(queue_name="default", actor_name="test.actor", args=(), kwargs={}, options={})
+        )
+        # Don't pass a connection left in a transaction on to later tests
+        self.addCleanup(connections.__delitem__, DEFAULT_DB_ALIAS)
+        self.addCleanup(connection.close)
+
+    def test_after_process_message_hooks_get_a_new_connection(self):
+        seen = []
+
+        class Probe(Middleware):
+            def after_process_message(self, broker, message, *, result=None, exception=None):
+                seen.append((connection.in_atomic_block, connection.get_autocommit()))
+
+        self.broker.add_middleware(Probe())
+
+        transaction.atomic().__enter__()
+        self.broker.emit_after("process_message", self.message, exception=TimeLimitExceeded())
+        connection.set_autocommit(False)
+        self.broker.emit_after("process_message", self.message, exception=TimeLimitExceeded())
+
+        self.assertEqual(seen, [(False, True), (False, True)])
+
+    def test_ack_commits_after_interrupted_hook(self):
+        Task.objects.create(
+            message_id=self.message.message_id,
+            queue_name="default",
+            actor_name="test.actor",
+            message=self.message.encode(),
+            state=TaskState.RUNNING,
+        )
+        consumer = self.broker.consume(queue_name="default")
+        # A hook interrupted by the time limit skips the hooks after it, DbConnectionMiddleware too
+        transaction.atomic().__enter__()
+
+        consumer.ack(self.message)
+
+        other = connections.create_connection(DEFAULT_DB_ALIAS)
+        self.addCleanup(other.close)
+        with other.cursor() as cursor:
+            cursor.execute(
+                "SELECT state FROM authentik_tasks_task WHERE message_id = %s",
+                [self.message.message_id],
+            )
+            self.assertEqual(cursor.fetchone()[0], TaskState.DONE)
