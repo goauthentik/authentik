@@ -3,13 +3,22 @@ import { createPaginatedResponse } from "#common/api/responses";
 
 import type { BulkAction, DeleteBulkForm } from "#elements/forms/DeleteBulkForm";
 import { showMessage } from "#elements/messages/MessageContainer";
-import { Table, type TableColumn } from "#elements/table/Table";
+import { PaginatedResponse, Table, type TableColumn } from "#elements/table/Table";
+import { SlottedTemplateResult } from "#elements/types";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { html } from "lit";
 
-vi.mock("#elements/messages/MessageContainer", () => ({ showMessage: vi.fn() }));
+vi.mock("#elements/messages/MessageContainer", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("#elements/messages/MessageContainer")>();
+
+    return {
+        ...actual,
+        showMessage: vi.fn(),
+        findMessageContainer: vi.fn(() => null),
+    };
+});
 
 interface Item {
     pk: number;
@@ -33,17 +42,17 @@ class BrandTable extends Table<Item> {
     declare public action: BulkAction;
     declare public failing: boolean;
 
-    protected columns: TableColumn[] = [["ID"]];
+    protected override columns: TableColumn[] = [["ID"]];
 
-    protected apiEndpoint() {
+    protected override apiEndpoint(): Promise<PaginatedResponse<Item>> {
         return Promise.resolve(createPaginatedResponse<Item>([]));
     }
 
-    protected row(item: Item) {
+    protected override row(item: Item): SlottedTemplateResult[] {
         return [String(item.pk)];
     }
 
-    protected override renderToolbarSelected() {
+    protected override renderToolbarSelected(): SlottedTemplateResult {
         return html`<ak-forms-delete-bulk
             action=${this.action}
             .objects=${this.items}
@@ -76,19 +85,36 @@ async function mount(
     form.open = true;
     await form.updateComplete;
 
+    const modal = Array.from(
+        document.querySelectorAll<HTMLElement & { updateComplete: Promise<boolean> }>(
+            "dialog.ak-c-dialog ak-modal",
+        ),
+    ).at(-1)!;
+
+    await modal.updateComplete;
+
     return form;
 }
 
-function text(element: Element, selector: string): string {
-    return element.shadowRoot!.querySelector(selector)!.textContent!.replace(/\s+/g, " ").trim();
+function modalRoot(): ParentNode {
+    return Array.from(document.querySelectorAll("dialog.ak-c-dialog ak-modal")).at(-1)!;
 }
 
-function submitButton(form: DeleteBulkForm<Item>): HTMLElement {
-    return form.renderRoot.querySelector<HTMLElement>("ak-spinner-button.pf-m-danger")!;
+function text(_element: Element, selector: string): string {
+    const modal = modalRoot();
+
+    const match =
+        modal.querySelector(selector) ?? (modal as HTMLElement).shadowRoot?.querySelector(selector);
+
+    return match!.textContent!.replace(/\s+/g, " ").trim();
+}
+
+function submitButton(_form: DeleteBulkForm<Item>): HTMLButtonElement {
+    return modalRoot().querySelector<HTMLButtonElement>("button.pf-m-danger")!;
 }
 
 async function submit(form: DeleteBulkForm<Item>): Promise<void> {
-    submitButton(form).shadowRoot!.querySelector("button")!.click();
+    submitButton(form).click();
 
     await vi.waitFor(() => expect(showMessage).toHaveBeenCalled());
 }
@@ -97,6 +123,8 @@ describe("ak-forms-delete-bulk", () => {
     afterEach(() => {
         for (const element of mounted) element.remove();
         mounted.clear();
+
+        for (const dialog of document.querySelectorAll("dialog.ak-c-dialog")) dialog.remove();
         vi.mocked(showMessage).mockClear();
     });
 
@@ -122,14 +150,41 @@ describe("ak-forms-delete-bulk", () => {
         );
     });
 
-    it("words the error toast for the action and count", async () => {
+    it("words the error toast for the action and count and stays open", async () => {
         const form = await mount(1, "delete", true);
 
         await submit(form);
 
+        expect(showMessage).toHaveBeenCalledTimes(1);
+
         expect(showMessage).toHaveBeenCalledWith(
-            expect.objectContaining({ message: "Failed to delete 1 Brand." }),
+            expect.objectContaining({
+                message: "Failed to delete 1 Brand.",
+                description: "nope",
+            }),
         );
+
+        expect(form.open).toBe(true);
+        expect(document.querySelector("dialog.ak-c-dialog")).not.toBeNull();
+    });
+
+    it("fades out the dialog instead of immediately removing it on close", async () => {
+        const form = await mount(1);
+        const dialog = document.querySelector<HTMLDialogElement>("dialog.ak-c-dialog")!;
+
+        expect(dialog.classList.contains("ak-c-dialog--m-fade-in")).toBe(true);
+
+        form.close();
+
+        expect(dialog.isConnected).toBe(true);
+        expect(dialog.classList.contains("ak-c-dialog--m-fade-in")).toBe(false);
+
+        dialog.dispatchEvent(new TransitionEvent("transitionend"));
+
+        await vi.waitFor(() => {
+            expect(dialog.isConnected).toBe(false);
+            expect(form.open).toBe(false);
+        });
     });
 
     it("labels the cancel button with the heading, not a bare Cancel", async () => {
