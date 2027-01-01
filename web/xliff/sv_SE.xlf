@@ -9034,7 +9034,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sdd8bef43fcac336d">
   <source>The unique name used internally to identify the stage.</source>
-  <target>Det unika namn som används internt för att identifiera steget.</target>
+  <target>Det unika namnet som används internt för att identifiera steget.</target>
 </trans-unit>
 <trans-unit id="captcha.providers.recaptcha-v2">
   <source>Google reCAPTCHA v2</source>
@@ -9233,11 +9233,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s2157b29f47940266">
   <source>Type a unique identifier for this token...</source>
-  <target>Ange en unik identifierare för denna token ...</target>
+  <target>Ange en unik identifierare för tokenen …</target>
 </trans-unit>
 <trans-unit id="s0950c703759a8746">
   <source>Type a description for this token...</source>
-  <target>Ange en beskrivning för denna token ...</target>
+  <target>Ange en beskrivning för tokenen …</target>
 </trans-unit>
 <trans-unit id="sd02d96c6930f31db">
   <source>Create App Password</source>
@@ -9269,7 +9269,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sa9ebf2b039449d6c">
   <source>Object Lifecycle Management is in preview.</source>
-  <target>Hantering av objekts livscykel finns i en förhandsversion.</target>
+  <target>Hantering av objekts livscykel är en förhandsversion.</target>
 </trans-unit>
 <trans-unit id="s2b858c5186f8f2fd">
   <source>Select a group...</source>
@@ -9305,7 +9305,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s48a53c24fbbc8444">
   <source>The duration of time before an open review is considered overdue.</source>
-  <target>Tidsperioden innan en öppen granskning anses försenad.</target>
+  <target>Tiden innan en öppen granskning anses vara försenad.</target>
 </trans-unit>
 <trans-unit id="s1b5d2f91633b74d6">
   <source>Reviewer groups</source>
