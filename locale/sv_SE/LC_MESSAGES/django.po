@@ -5767,11 +5767,11 @@ msgstr "Valideringsfaser för autentiserare"
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Authenticator Validate Stage Configuration Stage"
-msgstr "Konfigurationsfas för valideringsfasen för autentiserare"
+msgstr "Konfigurationssteg för validering av autentiserare"
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Authenticator Validate Stage Configuration Stages"
-msgstr "Konfigurationsfaser för valideringsfas för autentiserare"
+msgstr "Konfigurationssteg för validering av autentiserare"
 
 #: authentik/stages/authenticator_validate/models.py
 msgid "Authenticator Validate Stage WebAuthn Allowed Device Type"
@@ -5796,7 +5796,7 @@ msgstr "Konfigurationssteg för WebAuthn-autentiserare"
 
 #: authentik/stages/authenticator_webauthn/models.py
 msgid "WebAuthn Authenticator Setup Stages"
-msgstr "Konfigurationsfaser för WebAuthn-autentiserare"
+msgstr "Konfigurationssteg för WebAuthn-autentiserare"
 
 #: authentik/stages/authenticator_webauthn/models.py
 msgid "WebAuthn Device"
@@ -5897,8 +5897,7 @@ msgstr "Det gick inte att verifiera tokenen."
 msgid ""
 "Offset after which consent expires. (Format: hours=1;minutes=2;seconds=3)."
 msgstr ""
-"Tidsförskjutning efter vilken samtycket upphör att gälla (format: "
-"hours=1;minutes=2;seconds=3)."
+"Tid tills samtycket upphör att gälla (format: hours=1;minutes=2;seconds=3)."
 
 #: authentik/stages/consent/models.py
 msgid "Consent Stage"
