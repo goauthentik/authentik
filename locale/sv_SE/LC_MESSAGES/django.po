@@ -2142,7 +2142,8 @@ msgstr "Endast individuellt valda granskare"
 #: authentik/enterprise/requests/models.py
 msgid "A random subset of size min_reviewers, from everyone who can approve"
 msgstr ""
-"Ett slumpmässigt urval om min_reviewers personer bland alla som kan godkänna"
+"Ett slumpmässigt urval med min_reviewers personer bland alla som kan "
+"godkänna"
 
 #: authentik/enterprise/requests/models.py
 msgid "Request Rule Child Binding"
@@ -2249,7 +2250,7 @@ msgstr "Utför de obligatoriska åtgärderna innan du fortsätter."
 #: authentik/enterprise/stages/account_lockdown/api.py
 msgid "User to lock. If omitted, locks the current user (self-service)."
 msgstr ""
-"Användare att låsa. Om den utelämnas låses den aktuella användaren "
+"Användarkonto som ska låsas. Om inget konto anges låses det aktuella kontot "
 "(självbetjäning)."
 
 #: authentik/enterprise/stages/account_lockdown/api.py
