@@ -6711,11 +6711,11 @@ msgstr "Uppgiftsloggar"
 
 #: authentik/tasks/models.py
 msgid "Worker status"
-msgstr "Arbetarprocessens status"
+msgstr "Arbetsprocessens status"
 
 #: authentik/tasks/models.py
 msgid "Worker statuses"
-msgstr "Arbetarprocessernas status"
+msgstr "Arbetsprocessernas status"
 
 #: authentik/tasks/schedules/models.py
 msgid "Unique schedule identifier"
@@ -6731,7 +6731,7 @@ msgstr "Starta ett schema manuellt"
 
 #: authentik/tasks/tasks.py
 msgid "Remove old worker statuses."
-msgstr "Ta bort gamla statusposter för arbetarprocesser."
+msgstr "Ta bort gamla statusposter för arbetsprocesser."
 
 #: packages/ak-guardian/guardian/models.py
 msgid "object ID"
