@@ -4,14 +4,12 @@
 
 import "#admin/rbac/ak-rbac-object-permission-page";
 import "#admin/sources/kerberos/KerberosSourceConnectivity";
-import "#admin/sources/kerberos/KerberosSourceForm";
 import "#admin/events/ObjectChangelog";
 import "#elements/CodeEditor";
 import "#elements/Tabs";
 import "#elements/ak-mdx/index";
 import "#elements/buttons/ActionButton/index";
 import "#elements/buttons/SpinnerButton/index";
-import "#elements/forms/ModalForm";
 import "#components/sync/SyncStatusCard";
 import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
@@ -23,12 +21,15 @@ import PFPage from "@patternfly/patternfly/components/Page/page.css";
 import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
 
 import { aki } from "#common/api/client";
-import { EVENT_REFRESH } from "#common/constants";
+import { AKRefreshEvent } from "#common/events";
 
 import { AKElement } from "#elements/Base";
+import { listen } from "#elements/decorators/listen";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { scheduleCard } from "#components/tasks/scheduleCard";
+
+import { KerberosSourceForm } from "#admin/sources/kerberos/KerberosSourceForm";
 
 import { KerberosSource, ModelEnum, SourcesApi } from "@goauthentik/api";
 
@@ -67,16 +68,13 @@ export class KerberosSourceViewPage extends AKElement {
         PFList,
     ];
 
-    constructor() {
-        super();
-
-        this.addEventListener(EVENT_REFRESH, () => {
-            if (!this.source?.slug) return;
-            this.sourceSlug = this.source?.slug;
-        });
+    @listen(AKRefreshEvent)
+    protected refreshListener(): void {
+        if (!this.source?.slug) return;
+        this.sourceSlug = this.source.slug;
     }
 
-    render(): SlottedTemplateResult {
+    protected override render(): SlottedTemplateResult {
         if (!this.source) {
             return nothing;
         }
@@ -130,18 +128,16 @@ export class KerberosSourceViewPage extends AKElement {
                                 </dl>
                             </div>
                             <div class="pf-c-card__footer">
-                                <ak-forms-modal>
-                                    <span slot="submit">${msg("Save Changes")}</span>
-                                    <span slot="header">${msg("Update Kerberos Source")}</span>
-                                    <ak-source-kerberos-form
-                                        slot="form"
-                                        .instancePk=${this.source.slug}
-                                    >
-                                    </ak-source-kerberos-form>
-                                    <button slot="trigger" class="pf-c-button pf-m-primary">
-                                        ${msg("Edit")}
-                                    </button>
-                                </ak-forms-modal>
+                                <button
+                                    type="button"
+                                    aria-haspopup="dialog"
+                                    class="pf-c-button pf-m-primary"
+                                    ${KerberosSourceForm.asInstanceInvoker(this.source.slug, {
+                                        headline: msg("Update Kerberos Source"),
+                                    })}
+                                >
+                                    ${msg("Edit")}
+                                </button>
                             </div>
                         </div>
                         <div
