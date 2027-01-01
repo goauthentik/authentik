@@ -1476,7 +1476,7 @@
 </trans-unit>
 <trans-unit id="s1889ba2eaeec2f1e">
   <source>When enabled, code-based multi-factor authentication can be used by appending a semicolon and the TOTP code to the password. This should only be enabled if all users that will bind to this provider have a TOTP device configured, as otherwise a password may incorrectly be rejected if it contains a semicolon.</source>
-  <target>När funktionen är aktiverad kan kodbaserad flerfaktorsautentisering användas genom att lägga till ett semikolon och TOTP-koden efter lösenordet. Aktivera endast detta om alla användare som ska bindas till leverantören har en TOTP-enhet konfigurerad, annars kan ett lösenord som innehåller ett semikolon felaktigt avvisas.</target>
+  <target>När funktionen är aktiverad kan kodbaserad flerfaktorsautentisering användas genom att lägga till ett semikolon och TOTP-koden efter lösenordet. Aktivera bara detta när det behövs.</target>
 </trans-unit>
 <trans-unit id="s4647b2c92638d6fd">
   <source>The certificate for the above configured Base DN. As a fallback, the provider uses a self-signed certificate.</source>
@@ -1524,7 +1524,7 @@
 </trans-unit>
 <trans-unit id="s6773ec2a233bbf41">
   <source>Flow used for unbinding users.</source>
-  <target>Flöde som används för att ta bort användarbindningar.</target>
+  <target>Flöde som används för att koppla bort användare.</target>
 </trans-unit>
 <trans-unit id="sfe388f0313f52da2">
   <source>Protocol settings</source>
@@ -1584,7 +1584,7 @@
 </trans-unit>
 <trans-unit id="sa3056b3252b4b52c">
   <source>Back-channel</source>
-  <target>Backchannel</target>
+  <target>Bakkanal</target>
 </trans-unit>
 <trans-unit id="saa3d821fc889a636">
   <source>Server-to-server logout notifications</source>
@@ -1592,7 +1592,7 @@
 </trans-unit>
 <trans-unit id="s9f448d01a0354e8e">
   <source>Front-channel</source>
-  <target>Frontchannel</target>
+  <target>Frontkanal</target>
 </trans-unit>
 <trans-unit id="s83ba71823baf9a51">
   <source>Browser iframe logout notifications</source>
