@@ -5990,7 +5990,7 @@ Om utvärderingen misslyckas returneras initialvärdet.</target>
 </trans-unit>
 <trans-unit id="s428b7859907f6db2">
   <source>Required: The authenticator MUST create a dedicated credential. If it cannot, the RP is prepared for an error to occur</source>
-  <target>Krävs: Autentiseraren MÅSTE skapa en särskild inloggningsuppgift. Om den inte kan det är RP:n beredd på ett fel.</target>
+  <target>Krävs: Autentiseraren MÅSTE skapa en särskild autentiseringsuppgift. Om den inte kan det är RP:n beredd på ett fel.</target>
 </trans-unit>
 <trans-unit id="s33e3766d4a02b042">
   <source>Preferred: The authenticator can create and store a dedicated credential, but if it doesn&apos;t that&apos;s alright too</source>
@@ -6078,7 +6078,7 @@ Om utvärderingen misslyckas returneras initialvärdet.</target>
 </trans-unit>
 <trans-unit id="s87b7e3bc944c728c">
   <source>Activate pending user on success</source>
-  <target>Aktivera väntande användare vid lyckat resultat</target>
+  <target>Aktivera väntande användare när verifieringen lyckas</target>
 </trans-unit>
 <trans-unit id="s9e9c8d99f4c26baf">
   <source>When a user returns from the email successfully, their account will be activated.</source>
@@ -6094,11 +6094,11 @@ Om utvärderingen misslyckas returneras initialvärdet.</target>
 </trans-unit>
 <trans-unit id="s8341dba451980abe">
   <source>Account Recovery Cache Timeout</source>
-  <target>Tidsgräns för cache vid kontoåterställning</target>
+  <target>Tidsgräns för cachen vid kontoåterställning</target>
 </trans-unit>
 <trans-unit id="sede4ad68849ce0c5">
   <source>The time window used to count recent account recovery attempts.</source>
-  <target>Tidsfönster som används för att räkna nyligen gjorda försök till kontoåterställning.</target>
+  <target>Tidsfönster som används för att räkna de senaste försöken att återställa kontot.</target>
 </trans-unit>
 <trans-unit id="sc7d071fb5cc1f6bf">
   <source>A selection is required</source>
@@ -6122,7 +6122,7 @@ Om utvärderingen misslyckas returneras initialvärdet.</target>
 </trans-unit>
 <trans-unit id="s08c91cb1a2cd3d97">
   <source>When selected, a password field is shown on the same page instead of a separate page. This prevents username enumeration attacks.</source>
-  <target>När detta är valt visas ett lösenordsfält på samma sida i stället för på en separat sida. Det förhindrar attacker genom uppräkning av användarnamn.</target>
+  <target>När detta är valt visas ett lösenordsfält på samma sida i stället för på en separat sida. Det förhindrar attacker där giltiga användarnamn kartläggs.</target>
 </trans-unit>
 <trans-unit id="s54154a8d64a3597b">
   <source>Captcha stage</source>
@@ -6218,7 +6218,7 @@ Om utvärderingen misslyckas returneras initialvärdet.</target>
 </trans-unit>
 <trans-unit id="sbf990ec848470f5c">
   <source>Certificate optional</source>
-  <target>Certifikat valfritt</target>
+  <target>Valfritt certifikat</target>
 </trans-unit>
 <trans-unit id="s72e2876e9409b9eb">
   <source>If no certificate was provided, this stage will succeed and continue to the next stage.</source>
