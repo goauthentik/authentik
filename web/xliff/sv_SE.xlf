@@ -1160,7 +1160,7 @@
 </trans-unit>
 <trans-unit id="s317f3ab0da3d068a">
   <source>Not a valid slug</source>
-  <target>Ogiltig slug</target>
+  <target>Ogiltig URL-identifierare</target>
 </trans-unit>
 <trans-unit id="s0268ce9f2abb84de">
   <source>Configure the Application</source>
@@ -1196,7 +1196,7 @@
 </trans-unit>
 <trans-unit id="s0639662111324466">
   <source>Policy engine mode</source>
-  <target>Läge för policyhanteraren</target>
+  <target>Läge för policyutvärderingsmotorn</target>
 </trans-unit>
 <trans-unit id="se2b29e6cfe59414c">
   <source>UI Settings</source>
