@@ -195,6 +195,21 @@ describe("AuthenticatorValidateStageWebAuthn", () => {
         expect(credentialsGet).not.toHaveBeenCalled();
     });
 
+    it("ignores response errors from other devices and starts the ceremony", async () => {
+        const stage = createStage();
+
+        stage.challenge = challengeOf({
+            responseErrors: { code: [{ code: "invalid", string: "Invalid code" }] },
+        });
+
+        await vi.waitFor(() => expect(submit).toHaveBeenCalledOnce());
+        await stage.updateComplete;
+
+        expect(credentialsGet).toHaveBeenCalledOnce();
+        expect(stage.shadowRoot?.textContent).not.toContain("Invalid code");
+        expect(retryButton(stage)).toBeUndefined();
+    });
+
     it("falls back to a generic message for an empty response error", async () => {
         const stage = createStage();
 
