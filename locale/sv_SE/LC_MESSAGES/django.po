@@ -1605,15 +1605,15 @@ msgstr "Avveckling av användarkonto"
 
 #: authentik/enterprise/lifecycle/offboarding/models.py
 msgid "User Offboardings"
-msgstr "Användaravvecklingar"
+msgstr "Avvecklingar av användarkonton"
 
 #: authentik/enterprise/lifecycle/offboarding/tasks.py
 msgid "Execute due user offboardings."
-msgstr "Utför förfallna användaravvecklingar."
+msgstr "Utför avvecklingar av användarkonton som förfallit till körning."
 
 #: authentik/enterprise/lifecycle/offboarding/tasks.py
 msgid "Execute a single user offboarding."
-msgstr "Utför en enskild användaravveckling."
+msgstr "Utför en enskild avveckling av ett användarkonto."
 
 #: authentik/enterprise/lifecycle/review/api/reviews.py
 msgid "You are not allowed to submit a review for this object."
@@ -1657,11 +1657,11 @@ msgstr "Granskare av livscykelregler"
 
 #: authentik/enterprise/lifecycle/review/models.py
 msgid "Lifecycle Rule Notification Transport"
-msgstr "Meddelandetransport för livscykelregel"
+msgstr "Aviseringskanal för livscykelregel"
 
 #: authentik/enterprise/lifecycle/review/models.py
 msgid "Lifecycle Rule Notification Transports"
-msgstr "Meddelandetransporter för livscykelregler"
+msgstr "Aviseringskanaler för livscykelregler"
 
 #: authentik/enterprise/lifecycle/review/models.py
 msgid "Reviewed"
@@ -1698,7 +1698,7 @@ msgstr "Behörighetsgranskning bekräftad för {model_name} {object_label}"
 
 #: authentik/enterprise/lifecycle/review/tasks.py
 msgid "Dispatch tasks to apply lifecycle rules."
-msgstr "Skicka ut uppgifter för att tillämpa livscykelregler."
+msgstr "Skicka uppgifter för att tillämpa livscykelregler."
 
 #: authentik/enterprise/lifecycle/review/tasks.py
 msgid "Apply lifecycle rule."
@@ -1728,7 +1728,7 @@ msgstr "Poster över licensanvändning"
 #: authentik/policies/password/models.py
 msgid "Field key to check, field keys defined in Prompt stages are available."
 msgstr ""
-"Fältnyckel att kontrollera; fältnycklar som definierats i promptsteg är "
+"Fältnyckel att kontrollera. Fältnycklar som definierats i promptsteg är "
 "tillgängliga."
 
 #: authentik/enterprise/policies/unique_password/models.py
@@ -1774,7 +1774,7 @@ msgstr "Enterprise krävs för att komma åt den här funktionen."
 
 #: authentik/enterprise/policy.py
 msgid "Feature only accessible for internal users."
-msgstr "Funktionen är endast åtkomlig för interna användare."
+msgstr "Funktionen är endast tillgänglig för interna användare."
 
 #: authentik/enterprise/providers/google_workspace/models.py
 msgid "Google Workspace Provider User"
@@ -1848,8 +1848,8 @@ msgstr "Fullständig synkronisering för Google Workspace-leverantör."
 #: authentik/enterprise/providers/google_workspace/tasks.py
 msgid "Sync a direct object (user, group) for Google Workspace provider."
 msgstr ""
-"Synkronisera ett direkt objekt (användare, grupp) för Google Workspace-"
-"leverantör."
+"Synkronisera ett direkt objekt (användare eller grupp) för Google Workspace-"
+"leverantören."
 
 #: authentik/enterprise/providers/google_workspace/tasks.py
 msgid ""
@@ -1870,8 +1870,8 @@ msgid ""
 "Dispatch syncs for a direct object (user, group) for Google Workspace "
 "providers."
 msgstr ""
-"Skicka ut synkroniseringar för ett direkt objekt (användare, grupp) till "
-"Google Workspace-leverantörer."
+"Köa synkronisering av ett direkt objekt (användare eller grupp) för Google "
+"Workspace-leverantörer."
 
 #: authentik/enterprise/providers/google_workspace/tasks.py
 msgid "Sync a related object (memberships) for Google Workspace provider."
