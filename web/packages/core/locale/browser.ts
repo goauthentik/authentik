@@ -72,19 +72,18 @@ export function getBrowserLanguages(ownerDocument?: Document | null): string[] {
 /**
  * Read and canonicalize the document root's `lang` attribute, if present and valid.
  *
- * Returns `undefined` when unavailable (e.g. outside a browser) or malformed, so callers
- * passing it to `Intl.*` constructors safely fall back to the runtime default.
+ * Returns `null` when unavailable (e.g. outside a browser) or malformed.
  */
-export function getDocumentLocale(ownerDocument?: Document | null): string | undefined {
+export function getDocumentLocale(ownerDocument?: Document | null): string | null {
     const lang = (ownerDocument ?? globalThis.document)?.documentElement?.lang;
 
     if (!lang) {
-        return undefined;
+        return null;
     }
 
     const parsed = safeParseLocale(lang);
 
-    return parsed ? parsed.toString() : undefined;
+    return parsed ? parsed.toString() : null;
 }
 
 /**

@@ -92,7 +92,7 @@ export function localeCode(
 export function localeCode<T extends string>(
     options: LocaleCodeDecoratorOptions<T> = {},
 ): LocaleCodeDecorator<T> | LocaleCodeDecorator<Intl.UnicodeBCP47LocaleIdentifier> {
-    const matcher = "matcher" in options ? options.matcher : undefined;
+    const matcher = "matcher" in options ? options.matcher : null;
 
     const initial =
         "matcher" in options
