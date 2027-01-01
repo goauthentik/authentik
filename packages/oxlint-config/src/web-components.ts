@@ -23,11 +23,43 @@ export const WebComponentJsPlugins: JsPluginAlias[] = [
 ];
 
 /**
+ * Import patterns forbidden in Lit projects. Importing directly from Lit's internal subpackages
+ * (`lit-html`, `lit-element`, `@lit/reactive-element`) can cause bundlers like Vite to load a
+ * second Lit instance at runtime and makes imports inconsistent across the codebase.
+ */
+export const LitRestrictedImportPatterns = [
+    {
+        group: ["lit-html", "lit-html/**"],
+        message:
+            'Import from "lit", "lit/directives/*", "lit/directive.js", "lit/async-directive.js", or "lit/static-html.js" instead of "lit-html".',
+    },
+    {
+        group: ["lit-element", "lit-element/**"],
+        message: 'Import from "lit" instead of "lit-element".',
+    },
+    {
+        group: ["@lit/reactive-element", "@lit/reactive-element/**"],
+        message: 'Import from "lit" or "lit/decorators.js" instead of "@lit/reactive-element".',
+    },
+    {
+        group: ["lit/decorators/**"],
+        message: 'Import decorators from "lit/decorators.js" instead of individual subpaths.',
+    },
+];
+
+/**
  * The `flat/recommended` rules of `eslint-plugin-wc` and `eslint-plugin-lit`. These cover
  * web-component class pitfalls and lit-html template correctness that oxlint's built-in rules do
  * not.
  */
-export const WebComponentRules: Record<string, string> = {
+export const WebComponentRules: Record<string, unknown> = {
+    "no-restricted-imports": [
+        "error",
+        {
+            patterns: LitRestrictedImportPatterns,
+        },
+    ],
+
     // eslint-plugin-wc — flat/recommended
     "wc/no-constructor-attributes": "error",
     "wc/no-invalid-element-name": "error",

@@ -24,7 +24,7 @@ import { CreateWizard } from "#elements/wizard/CreateWizard";
 import { PropertymappingsApi, TypeCreate } from "@goauthentik/api";
 
 import { msg } from "@lit/localize/init/install";
-import { customElement } from "@lit/reactive-element/decorators/custom-element.js";
+import { customElement } from "lit/decorators.js";
 
 @customElement("ak-property-mapping-wizard")
 export class AKPropertyMappingWizard extends CreateWizard {

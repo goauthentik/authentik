@@ -6,8 +6,8 @@ import { renderForm } from "#admin/providers/saml/SAMLProviderImportFormForm";
 import type { ProvidersSamlImportMetadataCreateRequest } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { customElement } from "@lit/reactive-element/decorators.js";
 import { html } from "lit";
+import { customElement } from "lit/decorators.js";
 
 @customElement("ak-application-wizard-provider-for-saml-metadata")
 export class ApplicationWizardProviderSamlMetadataForm extends ApplicationWizardProviderForm<ProvidersSamlImportMetadataCreateRequest> {

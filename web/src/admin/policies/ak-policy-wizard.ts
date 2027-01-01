@@ -29,9 +29,8 @@ import {
 } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { customElement } from "@lit/reactive-element/decorators/custom-element.js";
 import { html, PropertyValues } from "lit";
-import { property } from "lit/decorators.js";
+import { customElement, property } from "lit/decorators.js";
 
 const initialStep = "initial";
 

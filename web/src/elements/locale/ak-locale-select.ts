@@ -10,11 +10,10 @@ import { WithLocale } from "#elements/mixins/locale";
 
 import { CapabilitiesEnum } from "@goauthentik/api";
 
-import { guard } from "lit-html/directives/guard.js";
-
 import { msg } from "@lit/localize";
 import { html } from "lit";
 import { customElement } from "lit/decorators.js";
+import { guard } from "lit/directives/guard.js";
 import { createRef, ref } from "lit/directives/ref.js";
 
 @customElement("ak-locale-select")

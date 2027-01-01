@@ -10,11 +10,10 @@ import { groupSource } from "#admin/common/search-sources";
 
 import { GroupLDAPSourceConnection, LDAPSource, SourcesApi } from "@goauthentik/api";
 
-import { ifDefined } from "lit-html/directives/if-defined.js";
-
 import { msg, str } from "@lit/localize";
 import { html } from "lit";
 import { customElement, property } from "lit/decorators.js";
+import { ifDefined } from "lit/directives/if-defined.js";
 
 @customElement("ak-source-ldap-group-form")
 export class LDAPSourceGroupForm extends ModelForm<GroupLDAPSourceConnection, number> {

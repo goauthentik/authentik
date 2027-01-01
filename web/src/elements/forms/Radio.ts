@@ -9,13 +9,13 @@ import { isInteractiveElement } from "#elements/utils/interactivity";
 
 import { IDGenerator } from "@goauthentik/core/id";
 
-import { ref } from "lit-html/directives/ref.js";
-import { repeat } from "lit-html/directives/repeat.js";
 import { Jsonifiable } from "type-fest";
 
 import { msg } from "@lit/localize";
 import { CSSResult, html, nothing, PropertyValues } from "lit";
 import { customElement, property } from "lit/decorators.js";
+import { ref } from "lit/directives/ref.js";
+import { repeat } from "lit/directives/repeat.js";
 
 export interface RadioOption<T extends Jsonifiable | undefined> {
     label: string;

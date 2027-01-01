@@ -40,11 +40,11 @@ import {
 } from "@goauthentik/api";
 
 import { kebabCase } from "change-case";
-import { ref } from "lit-html/directives/ref.js";
 
 import { msg, str } from "@lit/localize";
 import { html, nothing, PropertyValues, ReactiveControllerHost } from "lit";
 import { customElement, property } from "lit/decorators.js";
+import { ref } from "lit/directives/ref.js";
 import { repeat } from "lit/directives/repeat.js";
 
 type IdentificationFooter = Partial<Pick<IdentificationChallenge, "enrollUrl" | "recoveryUrl">>;

@@ -11,7 +11,7 @@ import renderDescriptionList from "#components/DescriptionList";
 import { SCIMResourceType } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { html } from "lit-html";
+import { html } from "lit";
 import { customElement } from "lit/decorators.js";
 
 @customElement("ak-provider-scim-resource-types-table")

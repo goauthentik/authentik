@@ -1,7 +1,8 @@
 import { PageFixture } from "#e2e/fixtures/PageFixture";
 
 import { expect, Page } from "@playwright/test";
-import type { LitElement } from "lit-element/lit-element.js";
+
+import type { LitElement } from "lit";
 
 export interface LoginInit {
     username?: string;

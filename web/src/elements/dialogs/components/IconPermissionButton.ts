@@ -6,7 +6,7 @@ import type { LitPropertyRecord, SlottedTemplateResult } from "#elements/types";
 import { ObjectPermissionsPageForm } from "#admin/rbac/ObjectPermissionModal";
 
 import { msg, str } from "@lit/localize";
-import { html } from "lit-html";
+import { html } from "lit";
 
 /**
  * A helper function to render a button that opens a modal for editing permissions.

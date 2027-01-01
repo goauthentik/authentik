@@ -10,6 +10,21 @@ const { default: createOxlintConfig } = await import("@goauthentik/oxlint-config
     return import("@goauthentik/oxlint-config");
 });
 
-const config: OxlintConfig = createOxlintConfig({ lit: true, react: true, padding: true });
+const config: OxlintConfig = createOxlintConfig({
+    lit: true,
+    react: true,
+    padding: true,
+    overrides: {
+        overrides: [
+            {
+                // SFE targets legacy browsers and intentionally depends directly on lit-html@1.
+                files: ["packages/sfe/**"],
+                rules: {
+                    "no-restricted-imports": "off",
+                },
+            },
+        ],
+    },
+});
 
 export default config;

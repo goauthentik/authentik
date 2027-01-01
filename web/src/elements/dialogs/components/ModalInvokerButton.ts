@@ -7,7 +7,7 @@ import type { DialogInit } from "#elements/dialogs/shared";
 import type { LitPropertyRecord, SlottedTemplateResult } from "#elements/types";
 
 import { msg, str } from "@lit/localize";
-import { html } from "lit-html";
+import { html } from "lit";
 
 export interface NewModelButtonProps {
     kind?: "primary" | "secondary" | "tertiary";

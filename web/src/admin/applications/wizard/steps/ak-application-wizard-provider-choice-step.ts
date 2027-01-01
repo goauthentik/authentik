@@ -14,12 +14,11 @@ import { ApplicationWizardStep } from "#admin/applications/wizard/ApplicationWiz
 
 import type { TypeCreate } from "@goauthentik/api";
 
-import { guard } from "lit-html/directives/guard.js";
-
 import { consume } from "@lit/context";
 import { msg } from "@lit/localize";
 import { html } from "lit";
 import { customElement, state } from "lit/decorators.js";
+import { guard } from "lit/directives/guard.js";
 
 /**
  * @property wizard - The current state of the application wizard, shared across all steps.

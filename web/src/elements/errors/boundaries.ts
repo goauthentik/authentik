@@ -8,8 +8,8 @@ import { SlottedTemplateResult } from "#elements/types";
 import { CapabilitiesEnum } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { customElement } from "@lit/reactive-element/decorators/custom-element.js";
-import { html } from "lit-html";
+import { html } from "lit";
+import { customElement } from "lit/decorators.js";
 
 /**
  * A fallback element to render when a custom element fails to load, either due to a missing import,

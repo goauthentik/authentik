@@ -13,12 +13,12 @@ import {
     RequestStatus,
 } from "@goauthentik/api";
 
-import { ifDefined } from "lit-html/directives/if-defined.js";
 import YAML from "yaml";
 
 import { msg } from "@lit/localize";
-import { html } from "lit-html";
+import { html } from "lit";
 import { customElement, property } from "lit/decorators.js";
+import { ifDefined } from "lit/directives/if-defined.js";
 
 @customElement("ak-user-access-request-fulfill-form")
 export class AccessRequestFulfillForm extends Form<PatchedGrantRequestFulfillRequest> {

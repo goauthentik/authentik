@@ -10,11 +10,10 @@ import { userSource } from "#admin/common/search-sources";
 
 import { LDAPSource, SourcesApi, UserLDAPSourceConnection } from "@goauthentik/api";
 
-import { ifDefined } from "lit-html/directives/if-defined.js";
-
 import { msg, str } from "@lit/localize";
 import { html } from "lit";
 import { customElement, property } from "lit/decorators.js";
+import { ifDefined } from "lit/directives/if-defined.js";
 
 @customElement("ak-source-ldap-user-form")
 export class LDAPSourceUserForm extends ModelForm<UserLDAPSourceConnection, number> {

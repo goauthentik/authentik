@@ -9,12 +9,10 @@ import { SlottedTemplateResult } from "#elements/types";
 
 import { type UsedBy } from "@goauthentik/api";
 
-import { until } from "lit-html/directives/until.js";
-
 import { msg } from "@lit/localize";
-import { CSSResult, PropertyValues } from "lit";
-import { html } from "lit-html";
+import { CSSResult, html, PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
+import { until } from "lit/directives/until.js";
 
 export interface BulkDeleteMetadata {
     key: string;

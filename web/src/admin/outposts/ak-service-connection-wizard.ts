@@ -10,7 +10,7 @@ import { CreateWizard } from "#elements/wizard/CreateWizard";
 import { OutpostsApi, TypeCreate } from "@goauthentik/api";
 
 import { msg } from "@lit/localize/init/install";
-import { customElement } from "@lit/reactive-element/decorators/custom-element.js";
+import { customElement } from "lit/decorators.js";
 
 @customElement("ak-service-connection-wizard")
 export class AKServiceConnectionWizard extends CreateWizard {

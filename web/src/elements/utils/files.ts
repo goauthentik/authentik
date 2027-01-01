@@ -1,7 +1,6 @@
-import { unsafeHTML } from "lit-html/directives/unsafe-html.js";
-
 import { msg, str } from "@lit/localize";
-import { html, TemplateResult } from "lit-html";
+import { html, TemplateResult } from "lit";
+import { unsafeHTML } from "lit/directives/unsafe-html.js";
 
 const FILE_NAME_REPLACEMENTS = ["theme"] as const;
 

@@ -1,6 +1,10 @@
 import { PaddingRules } from "./padding-rules.js";
 import { createRuntimeOverrides } from "./restrictions.js";
-import { WebComponentJsPlugins, WebComponentRules } from "./web-components.js";
+import {
+    LitRestrictedImportPatterns,
+    WebComponentJsPlugins,
+    WebComponentRules,
+} from "./web-components.js";
 
 import type { DummyRuleMap, ExternalPluginEntry, OxlintConfig } from "oxlint";
 
@@ -130,7 +134,7 @@ export function createOxlintConfig(options: OxlintConfigOptions = {}): OxlintCon
         ...configOverrides,
         rules: { ...rules, ...ruleOverrides },
         overrides: [
-            ...createRuntimeOverrides(packageNamespace),
+            ...createRuntimeOverrides(packageNamespace, lit ? LitRestrictedImportPatterns : []),
             ...(fileOverrides ?? []),
         ] as OxlintConfig["overrides"],
     };

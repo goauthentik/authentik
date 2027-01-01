@@ -14,9 +14,8 @@ import { TypeCreateWizardPageLayouts } from "#elements/wizard/TypeCreateWizardPa
 import { RequestRule, RequestRuleBinding, TypeCreate } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { customElement } from "@lit/reactive-element/decorators/custom-element.js";
 import { html } from "lit";
-import { property } from "lit/decorators.js";
+import { customElement, property } from "lit/decorators.js";
 
 const REQUEST_RULE_TYPES: TypeCreate[] = [
     {

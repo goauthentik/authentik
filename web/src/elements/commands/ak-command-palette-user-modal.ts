@@ -11,8 +11,7 @@ import { SlottedTemplateResult } from "#elements/types";
 import { CoreApi } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { PropertyValues } from "lit";
-import { html } from "lit-html";
+import { html, PropertyValues } from "lit";
 import { customElement, state } from "lit/decorators.js";
 
 @customElement("ak-command-palette-user-modal")

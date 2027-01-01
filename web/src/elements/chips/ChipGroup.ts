@@ -6,10 +6,9 @@ import { AKElement } from "#elements/Base";
 import { Chip } from "#elements/chips/Chip";
 import { SlottedTemplateResult } from "#elements/types";
 
-import { createRef, ref } from "lit-html/directives/ref.js";
-
 import { css, CSSResult, html } from "lit";
 import { customElement, property } from "lit/decorators.js";
+import { createRef, ref } from "lit/directives/ref.js";
 
 @customElement("ak-chip-group")
 export class ChipGroup<T = string | number> extends AKElement {

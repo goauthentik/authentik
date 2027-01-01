@@ -36,12 +36,10 @@ import { embeddedOutpostManaged, outpostTypeToLabel } from "#admin/outposts/util
 
 import { ModelEnum, Outpost, OutpostHealth, OutpostsApi, OutpostTypeEnum } from "@goauthentik/api";
 
-import { guard } from "lit-html/directives/guard.js";
-
 import { msg, str } from "@lit/localize";
-import { CSSResult, PropertyValues } from "lit";
-import { html } from "lit-html";
+import { CSSResult, html, PropertyValues } from "lit";
 import { customElement, property } from "lit/decorators.js";
+import { guard } from "lit/directives/guard.js";
 
 const OUTPOST_TYPE = ModelEnum.AuthentikOutpostsOutpost;
 

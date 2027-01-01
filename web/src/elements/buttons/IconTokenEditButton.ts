@@ -5,10 +5,9 @@ import { TokenForm } from "#admin/tokens/TokenForm";
 
 import { Token } from "@goauthentik/api";
 
-import { guard } from "lit-html/directives/guard.js";
-
 import { msg } from "@lit/localize";
-import { html } from "lit-html";
+import { html } from "lit";
+import { guard } from "lit/directives/guard.js";
 
 function stopEventPropagation(event: Event): void {
     event.stopPropagation();

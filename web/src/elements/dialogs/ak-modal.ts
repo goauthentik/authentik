@@ -22,12 +22,11 @@ import { SlottedTemplateResult } from "#elements/types";
 
 import { ConsoleLogger, Logger } from "#logger/browser";
 
-import { createRef, ref } from "lit-html/directives/ref.js";
-
 import { msg } from "@lit/localize";
 import { CSSResult, html, PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { guard } from "lit/directives/guard.js";
+import { createRef, ref } from "lit/directives/ref.js";
 
 /**
  * A component used to display any content in a modal dialog with a consistent style and behavior.

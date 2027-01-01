@@ -13,7 +13,7 @@ import { EventGeo, renderEventUser } from "#admin/events/utils";
 import { Event, EventsApi, EventsEventsListRequest } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { html } from "lit-html";
+import { html } from "lit";
 import { property } from "lit/decorators.js";
 
 export abstract class SimpleEventTable extends Table<Event> {

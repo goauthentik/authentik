@@ -17,7 +17,7 @@ import { match } from "ts-pattern";
 import YAML from "yaml";
 
 import { msg } from "@lit/localize";
-import { html } from "lit-html";
+import { html } from "lit";
 import { state } from "lit/decorators.js";
 
 export interface ObjectAttributeOptions {

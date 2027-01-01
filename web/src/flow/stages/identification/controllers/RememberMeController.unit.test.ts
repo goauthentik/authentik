@@ -6,8 +6,9 @@ import type { IdentificationStage } from "#flow/stages/identification/Identifica
 
 import type { IdentificationChallenge } from "@goauthentik/api";
 
-import type { Ref } from "lit-html/directives/ref.js";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { Ref } from "lit/directives/ref.js";
 
 const USER_KEY = "ak:remember_me:user";
 const LEGACY_USER_KEY = "authentik-remember-me-user";

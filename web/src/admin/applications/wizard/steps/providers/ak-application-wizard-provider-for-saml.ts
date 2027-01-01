@@ -13,8 +13,8 @@ import {
 } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { customElement, state } from "@lit/reactive-element/decorators.js";
 import { html } from "lit";
+import { customElement, state } from "lit/decorators.js";
 
 @customElement("ak-application-wizard-provider-for-saml")
 export class ApplicationWizardProviderSamlForm extends ApplicationWizardProviderForm<SAMLProvider> {

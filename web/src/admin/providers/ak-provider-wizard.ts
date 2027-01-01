@@ -15,7 +15,7 @@ import { TypeCreateWizardPageLayouts } from "#elements/wizard/TypeCreateWizardPa
 import { ProvidersApi, TypeCreate } from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
-import { customElement } from "@lit/reactive-element/decorators/custom-element.js";
+import { customElement } from "lit/decorators.js";
 
 @customElement("ak-provider-wizard")
 export class AKProviderWizard extends CreateWizard {

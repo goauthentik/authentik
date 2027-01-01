@@ -6,7 +6,7 @@ import { UsedBy, UsedByActionEnum } from "@goauthentik/api";
 import { match } from "ts-pattern";
 
 import { msg, str } from "@lit/localize";
-import { html } from "lit-html";
+import { html } from "lit";
 
 export function formatUsedByConsequence(usedBy: UsedBy, verboseName?: string): string {
     verboseName ||= msg("Object");

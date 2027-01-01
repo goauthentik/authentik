@@ -3,12 +3,11 @@ import PFSelect from "@patternfly/patternfly/components/Select/select.css";
 import { AKElement } from "#elements/Base";
 import { SlottedTemplateResult } from "#elements/types";
 
-import { classMap } from "lit-html/directives/class-map.js";
 import { Jsonifiable } from "type-fest";
 
-import { PropertyValues } from "lit";
-import { html, nothing } from "lit-html";
+import { html, nothing, PropertyValues } from "lit";
 import { customElement, property } from "lit/decorators.js";
+import { classMap } from "lit/directives/class-map.js";
 
 export interface FilterOption<T extends Jsonifiable | undefined> {
     label: string;
