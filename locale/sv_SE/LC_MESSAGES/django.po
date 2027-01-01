@@ -3354,7 +3354,7 @@ msgstr "Omfångsmappning"
 
 #: authentik/providers/oauth2/models.py
 msgid "Scope Mappings"
-msgstr "Omfattningsmappningar"
+msgstr "Omfångsmappningar"
 
 #: authentik/providers/oauth2/models.py
 msgid "Client Type"
@@ -3365,12 +3365,12 @@ msgid ""
 "Confidential clients are capable of maintaining the confidentiality of their"
 " credentials. Public clients are incapable"
 msgstr ""
-"Konfidentiella klienter kan upprätthålla sina inloggningsuppgifters "
-"konfidentialitet. Offentliga klienter kan inte det."
+"Konfidentiella klienter kan hålla sina inloggningsuppgifter hemliga. "
+"Offentliga klienter kan inte det."
 
 #: authentik/providers/oauth2/models.py
 msgid "Client ID"
-msgstr "Klient-id"
+msgstr "Klient-ID"
 
 #: authentik/providers/oauth2/models.py
 msgid "Client Secret"
@@ -3393,8 +3393,8 @@ msgid ""
 "Backchannel logs out with server to server calls. Frontchannel uses iframes "
 "in your browser"
 msgstr ""
-"Bakkanal loggar ut genom anrop mellan servrar. Frontkanal använder iframes i"
-" webbläsaren."
+"Bakkanalen använder anrop mellan servrar för utloggning. Frontkanalen "
+"använder iframes i webbläsaren"
 
 #: authentik/providers/oauth2/models.py
 msgid "Include claims in id_token"
