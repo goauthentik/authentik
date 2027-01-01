@@ -49,7 +49,7 @@ export class AKCronInput extends HorizontalLightComponent<string> {
         const pending = loadCronstrueLocale(this.activeLanguageTag);
 
         return pending
-            ? pending.catch(() => undefined).then(() => super.scheduleUpdate())
+            ? pending.catch(() => {}).then(() => super.scheduleUpdate())
             : super.scheduleUpdate();
     }
 

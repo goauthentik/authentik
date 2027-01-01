@@ -14,9 +14,8 @@ import { SlottedTemplateResult } from "#elements/types";
 
 import { getInheritedLanguage } from "@goauthentik/core/locale/browser";
 
-import { html, LitElement } from "lit";
+import { html, LitElement, nothing } from "lit";
 import { property } from "lit/decorators.js";
-import { ifDefined } from "lit/directives/if-defined.js";
 
 /**
  * @element ak-crontab
@@ -76,7 +75,7 @@ export class Crontab extends LitElement {
         const pending = loadCronstrueLocale(this.activeLanguageTag);
 
         return pending
-            ? pending.catch(() => undefined).then(() => super.scheduleUpdate())
+            ? pending.catch(() => {}).then(() => super.scheduleUpdate())
             : super.scheduleUpdate();
     }
 
@@ -94,9 +93,9 @@ export class Crontab extends LitElement {
             : true;
 
         const fallbackLang =
-            result.ok && (result.fellBack || !matchesInherited) ? result.languageTag : undefined;
+            result.ok && (result.fellBack || !matchesInherited) ? result.languageTag : null;
 
-        const description = html`<div part="description" lang=${ifDefined(fallbackLang)}>
+        const description = html`<div part="description" lang=${fallbackLang ?? nothing}>
             ${text}
         </div>`;
 
