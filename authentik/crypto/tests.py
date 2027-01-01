@@ -8,8 +8,6 @@ from tempfile import TemporaryDirectory
 from unittest import skipIf
 from unittest.mock import MagicMock, patch
 
-from authentik.tasks.middleware import CurrentTask
-
 from cryptography.exceptions import InternalError, UnsupportedAlgorithm
 from cryptography.hazmat.backends.openssl.backend import backend
 from cryptography.hazmat.primitives.asymmetric.ec import (
@@ -34,8 +32,8 @@ from cryptography.x509.extensions import (
 )
 from cryptography.x509.general_name import DNSName
 from cryptography.x509.verification import PolicyBuilder, Store
-from django.db import OperationalError, connection
 from django.core.management import call_command
+from django.db import OperationalError, connection
 from django.test import TransactionTestCase
 from django.urls import reverse
 from django.utils.timezone import now
@@ -78,6 +76,7 @@ from authentik.lib.config import CONFIG
 from authentik.lib.generators import generate_id, generate_key
 from authentik.providers.oauth2.models import OAuth2Provider, RedirectURI, RedirectURIMatchingMode
 from authentik.root.monitoring import monitoring_set
+from authentik.tasks.middleware import CurrentTask
 from authentik.tasks.models import Task
 
 

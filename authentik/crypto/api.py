@@ -41,8 +41,8 @@ from authentik.crypto.builder import (
     PrivateKeyAlg,
 )
 from authentik.crypto.models import CertificateKeyPair, KeyType, certificate_matches_private_key
-from authentik.lib.jwt_mldsa import KEY_LOAD_ERRORS
 from authentik.events.models import Event, EventAction
+from authentik.lib.jwt_mldsa import KEY_LOAD_ERRORS
 from authentik.rbac.decorators import permission_required
 from authentik.rbac.filters import SecretKeyFilter
 

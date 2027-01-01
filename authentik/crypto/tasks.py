@@ -114,9 +114,8 @@ class CertificateEventHandler(FileSystemEventHandler):
         self.run_tasks()
 
 
-@actor(description=_("Discover, import and update certificates from the filesystem."))
-def certificate_discovery():
-    self = CurrentTask.get_task()
+def _load_discovered_files() -> tuple[dict[str, str], dict[str, str]]:
+    """Scan cert_discovery_dir and return validated certificates and private keys."""
     certs = {}
     private_keys = {}
     for file in glob(CONFIG.get("cert_discovery_dir") + "/**", recursive=True):
@@ -143,6 +142,13 @@ def certificate_discovery():
                     certs[cert_name] = ensure_certificate_valid(body)
         except (OSError, ValueError) as exc:
             LOGGER.warning("Failed to open file or invalid format", exc=exc, file=path)
+    return certs, private_keys
+
+
+@actor(description=_("Discover, import and update certificates from the filesystem."))
+def certificate_discovery():
+    self = CurrentTask.get_task()
+    certs, private_keys = _load_discovered_files()
     imported = 0
     for name, cert_data in certs.items():
         # First, try to find by filename-based managed field
