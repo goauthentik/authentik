@@ -12451,7 +12451,7 @@ När det är inaktiverat gäller värdet totalt för alla granskargrupper.</targ
 </trans-unit>
 <trans-unit id="events.map.kind.authorize-application.label">
   <source>Authorize Application</source>
-  <target>Auktorisera applikation</target>
+  <target>Auktorisera program</target>
 </trans-unit>
 <trans-unit id="events.map.kind.other.label">
   <source>Other</source>
@@ -12463,7 +12463,7 @@ När det är inaktiverat gäller värdet totalt för alla granskargrupper.</targ
 </trans-unit>
 <trans-unit id="sf1d3d13eaff0f517">
   <source>Enable automatic discovery of remote resources.</source>
-  <target>Aktivera automatisk upptäckt av fjärresurser.</target>
+  <target>Aktivera automatisk upptäckt av fjärrresurser.</target>
 </trans-unit>
 <trans-unit id="s9d1116ec684cc9dc">
   <source>Scope mappings applied to dynamically registered clients. When not selected, scope mappings of the parent provider are used.</source>
@@ -12583,11 +12583,11 @@ När det är inaktiverat gäller värdet totalt för alla granskargrupper.</targ
 </trans-unit>
 <trans-unit id="s2854025f8d4405b6">
   <source>Search for a agent...</source>
-  <target>Sök efter en agent ...</target>
+  <target>Sök efter en agent …</target>
 </trans-unit>
 <trans-unit id="s4a29404019d64d40">
   <source>Admin-provisioned delegate identities that access can be requested and granted for, separately from their parent user.</source>
-  <target>Delegerade identiteter som administratörer skapar och som man kan begära och bevilja åtkomst för separat från den överordnade användaren.</target>
+  <target>Delegerade identiteter som administratörer skapar och som man kan begära och bevilja åtkomst till separat från den överordnade användaren.</target>
 </trans-unit>
 <trans-unit id="s4eb514ebcb80553d">
   <source>Parent</source>
@@ -12695,7 +12695,7 @@ När det är inaktiverat gäller värdet totalt för alla granskargrupper.</targ
 </trans-unit>
 <trans-unit id="s1ea1d3a777930fd3">
   <source>List of CIDRs (comma-separated) that clients can connect from. A more specific CIDR will match before a looser one. Clients connecting from a non-specified CIDR will be dropped.</source>
-  <target>Lista över CIDR:er (kommaseparerade) som klienter kan ansluta från. En mer specifik CIDR matchar före en bredare. Klienter som ansluter från en ej angiven CIDR avvisas.</target>
+  <target>Kommaseparerad lista över CIDR-nät som klienter får ansluta från. Ett mer specifikt CIDR-nät prioriteras framför ett mindre specifikt. Anslutningar från nät som inte anges avvisas.</target>
 </trans-unit>
 <trans-unit id="file-picker.upload-link.label">
   <source>Upload file</source>
