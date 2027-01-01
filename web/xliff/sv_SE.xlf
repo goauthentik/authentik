@@ -8234,11 +8234,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s91cfe4fac0957ee7">
   <source>Application list</source>
-  <target>Applikationslista</target>
+  <target>Programlista</target>
 </trans-unit>
 <trans-unit id="sf609e15e71559cd2">
   <source>Failed to fetch applications.</source>
-  <target>Kunde inte hämta applikationer.</target>
+  <target>Det gick inte att hämta program.</target>
 </trans-unit>
 <trans-unit id="s06c92148da82be0d">
   <source>Change your password</source>
@@ -8298,7 +8298,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sd1031bddc66dc495">
   <source>Connect your user account to the services listed below, to allow you to login using the service instead of traditional credentials.</source>
-  <target>Anslut ditt användarkonto till tjänsterna nedan så att du kan logga in med tjänsten i stället för med vanliga inloggningsuppgifter.</target>
+  <target>Anslut ditt användarkonto till tjänsterna nedan så att du kan logga in med en tjänst i stället för med vanliga inloggningsuppgifter.</target>
 </trans-unit>
 <trans-unit id="s5599c62bb78c631f">
   <source>Admin interface</source>
