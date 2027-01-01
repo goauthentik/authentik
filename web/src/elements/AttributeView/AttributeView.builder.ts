@@ -1,4 +1,5 @@
 import { type ElementRest } from "#elements/types";
+import "#elements/ak-attribute-view";
 
 import { spread } from "@open-wc/lit-helpers";
 

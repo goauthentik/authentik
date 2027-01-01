@@ -1,3 +1,4 @@
+import "#elements/ak-label";
 import type { Status } from "./Label.component";
 
 import type { SlottedTemplateResult, Spread } from "#elements/types";

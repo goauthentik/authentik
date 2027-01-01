@@ -1,4 +1,5 @@
 import { renderDefault } from "../EventInfo.shared";
+import "#elements/ak-expand";
 
 import { EventWithContext } from "#common/events";
 

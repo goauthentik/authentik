@@ -1,3 +1,4 @@
+import "#elements/ak-divider";
 import type { DividerVariant, DividerOrientation } from "./Divider.component";
 
 import { type ElementRest } from "#elements/types";

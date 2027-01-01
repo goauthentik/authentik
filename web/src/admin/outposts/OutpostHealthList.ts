@@ -1,4 +1,5 @@
 import { formatElapsedTime } from "#common/temporal";
+import "#elements/ak-label";
 
 import { StaticTable } from "#elements/table/StaticTable";
 import { TableColumn } from "#elements/table/Table";
