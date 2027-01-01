@@ -548,24 +548,25 @@ export class AKApplicationSummary extends AKElement {
 
     protected renderCertificate(keypair: CertificateKeyPair, now: Date): TemplateResult {
         if (!keypair.certExpiry) {
-            return html`<ak-label compact status="neutral">${keypair.name}</ak-label>`;
+            return html`<ak-label compact status="neutral" title=${keypair.name}
+                >${keypair.name}</ak-label
+            >`;
         }
 
         const state = certificateState(keypair.certExpiry, now);
         const relative = formatElapsedTime(keypair.certExpiry, now);
         const status = { expired: "danger", expiring: "warning", valid: "success" }[state];
 
-        return html`<ak-label compact status=${status}
-            >${
-                state === "expired"
-                    ? msg(str`${keypair.name} expired ${relative}`, {
-                          id: "applications.application-summary.protocol.certificate.expired",
-                      })
-                    : msg(str`${keypair.name} expires ${relative}`, {
-                          id: "applications.application-summary.protocol.certificate.expires",
-                      })
-            }</ak-label
-        >`;
+        const text =
+            state === "expired"
+                ? msg(str`${keypair.name} expired ${relative}`, {
+                      id: "applications.application-summary.protocol.certificate.expired",
+                  })
+                : msg(str`${keypair.name} expires ${relative}`, {
+                      id: "applications.application-summary.protocol.certificate.expires",
+                  });
+
+        return html`<ak-label compact status=${status} title=${text}>${text}</ak-label>`;
     }
 
     protected renderProtocol(
@@ -654,18 +655,19 @@ export class AKApplicationSummary extends AKElement {
         const outdated = health.find((h) => h.versionOutdated);
 
         if (outdated) {
-            return html`<ak-label compact status="danger"
-                >${msg(str`${outdated.version}, should be ${outdated.versionShould}`)}</ak-label
-            >`;
+            const text = msg(str`${outdated.version}, should be ${outdated.versionShould}`);
+
+            return html`<ak-label compact status="danger" title=${text}>${text}</ak-label>`;
         }
 
         const { lastSeen } = health[0];
+        const locale = document.documentElement.lang || undefined;
 
-        return html`<ak-label compact status="success"
-            >${msg(
-                str`Last seen: ${formatElapsedTime(lastSeen)} (${lastSeen.toLocaleTimeString()})`,
-            )}</ak-label
-        >`;
+        const text = msg(
+            str`Last seen: ${formatElapsedTime(lastSeen)} (${lastSeen.toLocaleTimeString(locale)})`,
+        );
+
+        return html`<ak-label compact status="success" title=${text}>${text}</ak-label>`;
     }
 
     protected renderServedBy(outposts: Loaded<OutpostEntry[]>): TemplateResult {

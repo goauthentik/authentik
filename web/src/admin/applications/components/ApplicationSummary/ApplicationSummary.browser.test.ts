@@ -1,3 +1,4 @@
+import "#styles/if/authenticated/index.global.css";
 import "#admin/applications/components/ak-application-summary";
 import { createPaginatedResponse } from "#common/api/responses";
 
@@ -163,6 +164,41 @@ describe("ak-application-summary", () => {
 
         expect(item?.textContent?.replace(/\s+/g, " ").trim()).toBe(text);
         expect(item?.querySelector("a")?.getAttribute("href")).toContain(path);
+    });
+
+    it("keeps long certificate labels within their step card", async () => {
+        const element = document.createElement("ak-application-summary") as AKApplicationSummary;
+        element.style.width = "950px";
+        element.application = makeApplication(ModelEnum.AuthentikProvidersOauth2Oauth2provider);
+
+        element.loader = () =>
+            Promise.resolve({
+                bindings: { status: "ok", value: [] },
+                flows: { status: "ok", value: [] },
+                brandAuthenticationFlow: null,
+                certificates: {
+                    status: "ok",
+                    value: [
+                        {
+                            pk: "cert-1",
+                            name: "authentik Self-signed Certificate With A Very Long Name",
+                            certExpiry: new Date(Date.now() + 280 * 24 * 60 * 60 * 1000),
+                        } as never,
+                    ],
+                },
+                outposts: null,
+            });
+
+        document.body.append(element);
+
+        await expect.poll(() => element.renderRoot.querySelector(".path")).not.toBeNull();
+
+        const step = element.renderRoot.querySelector<HTMLElement>('[data-step="protocol"]')!;
+        const label = step.querySelector<HTMLElement>("ak-label")!;
+
+        expect(label.getBoundingClientRect().right).toBeLessThanOrEqual(
+            step.getBoundingClientRect().right + 1,
+        );
     });
 
     it("keeps the toolbar in reading order before the path", async () => {

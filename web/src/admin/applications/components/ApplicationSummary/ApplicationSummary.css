@@ -54,6 +54,11 @@ ul {
     border-inline-start-color: var(--ak-global--color--danger);
 }
 
+.issues ul {
+    padding-inline-start: 0;
+    list-style: none;
+}
+
 .issues li + li {
     margin-block-start: var(--ak-global--spacer--xs);
 }
@@ -108,6 +113,10 @@ ul {
 
 .step dd {
     margin: 0;
+}
+
+.step ak-label {
+    max-width: 100%;
 }
 
 .blocking {

@@ -13,14 +13,12 @@ import "#elements/EmptyState";
 import "#elements/Tabs";
 import "#elements/buttons/SpinnerButton/ak-spinner-button";
 import "#admin/applications/ApplicationEvents";
-import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
 import PFContent from "@patternfly/patternfly/components/Content/content.css";
 import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
 import PFList from "@patternfly/patternfly/components/List/list.css";
 import PFPage from "@patternfly/patternfly/components/Page/page.css";
-import PFFlex from "@patternfly/patternfly/layouts/Flex/flex.css";
 import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
 
 import { aki } from "#common/api/client";
@@ -40,7 +38,6 @@ import {
     EventsApi,
     EventStats,
     ModelEnum,
-    OutpostsApi,
 } from "@goauthentik/api";
 
 import { msg, str } from "@lit/localize";
@@ -51,13 +48,11 @@ import { customElement, property, state } from "lit/decorators.js";
 export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
     static styles: CSSResult[] = [
         PFList,
-        PFBanner,
         PFPage,
         PFContent,
         PFButton,
         PFDescriptionList,
         PFGrid,
-        PFFlex,
         PFCard,
         css`
             .big-number {
@@ -83,41 +78,15 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
     @state()
     protected error?: APIError;
 
-    @state()
-    protected missingOutpost = false;
-
     //#endregion
 
     //#region Lifecycle
-
-    protected fetchIsMissingOutpost(providersByPk: Array<number>) {
-        aki(OutpostsApi)
-            .outpostsInstancesList({
-                providersByPk,
-                pageSize: 1,
-            })
-            .then((outposts) => {
-                if (outposts.pagination.count < 1) {
-                    this.missingOutpost = true;
-                }
-            });
-    }
 
     protected fetchApplication(slug: string) {
         aki(CoreApi)
             .coreApplicationsRetrieve({ slug })
             .then((app) => {
                 this.application = app;
-
-                if (
-                    app.providerObj &&
-                    [
-                        ModelEnum.AuthentikProvidersProxyProxyprovider.toString(),
-                        ModelEnum.AuthentikProvidersLdapLdapprovider.toString(),
-                    ].includes(app.providerObj.metaModelName)
-                ) {
-                    this.fetchIsMissingOutpost([app.provider || 0]);
-                }
             })
             .catch(async (error) => {
                 this.error = await parseAPIResponseError(error);
@@ -152,8 +121,8 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
         }
 
         return html`<div class="pf-l-grid pf-m-gutter">
-            <div class="pf-c-card pf-l-grid__item pf-m-12-col">
-                <ak-application-summary .application=${this.application}> </ak-application-summary>
+            <div class="pf-l-grid__item pf-m-12-col">
+                <ak-application-summary .application=${this.application}></ak-application-summary>
             </div>
 
             <div class="pf-c-card pf-l-grid__item pf-m-12-col pf-m-2-col-on-xl pf-m-2-col-on-2xl">
