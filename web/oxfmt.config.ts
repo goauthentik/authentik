@@ -11,8 +11,6 @@ const { default: createOxfmtConfig } = await import("@goauthentik/oxfmt-config-d
 });
 
 const config: OxfmtConfig = createOxfmtConfig({
-    // Do not arbitrarily re-arrange JSDoc blocks
-    overrides: { jsdoc: false },
     // Carried over from the former .prettierignore.
     ignorePatterns: [
         "node_modules",

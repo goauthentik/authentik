@@ -20,16 +20,17 @@ export const sparkColors = ["blue", "green", "cyan", "gold", "orange", "red"] as
 
 export type SparkBarColor = (typeof sparkColors)[number];
 
+const isNumberArray = (v: unknown): v is readonly number[] =>
+    Array.isArray(v) && v.every((n) => typeof n === "number");
+
 const validateNumberArray = (v: unknown): string | null =>
-    Array.isArray(v) && v.every((n) => typeof n === "number")
-        ? null
-        : "must be an array of numbers";
+    isNumberArray(v) ? null : "must be an array of numbers";
 
 /**
+ * @property {number[]} values - the series to show. Highest value sets the maximum.
  * @element ak-spark-bar
- * @summary A bar-chart sparkline; a chart for a series of number.
+ * @summary A bar-chart sparkline; a chart for a series of numbers.
  *
- * @prop {number[]} values - the series to show. Highest value sets the maximum.
  * @attr {string} size - "inline" (sits on the current line of text), "sm", "md" (default), "lg", or
  *   "fill" (takes the parent's width and height; the parent must have a height)
  * @attr {string} color - "blue" (default), "green", "cyan", "gold", "orange", "red"
@@ -58,25 +59,25 @@ export class SparkBar extends LitElement {
     @property({ type: String })
     public label?: string;
 
-    protected parseAttempted: HTMLScriptElement | null = null;
+    protected parseAttempted = false;
+    protected pendingScriptRead = false;
 
     protected _observer = new MutationController(this, {
-        config: { childList: true },
+        config: { childList: true, characterData: true, subtree: true },
         skipInitial: true,
         callback: () => {
-            this.parseAttempted = null;
+            this.pendingScriptRead = true;
             this.requestUpdate();
         },
     });
 
-    public override shouldUpdate(changed: PropertyValues<this>) {
-        const should = super.shouldUpdate(changed);
+    protected override willUpdate(changed: PropertyValues<this>) {
+        super.willUpdate(changed);
 
-        if (should === false) {
-            return false;
-        }
+        if (this.pendingScriptRead || (!this.parseAttempted && this.values.length === 0)) {
+            this.pendingScriptRead = false;
+            this.parseAttempted = true;
 
-        if (!this.parseAttempted && this.values.length === 0) {
             const [values, warnings] = readJsonProperty(this, { values: validateNumberArray });
 
             if (warnings.length) {
@@ -87,12 +88,10 @@ export class SparkBar extends LitElement {
 
             const value = values["values"];
 
-            if (value && value.length) {
+            if (isNumberArray(value)) {
                 this.values = value;
             }
         }
-
-        return true;
     }
 
     protected override render() {
@@ -100,7 +99,7 @@ export class SparkBar extends LitElement {
             Number.isFinite(value) ? Math.max(value, 0) : 0,
         );
 
-        // Show *at least* a flat line, not an empty space, when the values are zero);
+        // Show *at least* a flat line, not an empty space, when the values are zero.
         const max = Math.max(...heights, 0) || 1;
 
         return html`<div

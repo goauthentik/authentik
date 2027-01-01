@@ -57,7 +57,7 @@ export const DynamicValues: Story = {
     parameters: describe("Basic sizes, but gets its data from embedded values"),
     render: () =>
         html`<div style="display: flex; align-items: flex-end; gap: 2rem">
-            <ak-spark-bar color="blue" size="lg" label="Logins, last 7 days" theme="light">
+            <ak-spark-bar color="blue" size="lg" label="Logins, last 7 days">
                 <script type="application/json" data-prop="values">
                     [12, 19, 8, 25, 31, 4, 17]
                 </script>

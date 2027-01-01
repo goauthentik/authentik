@@ -2,7 +2,7 @@ import "#styles/if/authenticated/index.global.css";
 import "#elements/ak-spark-bar";
 import { akSparkBar, type SparkBar, sparkColors, type SparkBarProps } from "#elements/ak-spark-bar";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { html, render } from "lit";
 
@@ -183,5 +183,66 @@ describe("ak-spark-bar color", () => {
         });
 
         expect(barColor(spark)).toBe("rgb(1, 2, 3)");
+    });
+});
+
+describe("ak-spark-bar embedded JSON values", () => {
+    it("reads values from an embedded JSON script", async () => {
+        const spark = await mountTemplate(
+            html`<ak-spark-bar>
+                <script type="application/json" data-prop="values">
+                    [5, 10, 0]
+                </script>
+            </ak-spark-bar>`,
+        );
+
+        expect(heights(spark)).toEqual(["50%", "100%", "0%"]);
+    });
+
+    it("redraws when the embedded JSON script text changes", async () => {
+        const spark = await mountTemplate(
+            html`<ak-spark-bar>
+                <script type="application/json" data-prop="values">
+                    [1, 2]
+                </script>
+            </ak-spark-bar>`,
+        );
+
+        expect(heights(spark)).toEqual(["50%", "100%"]);
+
+        const script = spark.querySelector('script[data-prop="values"]')!;
+        script.textContent = "[4, 1, 2]";
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        await spark.updateComplete;
+
+        expect(heights(spark)).toEqual(["100%", "25%", "50%"]);
+    });
+
+    it("warns once for invalid embedded JSON and does not re-warn on later updates", async () => {
+        const groupSpy = vi.spyOn(console, "groupCollapsed").mockImplementation(() => {});
+        const tableSpy = vi.spyOn(console, "table").mockImplementation(() => {});
+        const endSpy = vi.spyOn(console, "groupEnd").mockImplementation(() => {});
+
+        try {
+            const spark = await mountTemplate(
+                html`<ak-spark-bar>
+                    <script type="application/json" data-prop="values">
+                        ["not", "numbers"]
+                    </script>
+                </ak-spark-bar>`,
+            );
+
+            expect(bars(spark)).toHaveLength(0);
+            expect(tableSpy).toHaveBeenCalledTimes(1);
+
+            spark.color = "red";
+            await spark.updateComplete;
+
+            expect(tableSpy).toHaveBeenCalledTimes(1);
+        } finally {
+            groupSpy.mockRestore();
+            tableSpy.mockRestore();
+            endSpy.mockRestore();
+        }
     });
 });

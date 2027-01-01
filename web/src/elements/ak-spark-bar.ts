@@ -1,5 +1,5 @@
 /**
- * @file Barrel file and default registry ('ak-spark') for the SparkBar component
+ * @file Barrel file and default registry ('ak-spark-bar') for the SparkBar component
  */
 
 import { akSparkBar, type SparkBarProps } from "./SparkBar/SparkBar.builder";

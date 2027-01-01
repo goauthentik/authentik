@@ -1,14 +1,14 @@
 export type Validator = (v: unknown) => string | null;
 
-export type Validators = { [key: string]: Validator };
+export type Validators = Record<string, Validator>;
 
-export type JsonPropertyResults = [Record<string, any>, string[]];
+export type JsonPropertyResults = [Record<string, unknown>, string[]];
 
 export function readJsonProperty(
     element: HTMLElement,
     validators: Validators = {},
 ): JsonPropertyResults {
-    const results: Record<string, any> = {};
+    const results: Record<string, unknown> = {};
     const warnings: string[] = [];
     const blocks = element.querySelectorAll(':scope > script[type="application/json"][data-prop]');
 

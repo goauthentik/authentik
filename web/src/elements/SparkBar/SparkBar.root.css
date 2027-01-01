@@ -20,10 +20,12 @@
     --ak-c-spark-bar--Gap: calc(var(--ak-global--spacer--xs) / 2);
     --ak-c-spark-bar__bar--MinHeight: var(--ak-global--border-width--md);
     --ak-c-spark-bar__bar--BackgroundColor: var(--ak-c-spark-bar--m-blue__bar--BackgroundColor);
-    --ak-c-spark-bar__bar--BorderRadius: 0.3cqw;
+    --ak-c-spark-bar__bar--BorderRadius: var(--ak-global--radius--sm);
 }
 
-html[data-theme="dark"] {
+html[data-theme="dark"],
+html[theme="dark"],
+.ak-t-dark {
     --ak-c-spark-bar--m-green__bar--BackgroundColor: var(--ak-global--palette--green-300);
     --ak-c-spark-bar--m-cyan__bar--BackgroundColor: var(--ak-global--palette--cyan-200);
     --ak-c-spark-bar--m-gold__bar--BackgroundColor: var(--ak-global--palette--gold-300);
