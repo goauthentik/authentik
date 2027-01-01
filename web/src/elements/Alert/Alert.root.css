@@ -55,7 +55,9 @@ html[theme="dark"],
     --ak-c-alert--BackgroundColor: var(--pf-global--BackgroundColor--300);
     --ak-c-alert__title--Color: var(--pf-global--default-color--200);
     --ak-c-alert--m-success__title--Color: var(--pf-global--success-color--100);
-    --ak-c-alert--m-danger__title--Color: var(--pf-global--danger-color--100);
+    --ak-c-alert--m-danger--BorderTopColor: var(--ak-global--color--danger);
+    --ak-c-alert--m-danger__icon--Color: var(--ak-global--color--danger);
+    --ak-c-alert--m-danger__title--Color: var(--ak-global--color--danger--deep);
     --ak-c-alert--m-warning__title--Color: var(--pf-global--warning-color--100);
     --ak-c-alert--m-info__title--Color: var(--pf-global--info-color--100);
     --ak-c-alert--m-inline--BackgroundColor: var(--pf-global--BackgroundColor--300);

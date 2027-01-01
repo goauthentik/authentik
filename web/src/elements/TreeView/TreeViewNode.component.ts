@@ -168,7 +168,3 @@ export class TreeViewNode extends AKElement {
         </li> `;
     }
 }
-
-//#endregion
-
-//#region Tree View
