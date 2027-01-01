@@ -14,7 +14,13 @@ import { AKSearchSelect } from "#components/ak-search-select-field";
 import { groupSource } from "#admin/common/search-sources";
 import { BaseStageForm } from "#admin/stages/BaseStageForm";
 
-import { StagesApi, UserCreationModeEnum, UserTypeEnum, UserWriteStage } from "@goauthentik/api";
+import {
+    Group,
+    StagesApi,
+    UserCreationModeEnum,
+    UserTypeEnum,
+    UserWriteStage,
+} from "@goauthentik/api";
 
 import { msg } from "@lit/localize";
 import { html, TemplateResult } from "lit";
@@ -151,6 +157,10 @@ export class UserWriteStageForm extends BaseStageForm<UserWriteStage> {
                             name: "createUsersGroup",
                             source: groupSource,
                             value: this.instance?.createUsersGroup,
+                            selectedObject: this.instance?.createUsersGroupObj as
+                                | Group
+                                | null
+                                | undefined,
                             blankable: true,
                         })}
                         <p class="pf-c-form__helper-text">
