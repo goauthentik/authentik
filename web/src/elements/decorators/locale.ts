@@ -4,51 +4,105 @@
 
 import { SourceLanguageTag } from "#common/ui/locale/definitions";
 
+import type { LocaleMatcher } from "@goauthentik/core/locale";
 import { resolveElementLanguage } from "@goauthentik/core/locale/browser";
 
 import type { LitElement } from "lit";
 import { property } from "lit/decorators.js";
 
 /**
- * Options for the {@linkcode localeCode} decorator.
+ * Options for {@linkcode localeCode} when resolving against a closed {@linkcode LocaleMatcher}.
  */
-export interface LocaleCodeDecoratorOptions {
+export interface LocaleCodeMatcherOptions<T extends string> {
+    /**
+     * Matcher constraining the resolved language tag to a specific supported catalog.
+     *
+     * When provided, the decorated field's type must accept `T`, and `matcher.sourceLocale`
+     * is used as the initial and fallback value.
+     */
+    matcher: LocaleMatcher<T>;
+}
+
+/**
+ * Options for {@linkcode localeCode} when resolving an `Intl`-supported BCP 47 tag.
+ */
+export interface LocaleCodeFallbackOptions {
     /**
      * Fallback language tag used when an explicit empty `lang=""` stops inheritance
      * or no usable language can be determined.
      *
      * @default "en"
      */
-    fallback?: string;
+    fallback?: Intl.UnicodeBCP47LocaleIdentifier;
 }
 
 /**
- * Type for the {@linkcode localeCode} property decorator.
+ * Options for the {@linkcode localeCode} decorator.
  */
-export type LocaleCodeDecorator = <T extends LitElement>(target: T, key: string | symbol) => void;
+export type LocaleCodeDecoratorOptions<T extends string = Intl.UnicodeBCP47LocaleIdentifier> =
+    | LocaleCodeMatcherOptions<T>
+    | LocaleCodeFallbackOptions;
 
 /**
- * Populates a reactive property with the element's effective BCP 47 language tag
+ * Type for the {@linkcode localeCode} property decorator, enforcing that the decorated field
+ * accepts the resolved language tag type `T`.
+ */
+export type LocaleCodeDecorator<T extends string = Intl.UnicodeBCP47LocaleIdentifier> = <
+    K extends PropertyKey,
+    Host extends LitElement & Record<K, T>,
+>(
+    target: Host,
+    key: K,
+) => void;
+
+/**
+ * Populates a reactive property with the element's effective language tag matched against
+ * `options.matcher` when the element connects or reconnects to the DOM.
+ *
+ * ```ts
+ * class MyElement extends LitElement {
+ *     \@localeCode({ matcher: MyLocaleMatcher })
+ *     public activeLanguageTag!: MyLanguageTag;
+ * }
+ * ```
+ */
+export function localeCode<T extends string>(
+    options: LocaleCodeMatcherOptions<T>,
+): LocaleCodeDecorator<T>;
+
+/**
+ * Populates a reactive property with the element's effective `Intl`-supported BCP 47 language tag
  * when the element connects or reconnects to the DOM.
  *
- * Reads the nearest `lang` attribute on the element or its shadow-crossing ancestors
- * without writing back to `HTMLElement.lang`, falling back to browser preferences
- * when no `lang` attribute is declared. An explicit empty `lang=""` stops inheritance
- * and resolves to `options.fallback`.
- *
- * Declare a default value on the field so it remains valid before first connection:
+ * Walks shadow-crossing ancestor `lang` attributes without writing back to `HTMLElement.lang`,
+ * skipping malformed or runtime-unsupported tags and falling back to browser preferences.
+ * An explicit empty `lang=""` stops inheritance and resolves to `options.fallback`.
  *
  * ```ts
  * class MyElement extends LitElement {
  *     \@localeCode()
- *     public activeLanguageTag: string = SourceLanguageTag;
+ *     public activeLanguageTag!: Intl.UnicodeBCP47LocaleIdentifier;
  * }
  * ```
  */
-export function localeCode(options: LocaleCodeDecoratorOptions = {}): LocaleCodeDecorator {
-    const { fallback = SourceLanguageTag } = options;
+export function localeCode(
+    options?: LocaleCodeFallbackOptions,
+): LocaleCodeDecorator<Intl.UnicodeBCP47LocaleIdentifier>;
 
-    return <T extends LitElement>(target: T, key: string | symbol): void => {
+export function localeCode<T extends string>(
+    options: LocaleCodeDecoratorOptions<T> = {},
+): LocaleCodeDecorator<T> | LocaleCodeDecorator<Intl.UnicodeBCP47LocaleIdentifier> {
+    const matcher = "matcher" in options ? options.matcher : undefined;
+
+    const initial =
+        "matcher" in options
+            ? options.matcher.sourceLocale
+            : (options.fallback ?? SourceLanguageTag);
+
+    return <K extends PropertyKey, Host extends LitElement & Record<K, T>>(
+        target: Host,
+        key: K,
+    ): void => {
         property({ attribute: false })(target, key);
 
         const Constructor = target.constructor as typeof LitElement;
@@ -57,12 +111,16 @@ export function localeCode(options: LocaleCodeDecoratorOptions = {}): LocaleCode
             const host = instance as LitElement;
 
             if (Reflect.get(host, key) === undefined) {
-                Reflect.set(host, key, fallback);
+                Reflect.set(host, key, initial);
             }
 
             host.addController({
                 hostConnected() {
-                    Reflect.set(host, key, resolveElementLanguage(host, fallback));
+                    const resolved = matcher
+                        ? resolveElementLanguage(host, matcher)
+                        : resolveElementLanguage(host, initial);
+
+                    Reflect.set(host, key, resolved);
                 },
             });
         });

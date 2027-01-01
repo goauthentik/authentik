@@ -2,7 +2,7 @@
  * @file DOM and browser language discovery utilities.
  */
 
-import { safeParseLocale } from "#locale";
+import { type LocaleMatcher, safeParseLocale } from "#locale";
 
 /**
  * Cross-realm check for whether a node is a {@linkcode ShadowRoot}.
@@ -88,40 +88,117 @@ export function getDocumentLocale(ownerDocument?: Document | null): string | und
 }
 
 /**
- * Resolve the effective BCP 47 language tag for an element.
+ * Collect declared `lang` attributes walking up the element and its shadow-crossing ancestors.
+ *
+ * Stops immediately when an explicit empty `lang=""` is encountered (`stopped: true`),
+ * matching HTML language determination semantics so outer ancestors and browser preferences
+ * are not consulted past an explicit reset.
+ */
+export function getInheritedLanguages(element: Element | null): {
+    tags: string[];
+    stopped: boolean;
+} {
+    const tags: string[] = [];
+    let current = element;
+
+    while (current) {
+        const ancestor = current.closest("[lang]");
+
+        if (ancestor) {
+            const lang = ancestor.getAttribute("lang") ?? "";
+
+            if (lang === "") {
+                return { tags, stopped: true };
+            }
+
+            tags.push(lang);
+
+            if (ancestor.parentElement) {
+                current = ancestor.parentElement;
+
+                continue;
+            }
+
+            const root = ancestor.getRootNode();
+            current = isShadowRoot(root) ? root.host : null;
+
+            continue;
+        }
+
+        const root = current.getRootNode();
+
+        current = isShadowRoot(root) ? root.host : null;
+    }
+
+    return { tags, stopped: false };
+}
+
+/**
+ * Check whether the runtime's `Intl` implementation ships CLDR data for a canonical BCP 47 tag.
+ */
+function isIntlSupportedLocale(tag: string): boolean {
+    try {
+        return Intl.DateTimeFormat.supportedLocalesOf([tag]).length > 0;
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Resolve the effective language tag for an element against a closed {@linkcode LocaleMatcher}.
+ *
+ * Walks shadow-crossing ancestor `lang` attributes, then browser language preferences
+ * (unless an explicit empty `lang=""` stopped inheritance), returning the first match
+ * or `matcher.sourceLocale`.
+ */
+export function resolveElementLanguage<T extends string>(
+    host: Element,
+    matcher: LocaleMatcher<T>,
+): T;
+
+/**
+ * Resolve the effective `Intl`-supported BCP 47 language tag for an element.
  *
  * Precedence:
  *
- * 1. Nearest `lang` attribute on the element or its shadow-crossing ancestors.
+ * 1. Declared `lang` attributes on the element and its shadow-crossing ancestors (nearest first).
  *
- *    - An explicit empty `lang=""` stops inheritance per HTML semantics and returns `fallback` rather
- *      than falling through to outer ancestors or browser preferences.
- *    - A malformed non-empty `lang` value is skipped in favor of browser preferences.
+ *    - An explicit empty `lang=""` stops inheritance per HTML semantics and prevents falling through to
+ *      outer ancestors or browser preferences.
+ *    - Malformed or runtime-unsupported tags (e.g. `tlh`, `lzh`) are skipped in favor of outer ancestors
+ *      and browser preferences.
  * 2. Browser language preferences from `host.ownerDocument.defaultView?.navigator`.
  * 3. `fallback` (or the runtime's `Intl.DateTimeFormat` locale if `fallback` is empty).
  */
-export function resolveElementLanguage(host: Element, fallback = ""): string {
-    const inherited = getInheritedLanguage(host);
+export function resolveElementLanguage(
+    host: Element,
+    fallback?: Intl.UnicodeBCP47LocaleIdentifier,
+): Intl.UnicodeBCP47LocaleIdentifier;
 
-    if (inherited === "") {
-        return fallback;
+export function resolveElementLanguage<T extends string>(
+    host: Element,
+    fallbackOrMatcher: Intl.UnicodeBCP47LocaleIdentifier | LocaleMatcher<T> = "",
+): T | Intl.UnicodeBCP47LocaleIdentifier {
+    const { tags, stopped } = getInheritedLanguages(host);
+    const candidates = stopped ? tags : [...tags, ...getBrowserLanguages(host.ownerDocument)];
+
+    if (typeof fallbackOrMatcher !== "string") {
+        return fallbackOrMatcher.resolve(candidates);
     }
 
-    if (inherited !== null) {
-        const parsed = safeParseLocale(inherited);
-
-        if (parsed) {
-            return parsed.toString();
-        }
-    }
-
-    for (const tag of getBrowserLanguages(host.ownerDocument)) {
+    for (const tag of candidates) {
         const parsed = safeParseLocale(tag);
 
-        if (parsed) {
-            return parsed.toString();
+        if (!parsed) {
+            continue;
+        }
+
+        const canonical = parsed.toString();
+
+        if (isIntlSupportedLocale(canonical)) {
+            return canonical;
         }
     }
 
-    return fallback || Intl.DateTimeFormat().resolvedOptions().locale;
+    return fallbackOrMatcher || Intl.DateTimeFormat().resolvedOptions().locale;
 }
