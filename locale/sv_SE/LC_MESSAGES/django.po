@@ -4851,19 +4851,19 @@ msgstr ""
 
 #: authentik/sources/ldap/models.py
 msgid "User LDAP Source Connection"
-msgstr "Användaranslutning för LDAP-källa"
+msgstr "Användaranslutning till LDAP-källa"
 
 #: authentik/sources/ldap/models.py
 msgid "User LDAP Source Connections"
-msgstr "Användaranslutningar för LDAP-källa"
+msgstr "Användaranslutningar till LDAP-källor"
 
 #: authentik/sources/ldap/models.py
 msgid "Group LDAP Source Connection"
-msgstr "Gruppanslutning för LDAP-källa"
+msgstr "Gruppanslutning till LDAP-källa"
 
 #: authentik/sources/ldap/models.py
 msgid "Group LDAP Source Connections"
-msgstr "Gruppanslutningar för LDAP-källa"
+msgstr "Gruppanslutningar till LDAP-källor"
 
 #: authentik/sources/ldap/signals.py
 msgid "Password does not match Active Directory Complexity."
@@ -4914,8 +4914,8 @@ msgid ""
 "URL used to request the initial token. This URL is only required for OAuth "
 "1."
 msgstr ""
-"URL som används för att begära den ursprungliga token. Den här webbadressen "
-"krävs bara för OAuth 1."
+"URL som används för att begära den ursprungliga tokenen. Den här "
+"webbadressen krävs bara för OAuth 1."
 
 #: authentik/sources/oauth/models.py
 msgid "Authorization URL"
