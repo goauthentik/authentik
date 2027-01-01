@@ -47,7 +47,7 @@ You can apply an example flow by selecting **Import** on either the **Flows** pa
 This YAML file is validated and applied directly after having been uploaded or selected from an available local path. The file is not monitored afterward or automatically applied on startup like blueprint instances.
 
 :::info
-Be aware that if you [modify and save](../../add-secure-apps/flows-stages/flow/#flow-configuration-options) an existing default flow, what you get is a merged version of the two: the _original flow_ (which is based on the blueprint) _plus any changes you made to the flow_. If you want to revert any modifications that you made to the default flow and get a fresh start with the original default flow, you have to _first_ delete the modified flow, and _then_ [apply the flow's blueprint](./working_with_blueprints.mdx#import-and-apply-a-blueprint) again.
+Be aware that if you [modify and save](../../add-secure-apps/flows-stages/flow/#flow-configuration-options) an existing default flow, what you get is a merged version of the two: the _original flow_ (which is based on the blueprint) _plus any changes you made to the flow_. Changes to settings that the blueprint defines are reset on upgrade; refer to [Customize default objects](#customize-default-objects). If you want to revert any modifications that you made to the default flow and get a fresh start with the original default flow, you have to _first_ delete the modified flow, and _then_ [apply the flow's blueprint](./working_with_blueprints.mdx#import-and-apply-a-blueprint) again.
 :::
 
 :::warning Flow imports
@@ -55,6 +55,12 @@ Flow imports are blueprint files, which may contain objects other than flows (su
 
 You should only import files from trusted sources and review blueprints before importing them.
 :::
+
+## Customize default objects
+
+Default blueprints are applied again whenever their content changes, usually during an upgrade. This resets every setting that a blueprint defines on its objects, such as the fields of a prompt stage or the user fields of an identification stage. Settings and objects that the blueprint doesn't define are kept.
+
+To keep your changes, create your own stage, policy, or flow and use it in place of the default one. You can also disable the default blueprint instance, but its objects then stop receiving fixes from new releases.
 
 ## Blueprint execution
 
