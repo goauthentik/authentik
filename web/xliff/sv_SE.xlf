@@ -13061,7 +13061,7 @@ till <x id="2" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&
 </trans-unit>
 <trans-unit id="sdc86ff734bf39f74">
   <source>You&apos;ve successfully requested access to:</source>
-  <target>Du har begärt åtkomst till:</target>
+  <target>Du har begärt åtkomst till följande:</target>
 </trans-unit>
 <trans-unit id="sd685c85b245c6e9f">
   <source>Hide details</source>
@@ -13069,7 +13069,7 @@ till <x id="2" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&
 </trans-unit>
 <trans-unit id="s8e4a12c5930cf212">
   <source>Also known as Client Secret. Can be left empty for public clients using PKCE.</source>
-  <target>Även känd som klienthemlighet. Kan lämnas tom för publika klienter som använder PKCE.</target>
+  <target>Även känt som klienthemlighet. Fältet kan lämnas tomt för offentliga klienter som använder PKCE.</target>
 </trans-unit>
 <trans-unit id="sfd44da578f6445a9">
   <source>Failed to fetch objects:</source>
@@ -13093,11 +13093,11 @@ till <x id="2" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&
 </trans-unit>
 <trans-unit id="s809b66661523bd3e">
   <source>Danger banner:</source>
-  <target>Farobanner:</target>
+  <target>Faromeddelande:</target>
 </trans-unit>
 <trans-unit id="se9caa2b970300b67">
   <source>Warning banner:</source>
-  <target>Varningsbanner:</target>
+  <target>Varningsmeddelande:</target>
 </trans-unit>
 <trans-unit id="sfd32828882e09561">
   <source>Security release <x id="0" equiv-text="${v.version}"/> of <x id="1" equiv-text="${this.brandingTitle}"/> is available. Update now.</source>
@@ -13225,19 +13225,19 @@ till <x id="2" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&
 </trans-unit>
 <trans-unit id="applications.verbose-name.label">
   <source>Application</source>
-  <target>Applikation</target>
+  <target>Program</target>
 </trans-unit>
 <trans-unit id="applications.verbose-name-plural.label">
   <source>Applications</source>
-  <target>Applikationer</target>
+  <target>Program</target>
 </trans-unit>
 <trans-unit id="application-entitlements.verbose-name.label">
   <source>Application entitlement</source>
-  <target>Applikationsrättighet</target>
+  <target>Programbehörighet</target>
 </trans-unit>
 <trans-unit id="application-entitlements.verbose-name-plural.label">
   <source>Application entitlements</source>
-  <target>Applikationsrättigheter</target>
+  <target>Programbehörigheter</target>
 </trans-unit>
 <trans-unit id="application.wizard.next-steps.outpost.description">
   <source>This provider must be assigned to an outpost before users can access the application.</source>
@@ -13309,7 +13309,7 @@ till <x id="2" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&
 </trans-unit>
 <trans-unit id="endpoint-devices.verbose-name.label">
   <source>Endpoint Device</source>
-  <target>Slutpunktsenhet</target>
+  <target>Enhet på slutpunkt</target>
 </trans-unit>
 <trans-unit id="endpoint-devices.verbose-name-plural.label">
   <source>Endpoint Devices</source>
