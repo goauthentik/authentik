@@ -1597,11 +1597,11 @@ msgstr "Återkalla alla användarens token vid avveckling."
 
 #: authentik/enterprise/lifecycle/offboarding/models.py
 msgid "Number of times execution has been attempted and failed."
-msgstr "Antal gånger som körningen har försökts och misslyckats."
+msgstr "Antal misslyckade körningsförsök."
 
 #: authentik/enterprise/lifecycle/offboarding/models.py
 msgid "User Offboarding"
-msgstr "Användaravveckling"
+msgstr "Avveckling av användarkonto"
 
 #: authentik/enterprise/lifecycle/offboarding/models.py
 msgid "User Offboardings"
