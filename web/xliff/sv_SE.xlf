@@ -2192,7 +2192,7 @@
 </trans-unit>
 <trans-unit id="s6827a456c9dfc6ee">
   <source>When using IDP-initiated logins, the relay state will be set to this value.</source>
-  <target>Vid IDP-initierade inloggningar ställs vidarebefordringsstatus in till detta värde.</target>
+  <target>Vid IdP-initierade inloggningar får relay state detta värde.</target>
 </trans-unit>
 <trans-unit id="s9839619155ed2cf6">
   <source>Default NameID Policy</source>
@@ -2320,11 +2320,11 @@
 </trans-unit>
 <trans-unit id="s4d3933feb8dc7cee">
   <source>Enable dry-run mode</source>
-  <target>Aktivera testkörningsläge</target>
+  <target>Aktivera provkörningsläge</target>
 </trans-unit>
 <trans-unit id="s8c9ca09b5eeb5ae9">
   <source>When enabled, mutating requests will be dropped and logged instead.</source>
-  <target>När alternativet är aktiverat ignoreras ändringsbegäranden och loggas i stället.</target>
+  <target>När alternativet är aktiverat släpps ändringsbegäranden och loggas i stället.</target>
 </trans-unit>
 <trans-unit id="sc0d0890fbd46ef62">
   <source>Exclude service accounts</source>
@@ -2520,7 +2520,7 @@
 </trans-unit>
 <trans-unit id="sc668815044e218c2">
   <source>Delegated Subject</source>
-  <target>Delegerat ämne</target>
+  <target>Delegerad identitet</target>
 </trans-unit>
 <trans-unit id="s2e707072d5a9615d">
   <source>Email address of the user the actions of authentik will be delegated to.</source>
