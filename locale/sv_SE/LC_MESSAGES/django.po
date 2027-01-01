@@ -2371,7 +2371,7 @@ msgstr "Certifikatutfärdare för mTLS-steget"
 
 #: authentik/enterprise/stages/mtls/models.py
 msgid "Mutual TLS Stage Certificate Authoritys"
-msgstr "Certifikatutfärdare för mTLS-steget"
+msgstr "Certifikatutfärdare för mTLS-stegen"
 
 #: authentik/enterprise/stages/mtls/stage.py
 msgid "Certificate required but no certificate was given."
@@ -2390,8 +2390,8 @@ msgid ""
 "Amount of time a user can take to return from the source to continue the "
 "flow (Format: hours=-1;minutes=-2;seconds=-3)"
 msgstr ""
-"Tidsgräns för hur länge användaren får vara hos källan innan hen måste "
-"återvända för att fortsätta flödet (format: hours=-1;minutes=-2;seconds=-3)"
+"Tid som användaren får vara hos källan innan hen måste återvända för att "
+"fortsätta flödet (format: hours=-1;minutes=5)."
 
 #: authentik/enterprise/stages/source/models.py
 msgid "Source matching failure reasons for which the flow should resume."
@@ -2504,9 +2504,8 @@ msgid ""
 "transport in Local mode to show the notification in the authentik UI. If "
 "none are selected, no notification is created."
 msgstr ""
-"Välj vilka transportmetoder som ska användas för att meddela användaren. "
-"Välj en transportmetod i lokalt läge om aviseringen ska visas i authentiks "
-"gränssnitt. Om ingen väljs skapas ingen avisering."
+"Välj vilka aviseringskanaler som ska användas för att meddela användaren. "
+"Välj en kanal i lokalt läge för att visa aviseringen."
 
 #: authentik/events/models.py
 msgid "Controls which severity level the created notifications will have."
