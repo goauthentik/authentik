@@ -79,7 +79,7 @@ class TestPolicyProcess(TestCase):
         policy = DummyPolicy.objects.create(result=True, wait_min=0, wait_max=1)
         binding = PolicyBinding(policy=policy)
         with self.assertRaises(ValueError):
-            PolicyProcess(binding, None, None)  # type: ignore
+            PolicyProcess(binding, None, None)
 
     def test_true(self):
         """Test policy execution"""

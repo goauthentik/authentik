@@ -35,7 +35,7 @@ class ObjectPermissionChecker:
         Parameters:
             identity (User | AnonymousUser | Group | Role): The identity to check permissions for.
         """
-        self.user, self.group, self.role = get_identity(identity)  # type: ignore[arg-type] # None is not allowed
+        self.user, self.group, self.role = get_identity(identity)  # None is not allowed
         self._obj_perms_cache: dict = {}
 
     def has_perm(self, perm: str, obj: Model | None = None) -> bool:
