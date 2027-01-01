@@ -5029,11 +5029,11 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="sf466142da6a65052">
   <source>Impersonate</source>
-  <target>Anta identitet</target>
+  <target>Anta användarens identitet</target>
 </trans-unit>
 <trans-unit id="s43fe853bf219a9b8">
   <source>Temporarily assume the identity of this user</source>
-  <target>Anta tillfälligt denna användares identitet</target>
+  <target>Anta tillfälligt användarens identitet</target>
 </trans-unit>
 <trans-unit id="s58888ef1ee9b5bb8">
   <source>User status</source>
@@ -5081,11 +5081,11 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="sac6c67e92bd30229">
   <source>Assign Additional Users</source>
-  <target>Tilldela ytterligare användare</target>
+  <target>Lägg till fler användare</target>
 </trans-unit>
 <trans-unit id="s4c41f3f4c23e8eaa">
   <source>Warning: This group is configured with superuser access. Added users will have superuser access.</source>
-  <target>Varning: Gruppen är konfigurerad med superanvändaråtkomst. Tillagda användare får superanvändaråtkomst.</target>
+  <target>Varning: Gruppen har superanvändarbehörighet. Användare som läggs till får samma behörighet.</target>
 </trans-unit>
 <trans-unit id="s462975174949cfc0">
   <source>New User</source>
@@ -5109,7 +5109,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s634448e4942cf452">
   <source>Edit the notes attribute of this group to add notes here.</source>
-  <target>Redigera gruppens anteckningsattribut för att lägga till anteckningar här.</target>
+  <target>Redigera gruppens attribut för anteckningar för att lägga till anteckningar här.</target>
 </trans-unit>
 <trans-unit id="sb26035b596566abf">
   <source>Unnamed</source>
