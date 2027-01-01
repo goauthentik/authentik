@@ -456,7 +456,7 @@ msgstr "Användaren har inte behörighet att tilldela roller."
 
 #: authentik/core/api/object_attributes.py
 msgid "Unique cannot be enabled for arrays."
-msgstr "Unikhet kan inte aktiveras för matriser."
+msgstr "Unikhet kan inte aktiveras för arrayer."
 
 #: authentik/core/api/providers.py
 msgid ""
@@ -542,7 +542,7 @@ msgstr "E-poststeget hittades inte."
 
 #: authentik/core/apps.py
 msgid "Applications with no policies bound can be accessed by any user."
-msgstr "Alla användare kan komma åt program utan kopplade policyer."
+msgstr "Alla användare kan komma åt program som saknar kopplade policyer."
 
 #: authentik/core/models.py
 msgid "name"
@@ -628,14 +628,14 @@ msgstr "Flöde som används när den här leverantören auktoriseras."
 
 #: authentik/core/models.py
 msgid "Flow used ending the session from a provider."
-msgstr "Flöde som används för att avsluta sessionen från en leverantör."
+msgstr "Flöde som används för att avsluta en leverantörs session."
 
 #: authentik/core/models.py
 msgid ""
 "Accessed from applications; optional backchannel providers for protocols "
 "like LDAP and SCIM."
 msgstr ""
-"Används från program; valfria backchannel-leverantörer för protokoll som "
+"Används från program. Valfria backchannel-leverantörer för protokoll som "
 "LDAP och SCIM."
 
 #: authentik/core/models.py
@@ -865,7 +865,7 @@ msgstr "Det här fältet är obligatoriskt"
 
 #: authentik/core/models.py
 msgid "Value must be an array."
-msgstr "Värdet måste vara en matris."
+msgstr "Värdet måste vara en array."
 
 #: authentik/core/models.py
 msgid "Value does not match configured pattern."
@@ -922,7 +922,7 @@ msgstr ""
 
 #: authentik/core/sources/flow_manager.py
 msgid "Configured flow does not exist."
-msgstr "Konfigurerat flöde finns inte."
+msgstr "Det konfigurerade flödet finns inte."
 
 #: authentik/core/sources/flow_manager.py
 #, python-brace-format
