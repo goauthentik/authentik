@@ -11489,7 +11489,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="wizard.ariaLabel.verbose-name.one">
   <source>New <x id="0" equiv-text="${verboseName}"/> Wizard</source>
-  <target>Guide för ny <x id="0" equiv-text="${verboseName}"/></target>
+  <target>Guide för att skapa <x id="0" equiv-text="${verboseName}"/></target>
   <note from="lit-localize">ARIA label for the creation wizard, where the entity singular is interpolated.</note>
 </trans-unit>
 <trans-unit id="tokens.clipboard-copy.description">
@@ -11572,7 +11572,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="form.submit.changes-saved">
   <source>Changes Saved</source>
-  <target>Ändringar sparade</target>
+  <target>Ändringarna har sparats</target>
 </trans-unit>
 <trans-unit id="library.application.row.aria-label">
   <source>Open &quot;<x id="0" equiv-text="${application.name}"/>&quot;</source>
@@ -11620,7 +11620,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sba43d2c76afbf380">
   <source>Flow Slug</source>
-  <target>Flödets slug</target>
+  <target>Flödets URL-identifierare</target>
 </trans-unit>
 <trans-unit id="sc0b5b66c35a4c34f">
   <source>Internal flow name used in URLs.</source>
@@ -11696,7 +11696,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s7d311363234d73fb">
   <source>Human-readable name of this attribute.</source>
-  <target>Läsbart namn för detta attribut.</target>
+  <target>Människoläsbart namn på attributet.</target>
 </trans-unit>
 <trans-unit id="s5d78a1c414da5e44">
   <source>Unique identifier per object type, which is used as a key in the attributes field.</source>
