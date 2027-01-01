@@ -14920,21 +14920,21 @@ Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ä
 <group id="user.library.application-count.search-result" restype="x-gettext-plurals">
   <trans-unit id="user.library.application-count.search-result[0]" xml:space="preserve">
     <source><x id="0" equiv-text="${formattedCount}"/> application found for &quot;<x id="1" equiv-text="${query}"/>&quot;</source>
-    <target><x id="0" equiv-text="${formattedCount}"/> applikation hittades för &amp;quot;<x id="1" equiv-text="${query}"/>&amp;quot;</target>
+    <target><x id="0" equiv-text="${formattedCount}"/> program hittades för ”<x id="1" equiv-text="${query}"/>”</target>
   </trans-unit>
   <trans-unit id="user.library.application-count.search-result[1]" xml:space="preserve">
     <source><x id="0" equiv-text="${formattedCount}"/> applications found for &quot;<x id="1" equiv-text="${query}"/>&quot;</source>
-    <target><x id="0" equiv-text="${formattedCount}"/> applikationer hittades för &amp;quot;<x id="1" equiv-text="${query}"/>&amp;quot;</target>
+    <target><x id="0" equiv-text="${formattedCount}"/> program hittades för ”<x id="1" equiv-text="${query}"/>”</target>
   </trans-unit>
 </group>
 <group id="user.library.application-count.available" restype="x-gettext-plurals">
   <trans-unit id="user.library.application-count.available[0]" xml:space="preserve">
     <source><x id="0" equiv-text="${formattedCount}"/> application available</source>
-    <target><x id="0" equiv-text="${formattedCount}"/> applikation tillgänglig</target>
+    <target><x id="0" equiv-text="${formattedCount}"/> program tillgängliga</target>
   </trans-unit>
   <trans-unit id="user.library.application-count.available[1]" xml:space="preserve">
     <source><x id="0" equiv-text="${formattedCount}"/> applications available</source>
-    <target><x id="0" equiv-text="${formattedCount}"/> applikationer tillgängliga</target>
+    <target><x id="0" equiv-text="${formattedCount}"/> program tillgängliga</target>
   </trans-unit>
 </group>
 <group id="notifications.unread-count.label" restype="x-gettext-plurals">
@@ -14964,12 +14964,12 @@ Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ä
 <group id="users.revoke-sessions.success" restype="x-gettext-plurals">
   <trans-unit id="users.revoke-sessions.success[0]" xml:space="preserve">
     <source>Successfully revoked <x id="0" equiv-text="${formattedCount}"/> session for <x id="1" equiv-text="${users}"/>.</source>
-    <target><x id="0" equiv-text="${formattedCount}"/> session för <x id="1" equiv-text="${users}"/> har avslutats.</target>
+    <target><x id="0" equiv-text="${formattedCount}"/> sessioner för <x id="1" equiv-text="${users}"/> har återkallats.</target>
     <note from="lit-localize">The second placeholder is a pluralized user count, such as &apos;3 users&apos;.</note>
   </trans-unit>
   <trans-unit id="users.revoke-sessions.success[1]" xml:space="preserve">
     <source>Successfully revoked <x id="0" equiv-text="${formattedCount}"/> sessions for <x id="1" equiv-text="${users}"/>.</source>
-    <target><x id="0" equiv-text="${formattedCount}"/> sessioner för <x id="1" equiv-text="${users}"/> har avslutats.</target>
+    <target><x id="0" equiv-text="${formattedCount}"/> sessioner för <x id="1" equiv-text="${users}"/> har återkallats.</target>
     <note from="lit-localize">The second placeholder is a pluralized user count, such as &apos;3 users&apos;.</note>
   </trans-unit>
 </group>
@@ -15085,7 +15085,7 @@ Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ä
 </trans-unit>
 <trans-unit id="scim.resource-types.discovery.label">
   <source>Discovery</source>
-  <target>Resursidentifiering</target>
+  <target>Identifiering</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.last-checked.label">
   <source>Last checked</source>
