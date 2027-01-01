@@ -2570,13 +2570,11 @@ msgstr "Skicka avisering."
 
 #: authentik/events/tasks.py
 msgid "Cleanup events for GDPR compliance."
-msgstr "Rensa händelser för efterlevnad av GDPR."
+msgstr "Rensa händelser för att uppfylla GDPR-kraven."
 
 #: authentik/events/tasks.py
 msgid "Cleanup seen notifications and notifications whose event expired."
-msgstr ""
-"Ta bort lästa aviseringar och aviseringar som hör till händelser som har "
-"upphört."
+msgstr "Ta bort lästa aviseringar och aviseringar vars händelser har gått ut."
 
 #: authentik/flows/api/flows.py
 #, python-brace-format
@@ -2624,8 +2622,8 @@ msgid ""
 "Enable compatibility mode, increases compatibility with password managers on"
 " mobile devices."
 msgstr ""
-"Aktivera kompatibilitetsläget; det ökar kompatibiliteten med "
-"lösenordshanterare på mobila enheter."
+"Aktivera kompatibilitetsläget för bättre stöd för lösenordshanterare på "
+"mobila enheter."
 
 #: authentik/flows/models.py
 msgid "Configure what should happen when a flow denies access to a user."
@@ -2719,7 +2717,7 @@ msgstr "När synkronisering ska utlösas för utgående leverantörer"
 
 #: authentik/lib/sync/outgoing/models.py
 msgid "Controls the number of objects synced in a single task"
-msgstr "Styr hur många objekt som synkroniseras i en enskild körning"
+msgstr "Styr hur många objekt som synkroniseras i en enskild uppgift"
 
 #: authentik/lib/sync/outgoing/models.py
 msgid "Timeout for synchronization of a single page"
@@ -2744,7 +2742,7 @@ msgstr ""
 #: authentik/lib/utils/time.py
 #, python-format
 msgid "%(value)s is not in the correct format of 'hours=3;minutes=1'."
-msgstr "%(value)s har fel format. Förväntat format: 'hours=3;minutes=1'."
+msgstr "%(value)s har fel format. Förväntat format: ”hours=3;minutes=1”."
 
 #: authentik/lib/validators.py
 #, python-brace-format
