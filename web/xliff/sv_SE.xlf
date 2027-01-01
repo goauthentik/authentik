@@ -6278,11 +6278,11 @@ Om utvärderingen misslyckas returneras initialvärdet.</target>
 </trans-unit>
 <trans-unit id="sb8d4f44a1d5b9a14">
   <source>Backends</source>
-  <target>Autentiseringskällor</target>
+  <target>Bakändar</target>
 </trans-unit>
 <trans-unit id="sd35ae4be63df1f9f">
   <source>Selection of backends to test the password against.</source>
-  <target>Välj vilka källor lösenordet ska kontrolleras mot.</target>
+  <target>Välj vilka bakändar lösenordet ska kontrolleras mot.</target>
 </trans-unit>
 <trans-unit id="s69bc087c166b4177">
   <source>Flow used by an authenticated user to configure their password. If empty, user will not be able to change their password.</source>
@@ -6426,7 +6426,7 @@ Om utvärderingen misslyckas returneras initialvärdet.</target>
 </trans-unit>
 <trans-unit id="s226381aca231644f">
   <source>Configure if sessions created by this stage should be bound to the Networks they were created in.</source>
-  <target>Konfigurera om sessioner som skapas av detta steg ska bindas till nätverken där de skapades.</target>
+  <target>Ange om sessioner som skapas av detta steg ska bindas till nätverken där de skapades.</target>
 </trans-unit>
 <trans-unit id="s2555a1f20f3fd93e">
   <source>GeoIP binding</source>
@@ -6463,7 +6463,7 @@ Om utvärderingen misslyckas returneras initialvärdet.</target>
 <trans-unit id="s927398c400970760">
   <source>Write any data from the flow&apos;s context&apos;s &apos;prompt_data&apos; to the currently pending user. If no user
         is pending, a new user is created, and data is written to them.</source>
-  <target>Skriv data från flödets kontext ”prompt_data” till den användare som väntar.
+  <target>Skriv data från flödets kontextvariabel ”prompt_data” till användaren som väntar på att behandlas.
 Om ingen användare väntar skapas en ny och data skrivs till den.</target>
 </trans-unit>
 <trans-unit id="sb379d861cbed0b47">
