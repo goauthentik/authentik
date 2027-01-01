@@ -12255,7 +12255,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="se7e7bc73ad0cf1a9">
   <source>Requestable applications</source>
-  <target>Applikationer som du kan begära åtkomst till</target>
+  <target>Program som du kan begära åtkomst till</target>
 </trans-unit>
 <trans-unit id="sd3489b7df892f8a3">
   <source>Requested</source>
@@ -12299,7 +12299,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="requests.browse.entitlement-modal.empty-state">
   <source>No entitlements found for this application.</source>
-  <target>Inga behörigheter hittades för denna applikation.</target>
+  <target>Inga behörigheter hittades för det här programmet.</target>
 </trans-unit>
 <trans-unit id="requests.browse.entitlement-modal.header">
   <source>Select entitlement</source>
@@ -12355,7 +12355,7 @@ När det är inaktiverat gäller värdet totalt för alla granskargrupper.</targ
 </trans-unit>
 <trans-unit id="s37a7c8fd3eb8c9dd">
   <source>Override invalidation flow</source>
-  <target>Åsidosätt ogiltigförklaringsflöde</target>
+  <target>Åsidosätt ogiltigförklaringsflödet</target>
 </trans-unit>
 <trans-unit id="s6ceeb9457b7428bb">
   <source>Invalidation flow applied to dynamically registered clients. When not selected, authorization flow of the parent provider is used.</source>
