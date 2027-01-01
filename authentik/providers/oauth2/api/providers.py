@@ -64,6 +64,19 @@ class OAuth2ProviderSerializer(ProviderSerializer):
             raise ValidationError("Client secret must consist of only ASCII characters.")
         return secret
 
+    def validate(self, attrs: dict):
+        attrs = super().validate(attrs)
+        # Proxy providers are OAuth2 providers under the hood, so this endpoint can
+        # address them by pk. They always sign with the client secret (HS256), and the
+        # proxy defaults reconcile clears any signing key on the next process start,
+        # so refuse to set one instead of accepting it and dropping it later.
+        if attrs.get("signing_key") is not None and self.instance is not None:
+            if hasattr(self.instance, "proxyprovider"):
+                raise ValidationError(
+                    {"signing_key": _("Proxy providers do not support a signing key.")}
+                )
+        return attrs
+
     def validate_redirect_uris(self, data: list) -> list:
         for entry in data:
             if entry.get("matching_mode") == RedirectURIMatchingMode.REGEX:
