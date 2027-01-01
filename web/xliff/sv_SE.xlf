@@ -8339,7 +8339,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s306dd51d3be07bc7">
   <source>Device compliance settings</source>
-  <target>Inställningar för enheters efterlevnad</target>
+  <target>Inställningar för kontroll av enheters efterlevnad</target>
 </trans-unit>
 <trans-unit id="sc2966702517b7af5">
   <source>Challenge certificate</source>
@@ -8411,7 +8411,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s5fca9f7853a54584">
   <source>Cache duration for ServiceProviderConfig responses. Set minutes=0 to disable caching.</source>
-  <target>Cachetid för ServiceProviderConfig-svar. Ange minutes=0 för att inaktivera cachelagring.</target>
+  <target>Giltighetstid för cachning av ServiceProviderConfig-svar. Ange minutes=0 för att inaktivera cachningen.</target>
 </trans-unit>
 <trans-unit id="s89a2859207d766fe">
   <source>JWTs signed by the selected providers can be used to authenticate to devices.</source>
@@ -8439,7 +8439,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s66fe9ce730db1f7b">
   <source>Maximum allowed score to allow continuing. Set to -1 to disable upper bound checking.</source>
-  <target>Högsta tillåtna poäng för att tillåta fortsättning. Ange -1 för att inaktivera kontroll av övre gräns.</target>
+  <target>Högsta tillåtna poäng för att fortsätta. Ange -1 för att inaktivera kontrollen av den övre gränsen.</target>
 </trans-unit>
 <trans-unit id="s1f412e69817ebb7f">
   <source>Error on Invalid Score</source>
