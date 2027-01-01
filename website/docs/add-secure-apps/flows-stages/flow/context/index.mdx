@@ -92,6 +92,12 @@ This key is set when the current flow was reached through a [Redirect stage](../
 
 ### Stage-specific keys
 
+#### Account Lockdown stage
+
+##### `lockdown_skip_confirmation` (boolean):ak-version[2027.2]
+
+When set to `True`, the stage locks the account without showing its own confirmation prompt. See [Skip the confirmation prompt](../../stages/account_lockdown/index.mdx#skip-the-confirmation-prompt).
+
 #### Autosubmit stage
 
 The autosubmit stage is an internal stage type that is not configurable via the API/Web interface. It is used in certain situations, where a POST request is sent from the browser, such as with SAML POST bindings. This works by using an HTML form that is submitted automatically.

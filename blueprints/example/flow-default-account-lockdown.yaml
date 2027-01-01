@@ -221,6 +221,17 @@ entries:
         name: default-account-lockdown-admin-policy
       id: admin-policy
       model: authentik_policies_expression.expressionpolicy
+    - conditions:
+      - !Context goauthentik.io/enterprise/licensed
+      attrs:
+        name: default-account-lockdown-skip-confirmation
+        expression: |
+          request.context["flow_plan"].context["lockdown_skip_confirmation"] = True
+          return True
+      identifiers:
+        name: default-account-lockdown-skip-confirmation
+      id: skip-confirmation-policy
+      model: authentik_policies_expression.expressionpolicy
   bindings:
     # Stage bindings
     - conditions:
@@ -236,7 +247,20 @@ entries:
         order: 10
         stage: !KeyOf default-account-lockdown-stage
         target: !KeyOf flow
+      id: lockdown-stage-binding
       model: authentik_flows.flowstagebinding
+    # The prompt stage already shows a warning and asks for a reason, so skip the
+    # lockdown stage's own confirmation prompt
+    - conditions:
+      - !Context goauthentik.io/enterprise/licensed
+      attrs:
+        enabled: true
+        negate: false
+        order: 0
+      identifiers:
+        policy: !KeyOf skip-confirmation-policy
+        target: !KeyOf lockdown-stage-binding
+      model: authentik_policies.policybinding
     # Admin completion stage binding - shown for admin lockdown only
     - conditions:
       - !Context goauthentik.io/enterprise/licensed

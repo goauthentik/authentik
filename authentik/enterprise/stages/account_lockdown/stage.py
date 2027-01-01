@@ -15,11 +15,11 @@ from authentik.core.signals import deactivation_inhibit_cleanup
 from authentik.enterprise.core.revocation import revoke_user_access
 from authentik.enterprise.stages.account_lockdown.models import AccountLockdownStage
 from authentik.events.models import Event, EventAction
-from authentik.flows.stage import StageView
 from authentik.lib.sync.outgoing.models import OutgoingSyncProvider
 from authentik.lib.sync.outgoing.signals import sync_outgoing_inhibit_dispatch
 from authentik.lib.utils.reflection import class_to_path
 from authentik.lib.utils.time import timedelta_from_string
+from authentik.stages.consent.stage import ConfirmationStageView
 from authentik.stages.password.models import PasswordDevice
 from authentik.stages.prompt.stage import PLAN_CONTEXT_PROMPT
 lazy from authentik.enterprise.providers.google_workspace.models import GoogleWorkspaceProvider
@@ -30,6 +30,7 @@ lazy from authentik.providers.scim.models import SCIMProvider
 lazy from authentik.providers.scim.tasks import scim_sync_direct
 
 PLAN_CONTEXT_LOCKDOWN_REASON = "lockdown_reason"
+PLAN_CONTEXT_LOCKDOWN_SKIP_CONFIRMATION = "lockdown_skip_confirmation"
 LOCKDOWN_EVENT_ACTION_ID = "account_lockdown"
 
 TARGET_REQUIRED_MESSAGE = _("No target user specified for account lockdown")
@@ -63,8 +64,11 @@ def get_outgoing_sync_tasks() -> tuple[tuple[type[OutgoingSyncProvider], Actor],
     )
 
 
-class AccountLockdownStageView(StageView):
+class AccountLockdownStageView(ConfirmationStageView):
     """Execute account lockdown actions on the target user."""
+
+    skip_confirmation_key = PLAN_CONTEXT_LOCKDOWN_SKIP_CONFIRMATION
+    confirmation_text = _("The account %(username)s will be locked down.")
 
     def is_self_service(self, request: HttpRequest, user: User) -> bool:
         """Check whether the currently authenticated user is locking their own account."""
@@ -185,7 +189,7 @@ class AccountLockdownStageView(StageView):
         self._emit_lockdown_event(request, user, reason)
 
     def dispatch(self, request: HttpRequest) -> HttpResponse:
-        """Execute account lockdown actions."""
+        """Check the target account before asking to confirm the lockdown."""
         self.request = request
         stage: AccountLockdownStage = self.executor.current_stage
 
@@ -205,11 +209,19 @@ class AccountLockdownStageView(StageView):
             )
             return self.executor.stage_invalid(PERMISSION_DENIED_MESSAGE)
 
-        reason = self.get_reason()
         self_service = self.is_self_service(request, user)
         if self_service and stage.delete_sessions and not stage.self_service_completion_flow:
             self.logger.warning("No completion flow configured for self-service account lockdown")
             return self.executor.stage_invalid(SELF_SERVICE_COMPLETION_FLOW_REQUIRED_MESSAGE)
+        return super().dispatch(request)
+
+    def confirmed(self) -> HttpResponse:
+        """Execute account lockdown actions."""
+        request = self.request
+        stage: AccountLockdownStage = self.executor.current_stage
+        user = self.get_pending_user()
+        reason = self.get_reason()
+        self_service = self.is_self_service(request, user)
 
         self.logger.info(
             "Executing account lockdown",

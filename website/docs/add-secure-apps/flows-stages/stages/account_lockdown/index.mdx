@@ -6,7 +6,7 @@ authentik_enterprise: true
 ---
 
 :::danger
-This stage performs destructive actions on a user account. Ensure the flow includes appropriate warnings and confirmation steps before this stage executes.
+This stage performs destructive actions on a user account. It asks the user to confirm before it runs. Ensure the flow includes appropriate warnings before this stage executes.
 :::
 
 The Account Lockdown stage executes security lockdown actions on a target user account. For the feature overview and usage instructions, see [Account Lockdown](../../../../security/account-lockdown.mdx).
@@ -14,9 +14,10 @@ The Account Lockdown stage executes security lockdown actions on a target user a
 ## Stage behavior
 
 1. **Resolves the target account** from the flow query parameters (see [Target user resolution](#target-user-resolution))
-2. **Applies the configured actions** to that account
-3. **Creates an event** for the locked account
-4. **For self-service**: if sessions are deleted, redirects to the completion flow
+2. **Asks the user to confirm** the lockdown of that account, unless the flow [skips the confirmation prompt](#skip-the-confirmation-prompt)
+3. **Applies the configured actions** to that account
+4. **Creates an event** for the locked account
+5. **For self-service**: if sessions are deleted, redirects to the completion flow
 
 ## Stage settings
 
@@ -51,6 +52,21 @@ The stage reads the lockdown reason from:
 1. `prompt_data.lockdown_reason`
 2. `lockdown_reason` in the flow plan context
 3. an empty string if neither is set
+
+## Skip the confirmation prompt:ak-version[2027.2]
+
+If your flow already asks the user to confirm, for example with your own Prompt or Consent stage, you can turn off the stage's built-in prompt. Set `lockdown_skip_confirmation` in the flow context with an expression policy:
+
+```python
+request.context["flow_plan"].context["lockdown_skip_confirmation"] = True
+return True
+```
+
+Bind the policy to the Account Lockdown stage binding. The stage then applies the lockdown as soon as the flow reaches it. The example account lockdown flow does this, since its Prompt stage already shows a warning and asks for a reason.
+
+:::warning
+Only skip the built-in prompt when an earlier stage asks the user for input. Without one, the account is locked as soon as the flow is opened.
+:::
 
 ## Self-service behavior
 

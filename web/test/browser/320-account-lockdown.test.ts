@@ -402,6 +402,9 @@ test.describe("Account lockdown", () => {
 
                 await lockButton.click();
 
+                // The stage asks to confirm before it locks the account.
+                await page.getByRole("button", { name: "Continue" }).click();
+
                 // The stage deletes this session, so the flow hands the user off to the
                 // stage's configured completion flow.
                 await expect(
@@ -453,6 +456,9 @@ test.describe("Account lockdown", () => {
             // The action only *starts* the flow; the browser follows the returned link and
             // the stage executes inside the flow executor.
             await page.waitForURL(/\/if\/flow\//, { timeout: 20_000 });
+
+            // The stage asks to confirm before it locks the account.
+            await page.getByRole("button", { name: "Continue" }).click();
         });
 
         await test.step("Verify the account is locked down", async () => {
