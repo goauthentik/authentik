@@ -1476,7 +1476,7 @@
 </trans-unit>
 <trans-unit id="s1889ba2eaeec2f1e">
   <source>When enabled, code-based multi-factor authentication can be used by appending a semicolon and the TOTP code to the password. This should only be enabled if all users that will bind to this provider have a TOTP device configured, as otherwise a password may incorrectly be rejected if it contains a semicolon.</source>
-  <target>När funktionen är aktiverad kan kodbaserad flerfaktorsautentisering användas genom att lägga till ett semikolon och TOTP-koden efter lösenordet. Aktivera bara detta när det behövs.</target>
+  <target>När funktionen är aktiverad kan kodbaserad flerfaktorsautentisering användas genom att lägga till ett semikolon och TOTP-koden efter lösenordet. Aktivera bara funktionen om alla användare som ska använda leverantören har konfigurerat en TOTP-enhet. Annars kan ett lösenord som innehåller ett semikolon felaktigt avvisas.</target>
 </trans-unit>
 <trans-unit id="s4647b2c92638d6fd">
   <source>The certificate for the above configured Base DN. As a fallback, the provider uses a self-signed certificate.</source>
@@ -1676,7 +1676,7 @@
 </trans-unit>
 <trans-unit id="s2e527acc2a73da87">
   <source>The logout method determines how the logout URI is called — back-channel (server-to-server) or front-channel (browser iframe).</source>
-  <target>Utloggningsmetoden avgör hur utloggnings-URI:n anropas — bakkanal (server till server) eller framkanal (iframe i webbläsaren).</target>
+  <target>Utloggningsmetoden avgör hur utloggnings-URI:n anropas – bakkanal (server till server) eller frontkanal (iframe i webbläsaren).</target>
 </trans-unit>
 <trans-unit id="s55787f4dfcdce52b">
   <source>Signing Key</source>
