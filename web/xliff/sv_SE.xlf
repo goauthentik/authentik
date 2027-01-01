@@ -7526,11 +7526,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sd22bd01bdf28c548">
   <source>Cumulative license expiry</source>
-  <target>Sammanlagd giltighetstid för licenser</target>
+  <target>Samlat utgångsdatum för licenserna</target>
 </trans-unit>
 <trans-unit id="sc62e587718608e85">
   <source>No expiry</source>
-  <target>Ingen utgångstid</target>
+  <target>Upphör inte att gälla</target>
 </trans-unit>
 <trans-unit id="s0dd031b58ed4017c">
   <source>Internal: <x id="0" equiv-text="${item.internalUsers}"/></source>
@@ -7570,7 +7570,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s3fe3ff490adaaa63">
   <source>Build</source>
-  <target>Byggversion</target>
+  <target>Bygge</target>
 </trans-unit>
 <trans-unit id="s42aea5c6d3d1fce7">
   <source>Python version</source>
@@ -7598,7 +7598,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s0393ac07cf8a3097">
   <source>Endpoint Devices</source>
-  <target>Slutpunktsenheter</target>
+  <target>Enheter på slutpunkter</target>
 </trans-unit>
 <trans-unit id="s4f1ad6b48a5df506">
   <source>Logs</source>
@@ -7650,7 +7650,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s6ee52309e586eb18">
   <source>This authentik instance uses a Non-production license.</source>
-  <target>Den här authentik-instansen använder en licens för en miljö som inte är i produktion.</target>
+  <target>Den här authentik-instansen använder en licens för en icke-produktionsmiljö.</target>
 </trans-unit>
 <trans-unit id="s1381314790b50b1f">
   <source>A newer version (<x id="0" equiv-text="${this.version.versionCurrent}"/>) of the UI is available.</source>
@@ -7686,11 +7686,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s61ffea061fae0af4">
   <source>No notifications found.</source>
-  <target>Inga notifieringar hittades.</target>
+  <target>Inga aviseringar hittades.</target>
 </trans-unit>
 <trans-unit id="scf8d5cdc8b434982">
   <source>You don&apos;t have any notifications currently.</source>
-  <target>Du har inga notifieringar just nu.</target>
+  <target>Du har inga aviseringar just nu.</target>
 </trans-unit>
 <trans-unit id="s5be3c6d61cd9182f">
   <source>Notifications</source>
@@ -7794,7 +7794,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sbea3c1e4f2fd623d">
   <source>Stage kind</source>
-  <target>Stegtyp</target>
+  <target>Stegslag</target>
 </trans-unit>
 <trans-unit id="s2bc8aa1740d3da34">
   <source>Stage object</source>
