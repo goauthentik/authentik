@@ -149,7 +149,7 @@ export class NavigationButtons extends WithNotifications(WithSession(AKElement))
         if (!this.impersonating) return nothing;
 
         const onClick = async () => {
-            await aki(CoreApi).coreUsersImpersonateEndRetrieve();
+            await aki(CoreApi).coreUsersImpersonateEndCreate();
             window.location.reload();
         };
 

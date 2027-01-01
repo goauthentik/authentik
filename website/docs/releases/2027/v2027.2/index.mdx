@@ -24,6 +24,10 @@ Google Workspace and Entra ID providers now choose users and groups the same way
 
 authentik 2027.2 deletes the tenant tables that 2026.11 kept after removing [multi-tenancy](https://version-2026-8.goauthentik.io/sys-mgmt/tenancy/). To avoid accidental data loss, upgrading to 2027.2 stops while `AUTHENTIK_TENANTS__ACKNOWLEDGE_REMOVAL` is set. [Extract the remaining tenants](../../../sys-mgmt/tenant-extraction.mdx), then remove the setting to continue.
 
+### Ending impersonation uses POST
+
+`/api/v3/core/users/impersonate_end/` now only accepts `POST`, so requests from a browser session need the CSRF token like other changes do. Scripts that end impersonation with `GET` need to send `POST` instead.
+
 ## New features and improvements
 
 ## Upgrading

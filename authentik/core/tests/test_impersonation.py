@@ -2,11 +2,13 @@
 
 from json import loads
 
+from django.conf import settings
 from django.urls import reverse
-from rest_framework.test import APITestCase
+from rest_framework.test import APIClient, APITestCase
 
 from authentik.admin.utils import get_system_settings
 from authentik.core.tests.utils import create_test_admin_user, create_test_user
+from authentik.lib.generators import generate_id
 
 
 class TestImpersonation(APITestCase):
@@ -37,12 +39,40 @@ class TestImpersonation(APITestCase):
         self.assertEqual(response_body["user"]["username"], self.other_user.username)
         self.assertEqual(response_body["original"]["username"], self.user.username)
 
-        self.client.get(reverse("authentik_api:user-impersonate-end"))
+        self.client.post(reverse("authentik_api:user-impersonate-end"))
 
         response = self.client.get(reverse("authentik_api:user-me"))
         response_body = loads(response.content.decode())
         self.assertEqual(response_body["user"]["username"], self.user.username)
         self.assertNotIn("original", response_body)
+
+    def test_impersonate_end_csrf(self):
+        """test that ending impersonation from a session needs the CSRF token"""
+        csrf = generate_id(32)
+        self.client = APIClient(enforce_csrf_checks=True)
+        self.client.cookies[settings.CSRF_COOKIE_NAME] = csrf
+        self.client.force_login(self.user)
+        self.client.post(
+            reverse(
+                "authentik_api:user-impersonate",
+                kwargs={"pk": self.other_user.pk},
+            ),
+            data={"reason": "some reason"},
+            HTTP_X_AUTHENTIK_CSRF=csrf,
+        )
+
+        response = self.client.post(reverse("authentik_api:user-impersonate-end"))
+        self.assertEqual(response.status_code, 403)
+        self.assertIn("CSRF", response.content.decode())
+        response = self.client.get(reverse("authentik_api:user-me"))
+        self.assertEqual(loads(response.content)["user"]["username"], self.other_user.username)
+
+        response = self.client.post(
+            reverse("authentik_api:user-impersonate-end"), HTTP_X_AUTHENTIK_CSRF=csrf
+        )
+        self.assertEqual(response.status_code, 204)
+        response = self.client.get(reverse("authentik_api:user-me"))
+        self.assertEqual(loads(response.content)["user"]["username"], self.user.username)
 
     def test_impersonate_global(self):
         """Test impersonation with global permissions"""
@@ -149,5 +179,5 @@ class TestImpersonation(APITestCase):
         """test un-impersonation without impersonating first"""
         self.client.force_login(self.other_user)
 
-        response = self.client.get(reverse("authentik_api:user-impersonate-end"))
+        response = self.client.post(reverse("authentik_api:user-impersonate-end"))
         self.assertEqual(response.status_code, 204)

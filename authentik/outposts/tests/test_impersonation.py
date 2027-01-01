@@ -55,7 +55,7 @@ class TestOutpostImpersonation(APITestCase):
             self.assertEqual(response.json()["user"]["pk"], self.target.pk)
 
             broadcast.reset_mock()
-            response = self.client.get(reverse("authentik_api:user-impersonate-end"))
+            response = self.client.post(reverse("authentik_api:user-impersonate-end"))
             self.assertEqual(response.status_code, 204)
             broadcast.assert_any_call(build_outpost_group(self.outpost.pk), expected_event)
             self.assertEqual(observed_users, [self.target.pk, None])
@@ -87,6 +87,6 @@ class TestOutpostImpersonation(APITestCase):
     def test_impersonation_end_without_impersonation(self):
         """Ending impersonation without a transition leaves outpost sessions alone."""
         with patch.object(outpost_session_end, "send") as dispatch:
-            response = self.client.get(reverse("authentik_api:user-impersonate-end"))
+            response = self.client.post(reverse("authentik_api:user-impersonate-end"))
             self.assertEqual(response.status_code, 204)
             dispatch.assert_not_called()
