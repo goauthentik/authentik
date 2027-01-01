@@ -429,4 +429,25 @@ test.describe("Applications", () => {
             ).toBeVisible();
         });
     });
+
+    test("Clear application cache", async ({ session, page }) => {
+        await test.step("Authenticate", async () => {
+            await session.login({ to: "/if/admin/core/applications" });
+        });
+
+        await test.step("Confirm clearing application cache", async () => {
+            const confirmDialog = page.getByRole("dialog", { name: "Clear Application cache" });
+
+            await page.getByRole("button", { name: "Clear cache", exact: true }).click();
+            await expect(confirmDialog, "Clear cache confirmation dialog opens").toBeVisible();
+
+            await confirmDialog.getByRole("button", { name: "Clear Cache" }).click();
+            await expect(confirmDialog, "Clear cache confirmation dialog closes").toBeHidden();
+
+            await expect(
+                page.getByText("Successfully cleared application cache"),
+                "Cache cleared success notification is shown",
+            ).toBeVisible();
+        });
+    });
 });
