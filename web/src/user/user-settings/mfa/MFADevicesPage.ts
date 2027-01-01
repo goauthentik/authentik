@@ -68,6 +68,10 @@ export class MFADevicesPage extends Table<Device> {
                 return stage.configureUrl;
             });
 
+            if (settings.length === 0) {
+                return nothing;
+            }
+
             return html`<ak-dropdown class="pf-c-dropdown">
                 <button
                     class="pf-m-primary pf-c-dropdown__toggle"

@@ -6,7 +6,8 @@ from django.core.cache import cache
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
-from authentik.core.tests.utils import create_test_admin_user, create_test_flow
+from authentik.core.models import Group
+from authentik.core.tests.utils import create_test_admin_user, create_test_flow, create_test_user
 from authentik.flows.api.bindings import FlowStageBindingSerializer, FlowStageBindingViewSet
 from authentik.flows.api.stages import StageSerializer, StageViewSet
 from authentik.flows.models import (
@@ -19,8 +20,11 @@ from authentik.flows.models import (
 from authentik.flows.planner import cache_key
 from authentik.lib.generators import generate_id
 from authentik.policies.dummy.models import DummyPolicy
+from authentik.policies.expression.models import ExpressionPolicy
 from authentik.policies.models import PolicyBinding
+from authentik.stages.authenticator_totp.models import AuthenticatorTOTPStage, TOTPDigits
 from authentik.stages.dummy.models import DummyStage
+from authentik.stages.password.models import PasswordStage
 
 
 def nodes_by_identifier(graph: dict) -> dict[str, dict]:
@@ -334,3 +338,65 @@ class TestFlowsAPI(APITestCase):
             reverse("authentik_api:flow-execute", kwargs={"slug": flow.slug})
         )
         self.assertEqual(response.status_code, 200)
+
+    def test_stage_user_settings_policy_and_auth_filtering(self):
+        """user_settings hides stages whose configure_flow denies the user via policy or auth."""
+        user = create_test_user()
+        admin = create_test_admin_user()
+        group = Group.objects.create(name=generate_id())
+        user.groups.add(group)
+
+        allowed_flow = create_test_flow(designation=FlowDesignation.STAGE_CONFIGURATION)
+        denied_group_flow = create_test_flow(designation=FlowDesignation.STAGE_CONFIGURATION)
+        superuser_flow = create_test_flow(
+            designation=FlowDesignation.STAGE_CONFIGURATION,
+            authentication=FlowAuthenticationRequirement.REQUIRE_SUPERUSER,
+        )
+        expr_flow = create_test_flow(designation=FlowDesignation.STAGE_CONFIGURATION)
+
+        PolicyBinding.objects.create(target=denied_group_flow, group=group, negate=True, order=0)
+        expr_policy = ExpressionPolicy.objects.create(
+            name=generate_id(),
+            expression=f'return context.get("pending_user").username == "{admin.username}"',
+        )
+        PolicyBinding.objects.create(target=expr_flow, policy=expr_policy, order=0)
+
+        allowed_stage = AuthenticatorTOTPStage.objects.create(
+            name=generate_id(), digits=TOTPDigits.SIX, configure_flow=allowed_flow
+        )
+        denied_stage = AuthenticatorTOTPStage.objects.create(
+            name=generate_id(), digits=TOTPDigits.SIX, configure_flow=denied_group_flow
+        )
+        denied_pw_stage = PasswordStage.objects.create(
+            name=generate_id(), backends=[], configure_flow=denied_group_flow
+        )
+        superuser_stage = AuthenticatorTOTPStage.objects.create(
+            name=generate_id(), digits=TOTPDigits.SIX, configure_flow=superuser_flow
+        )
+        expr_stage = AuthenticatorTOTPStage.objects.create(
+            name=generate_id(), digits=TOTPDigits.SIX, configure_flow=expr_flow
+        )
+        unconfigured_stage = AuthenticatorTOTPStage.objects.create(
+            name=generate_id(), digits=TOTPDigits.SIX, configure_flow=None
+        )
+
+        self.client.force_login(user)
+        response = self.client.get(reverse("authentik_api:stage-user-settings"))
+        self.assertEqual(response.status_code, 200)
+        uids = {entry["object_uid"] for entry in loads(response.content.decode())}
+        self.assertIn(str(allowed_stage.pk), uids)
+        self.assertIn(str(unconfigured_stage.pk), uids)
+        self.assertNotIn(str(denied_stage.pk), uids)
+        self.assertNotIn(str(denied_pw_stage.pk), uids)
+        self.assertNotIn(str(superuser_stage.pk), uids)
+        self.assertNotIn(str(expr_stage.pk), uids)
+
+        self.client.force_login(admin)
+        admin_response = self.client.get(reverse("authentik_api:stage-user-settings"))
+        self.assertEqual(admin_response.status_code, 200)
+        admin_uids = {entry["object_uid"] for entry in loads(admin_response.content.decode())}
+        self.assertIn(str(allowed_stage.pk), admin_uids)
+        self.assertIn(str(denied_stage.pk), admin_uids)
+        self.assertIn(str(denied_pw_stage.pk), admin_uids)
+        self.assertIn(str(superuser_stage.pk), admin_uids)
+        self.assertIn(str(expr_stage.pk), admin_uids)
