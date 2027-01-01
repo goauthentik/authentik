@@ -9,10 +9,19 @@ from webauthn.helpers.base64url_to_bytes import base64url_to_bytes
 from webauthn.helpers.bytes_to_base64url import bytes_to_base64url
 from webauthn.helpers.cose import COSEAlgorithmIdentifier
 
-from authentik.core.tests.utils import RequestFactory, create_test_admin_user, create_test_flow
+from authentik.core.tests.utils import (
+    RequestFactory,
+    create_test_admin_user,
+    create_test_flow,
+    create_test_user,
+)
 from authentik.events.models import Event, EventAction
 from authentik.flows.models import Flow, FlowDesignation, FlowStageBinding, NotConfiguredAction
-from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER, FlowPlan
+from authentik.flows.planner import (
+    PLAN_CONTEXT_PENDING_USER,
+    PLAN_CONTEXT_USER_SWITCH_ADD_USER,
+    FlowPlan,
+)
 from authentik.flows.stage import StageView
 from authentik.flows.tests import APIFlowTestCase
 from authentik.flows.views.executor import FlowExecutorView
@@ -664,6 +673,116 @@ class AuthenticatorValidateStageWebAuthnTests(APIFlowTestCase):
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
         )
         self.assertStageRedirects(response, reverse("authentik_core:root-redirect"))
+
+    def test_add_account_webauthn_challenge_without_pending_user(self):
+        """Test add-account flow issues a discoverable-credential challenge
+        instead of a challenge for the currently signed-in user"""
+        # The signed-in user has a security key, but it must not be targeted
+        WebAuthnDevice.objects.create(
+            user=self.user,
+            public_key=bytes_to_base64url(b"qwerqwerqre"),
+            credential_id=bytes_to_base64url(b"foobarbaz"),
+            sign_count=0,
+            rp_id=generate_id(),
+        )
+        flow = create_test_flow(FlowDesignation.AUTHENTICATION)
+        stage = AuthenticatorValidateStage.objects.create(
+            name=generate_id(),
+            not_configured_action=NotConfiguredAction.DENY,
+            device_classes=[DeviceClasses.WEBAUTHN],
+        )
+        plan = FlowPlan(flow_pk=flow.pk.hex)
+        plan.append_stage(stage)
+        plan.append_stage(UserLoginStage.objects.create(name=generate_id()))
+        plan.context[PLAN_CONTEXT_USER_SWITCH_ADD_USER] = True
+        self.client.force_login(self.user)
+        self.set_flow_plan(plan)
+
+        response = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+        )
+        raw_response = self.assertStageResponse(
+            response, flow, component="ak-stage-authenticator-validate"
+        )
+        self.assertEqual(raw_response["pending_user"], "")
+        challenges = self.get_flow_plan().context[PLAN_CONTEXT_DEVICE_CHALLENGES]
+        self.assertEqual(len(challenges), 1)
+        self.assertEqual(challenges[0]["device_uid"], -1)
+        self.assertEqual(challenges[0]["challenge"]["allowCredentials"], [])
+
+    def test_add_account_webauthn_other_user(self):
+        """Test add-account flow accepts another user's security key while
+        a different user is signed in"""
+        other_user = create_test_user()
+        WebAuthnDevice.objects.create(
+            user=other_user,
+            public_key=(
+                "pQECAyYgASFYIGsBLkklToCQkT7qJT_bJYN1sEc1oJdbnmoOc43i0J"
+                "H6IlggLTXytuhzFVYYAK4PQNj8_coGrbbzSfUxdiPAcZTQCyU"
+            ),
+            credential_id="QKZ97ASJAOIDyipAs6mKUxDUZgDrWrbAsUb5leL7-oU",
+            sign_count=4,
+            rp_id=generate_id(),
+        )
+        flow = create_test_flow(FlowDesignation.AUTHENTICATION)
+        stage = AuthenticatorValidateStage.objects.create(
+            name=generate_id(),
+            not_configured_action=NotConfiguredAction.DENY,
+            device_classes=[DeviceClasses.WEBAUTHN],
+        )
+        plan = FlowPlan(flow_pk=flow.pk.hex)
+        plan.append_stage(stage)
+        plan.append_stage(UserLoginStage.objects.create(name=generate_id()))
+        plan.context[PLAN_CONTEXT_USER_SWITCH_ADD_USER] = True
+        plan.context[PLAN_CONTEXT_DEVICE_CHALLENGES] = [
+            {
+                "device_class": DeviceClasses.WEBAUTHN,
+                "device_uid": -1,
+                "challenge": {},
+                "last_used": None,
+            }
+        ]
+        plan.context[PLAN_CONTEXT_WEBAUTHN_CHALLENGE] = base64url_to_bytes(
+            "g98I51mQvZXo5lxLfhrD2zfolhZbLRyCgqkkYap1jwSaJ13BguoJWCF9_Lg3AgO4Wh-Bqa556JE20oKsYbl6RA"
+        )
+        self.client.force_login(self.user)
+        self.set_flow_plan(plan)
+
+        response = self.client.post(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+            data={
+                "webauthn": {
+                    "id": "QKZ97ASJAOIDyipAs6mKUxDUZgDrWrbAsUb5leL7-oU",
+                    "rawId": "QKZ97ASJAOIDyipAs6mKUxDUZgDrWrbAsUb5leL7-oU",
+                    "type": "public-key",
+                    "assertionClientExtensions": "{}",
+                    "response": {
+                        "clientDataJSON": (
+                            "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiZzk4STUxbVF2Wlhv"
+                            "NWx4TGZockQyemZvbGhaYkxSeUNncWtrWWFwMWp3U2FKMTNCZ3VvSldDRjlfTGcz"
+                            "QWdPNFdoLUJxYTU1NkpFMjBvS3NZYmw2UkEiLCJvcmlnaW4iOiJodHRwOi8vbG9j"
+                            "YWxob3N0OjkwMDAiLCJjcm9zc09yaWdpbiI6ZmFsc2UsIm90aGVyX2tleXNfY2Fu"
+                            "X2JlX2FkZGVkX2hlcmUiOiJkbyBub3QgY29tcGFyZSBjbGllbnREYXRhSlNPTiBh"
+                            "Z2FpbnN0IGEgdGVtcGxhdGUuIFNlZSBodHRwczovL2dvby5nbC95YWJQZXgifQ=="
+                        ),
+                        "signature": (
+                            "MEQCIFNlrHf9ablJAalXLWkrqvHB8oIu8kwvRpH3X3rbJVpI"
+                            "AiAqtOK6mIZPk62kZN0OzFsHfuvu_RlOl7zlqSNzDdz_Ag=="
+                        ),
+                        "authenticatorData": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2MFAAAABQ==",
+                        "userHandle": None,
+                    },
+                },
+            },
+            SERVER_NAME="localhost",
+            SERVER_PORT="9000",
+        )
+        self.assertEqual(response.status_code, 302)
+        response = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug}),
+        )
+        self.assertStageRedirects(response, reverse("authentik_core:root-redirect"))
+        self.assertEqual(int(self.client.session["_auth_user_id"]), other_user.pk)
 
     def test_validate_challenge_single_use(self):
         """Test that a challenge is removed after an assertion verifies"""
