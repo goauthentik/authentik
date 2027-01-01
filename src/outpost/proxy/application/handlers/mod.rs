@@ -490,7 +490,7 @@ mod tests {
                 None,
             )
             .expect("session cookie"),
-            api_config: Configuration::default(),
+            api_config: Arc::new(arc_swap::ArcSwap::from_pointee(Configuration::default())),
             backchannel_client: BackchannelClient::new(reqwest::ClientBuilder::new())
                 .expect("backchannel client"),
             token_host: None,

@@ -177,11 +177,13 @@ pub mod sentry {
             return Ok(config::get().error_reporting.clone());
         }
 
-        let api_config = api::make_config()?;
+        // Validate configuration before retrying transient transport failures.
+        api::ServerConfig::new()?;
 
         let config = {
             let retry_strategy = FixedInterval::new(Duration::from_secs(3));
             let retrieve_config = async || {
+                let api_config = api::make_config().map_err(RetryError::transient)?;
                 root_config_retrieve(&api_config)
                     .await
                     .map_err(Error::new)

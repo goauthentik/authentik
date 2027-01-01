@@ -55,7 +55,7 @@ impl Application {
                 "authentik.providers.proxy".to_owned(),
             )
         };
-        if let Err(err) = events_events_create(&self.api_config, event).await {
+        if let Err(err) = events_events_create(&self.api_config.load_full(), event).await {
             warn!(?err, "failed to report configuration error");
         }
     }

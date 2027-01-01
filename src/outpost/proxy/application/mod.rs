@@ -5,7 +5,7 @@ use ak_client::{
     models::{ProxyMode, ProxyOutpostConfig},
 };
 use ak_common::{config, tls::store::Certificate};
-use arc_swap::ArcSwapOption;
+use arc_swap::{ArcSwap, ArcSwapOption};
 use axum::{Router, http::Uri, routing::any};
 use eyre::{Result, eyre};
 use jsonwebtoken::jwk::JwkSet;
@@ -36,7 +36,7 @@ pub(crate) struct Application {
     pub(super) session_store: SessionStore,
     pub(super) session_cookie: SessionCookie,
     /// Authenticated API client configuration for events.
-    pub(super) api_config: Configuration,
+    pub(super) api_config: Arc<ArcSwap<Configuration>>,
     pub(super) backchannel_client: BackchannelClient,
     /// Host and scheme to claim on backchannel token requests, if rewriting applies.
     pub(super) token_host: Option<TokenHost>,
@@ -67,7 +67,7 @@ impl Application {
             Some(
                 outpost
                     .certificate_store
-                    .ensure_keypair(&outpost.controller.api_config, kp_uuid)
+                    .ensure_keypair(&outpost.controller.api_config.load_full(), kp_uuid)
                     .await?,
             )
         } else {
@@ -173,7 +173,7 @@ impl Application {
             endpoint,
             session_store,
             session_cookie,
-            api_config: outpost.controller.api_config.clone(),
+            api_config: Arc::clone(&outpost.controller.api_config),
             backchannel_client: outpost.backchannel_client.clone(),
             token_host,
             auth_cache: Cache::builder()
