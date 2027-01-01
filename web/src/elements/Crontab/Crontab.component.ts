@@ -4,9 +4,15 @@
 
 import Styles from "#elements/Crontab/Crontab.styles";
 import { decodeCrontabResult, formatCrontabParseError } from "#elements/Crontab/decode";
-import { loadCronstrueLocale } from "#elements/Crontab/locale/definitions";
+import {
+    type CrontabLanguageTag,
+    crontabLocaleMatcher,
+    loadCronstrueLocale,
+} from "#elements/Crontab/locale/definitions";
 import { localeCode } from "#elements/decorators/locale";
 import { SlottedTemplateResult } from "#elements/types";
+
+import { getInheritedLanguage } from "@goauthentik/core/locale/browser";
 
 import { html, LitElement } from "lit";
 import { property } from "lit/decorators.js";
@@ -41,8 +47,8 @@ export class Crontab extends LitElement {
 
     //#region Properties
 
-    @localeCode()
-    public activeLanguageTag = "en";
+    @localeCode({ matcher: crontabLocaleMatcher })
+    public activeLanguageTag!: CrontabLanguageTag;
 
     /**
      * The crontab entry to display.
@@ -81,7 +87,14 @@ export class Crontab extends LitElement {
     protected override render(): SlottedTemplateResult {
         const result = decodeCrontabResult(this.value, this.activeLanguageTag);
         const text = result.ok ? result.description : formatCrontabParseError();
-        const fallbackLang = result.ok && result.fellBack ? result.languageTag : undefined;
+        const inherited = getInheritedLanguage(this);
+
+        const matchesInherited = inherited
+            ? result.ok && crontabLocaleMatcher.match(inherited) === result.languageTag
+            : true;
+
+        const fallbackLang =
+            result.ok && (result.fellBack || !matchesInherited) ? result.languageTag : undefined;
 
         const description = html`<div part="description" lang=${ifDefined(fallbackLang)}>
             ${text}

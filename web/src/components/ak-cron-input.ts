@@ -1,7 +1,11 @@
 import { HorizontalLightComponent } from "./HorizontalLightComponent.js";
 
 import { decodeCrontab } from "#elements/Crontab/decode";
-import { loadCronstrueLocale } from "#elements/Crontab/locale/definitions";
+import {
+    type CrontabLanguageTag,
+    crontabLocaleMatcher,
+    loadCronstrueLocale,
+} from "#elements/Crontab/locale/definitions";
 import { localeCode } from "#elements/decorators/locale";
 import { SlottedTemplateResult } from "#elements/types";
 
@@ -18,8 +22,8 @@ import { live } from "lit/directives/live.js";
 export class AKCronInput extends HorizontalLightComponent<string> {
     //#region Properties
 
-    @localeCode()
-    public activeLanguageTag = "en";
+    @localeCode({ matcher: crontabLocaleMatcher })
+    public activeLanguageTag!: CrontabLanguageTag;
 
     /**
      * The crontab entry, in the five-field format the server accepts.
