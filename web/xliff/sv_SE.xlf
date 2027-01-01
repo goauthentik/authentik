@@ -12729,7 +12729,7 @@ platshållare som <x id="0" equiv-text="${replacements}"/>.</target>
 </trans-unit>
 <trans-unit id="sdcded316146a0b76">
   <source>Object Attributes are in preview.</source>
-  <target>Objektattribut är i förhandsversion.</target>
+  <target>Objektattribut är en förhandsversion.</target>
 </trans-unit>
 <trans-unit id="stages.source.resume-on-match-failures.label">
   <source>Resume on matching failures</source>
@@ -12769,7 +12769,7 @@ variabeln <x id="0" equiv-text="&lt;code class=&quot;ak-m-code-emphasis&quot;&gt
 </trans-unit>
 <trans-unit id="s6c3d02133d321ac4">
   <source>End of the flow</source>
-  <target>Slutet av flödet</target>
+  <target>Slutet på flödet</target>
 </trans-unit>
 <trans-unit id="sdfea8f885f8806d9">
   <source>Pre-flow policies</source>
@@ -12839,7 +12839,7 @@ till <x id="2" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&
 </trans-unit>
 <trans-unit id="ldap-source.service-bind-method.label">
   <source>Service bind method</source>
-  <target>Metod för tjänstbindning</target>
+  <target>Metod för tjänstebindning</target>
 </trans-unit>
 <trans-unit id="ldap-source.service-bind-method.simple.label">
   <source>Simple or anonymous bind</source>
@@ -12855,11 +12855,11 @@ till <x id="2" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&
 </trans-unit>
 <trans-unit id="ldap-source.client-certificate.description">
   <source>Client certificate keypair presented to the LDAP server. Required when the service bind method is SASL EXTERNAL.</source>
-  <target>Klientcertifikatets nyckelpar som visas för LDAP-servern. Krävs när tjänstens bindningsmetod är SASL EXTERNAL.</target>
+  <target>Klientcertifikatets nyckelpar som presenteras för LDAP-servern. Krävs när tjänstens bindningsmetod är SASL EXTERNAL.</target>
 </trans-unit>
 <trans-unit id="user-switcher.avatar.alt">
   <source>User avatar</source>
-  <target>Användaravatar</target>
+  <target>Användarens profilbild</target>
 </trans-unit>
 <trans-unit id="user-switcher.actions.current-user.label">
   <source>Current user &quot;<x id="0" equiv-text="${label}"/>&quot;</source>
@@ -12871,7 +12871,7 @@ till <x id="2" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&
 </trans-unit>
 <trans-unit id="user-switcher.toggle.tooltip">
   <source>Toggle user navigation menu</source>
-  <target>Växla användarens navigeringsmeny</target>
+  <target>Visa eller dölj användarens navigeringsmeny</target>
 </trans-unit>
 <trans-unit id="user-switcher.open.tooltip">
   <source>Open user navigation menu</source>
