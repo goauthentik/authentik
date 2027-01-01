@@ -1,4 +1,4 @@
-import "#components/ak-status-label";
+import "#elements/ak-status-label";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
 import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
 

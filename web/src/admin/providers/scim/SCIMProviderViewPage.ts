@@ -10,7 +10,7 @@ import "#admin/providers/scim/SCIMProviderUserList";
 import "#admin/providers/scim/SCIMResourceTypesCard";
 import "#admin/rbac/ak-rbac-object-permission-page";
 import "#admin/rbac/ObjectPermissionModal";
-import "#components/ak-status-label";
+import "#elements/ak-status-label";
 import "#admin/events/ObjectChangelog";
 import "#elements/Tabs";
 import "#elements/ak-mdx/index";

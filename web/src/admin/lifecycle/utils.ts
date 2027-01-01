@@ -1,7 +1,6 @@
-import "#components/ak-status-label";
+import "#elements/ak-status-label";
+import type { StatusLabel } from "#elements/ak-status-label";
 import { LitFC, LitPropertyRecord } from "#elements/types";
-
-import AkStatusLabel from "#components/ak-status-label";
 
 import { P4Disposition } from "#styles/patternfly/constants";
 
@@ -47,7 +46,7 @@ export interface OffboardingStatusProps {
 }
 
 export const OffboardingStatus: LitFC<OffboardingStatusProps> = ({ status }) => {
-    const props: LitPropertyRecord<AkStatusLabel> = match(status)
+    const props: LitPropertyRecord<StatusLabel> = match(status)
         .with(OffboardingStatusEnum.Completed, () => ({
             ".good": true,
             ".goodLabel": msg("Completed"),

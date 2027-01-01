@@ -3,7 +3,7 @@ import "#admin/policies/PolicyBindingForm";
 import "#admin/policies/ak-policy-wizard";
 import "#admin/rbac/ObjectPermissionModal";
 import "#admin/users/UserForm";
-import "#components/ak-status-label";
+import "#elements/ak-status-label";
 import "#elements/Tabs";
 import "#elements/ak-label";
 import "#elements/forms/DeleteBulkForm";

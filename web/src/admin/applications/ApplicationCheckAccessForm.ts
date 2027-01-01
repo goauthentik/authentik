@@ -1,4 +1,4 @@
-import "#components/ak-status-label";
+import "#elements/ak-status-label";
 import "#elements/events/LogViewer";
 import "#elements/forms/HorizontalFormElement";
 import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";

@@ -1,4 +1,4 @@
-import "#components/ak-status-label";
+import "#elements/ak-status-label";
 import "#elements/buttons/SpinnerButton/index";
 import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";
 

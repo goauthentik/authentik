@@ -84,16 +84,48 @@ describe("ak-label status", () => {
         expect(part(label, "icon").querySelector("i")!.getAttribute("aria-hidden")).toBe("true");
     });
 
-    it("warns on an unrecognized status and applies no color", async () => {
+    it.each(["bogus", "toString", "constructor"])(
+        "warns on an unrecognized status '%s' and applies no color",
+        async (status) => {
+            const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+            const label = await mount(html`<ak-label status=${status}>x</ak-label>`);
+
+            expect(warn).toHaveBeenCalledWith(expect.stringContaining(`'${status}'`));
+
+            expect([...part(label, "label").classList].some((c) => c.startsWith("status-"))).toBe(
+                false,
+            );
+
+            expect(part(label, "icon").querySelector("i")).toBeNull();
+            expect(part(label, "icon").classList.contains("has-content")).toBe(false);
+        },
+    );
+});
+
+describe("ak-label status warnings", () => {
+    it("warns once per status change, not once per render", async () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
         const label = await mount(html`<ak-label status="bogus">x</ak-label>`);
 
-        expect(warn).toHaveBeenCalledWith(expect.stringContaining("'bogus'"));
+        expect(warn).toHaveBeenCalledTimes(1);
 
-        expect([...part(label, "label").classList].some((c) => c.startsWith("status-"))).toBe(
-            false,
-        );
+        label.compact = true;
+        await label.updateComplete;
 
+        expect(warn).toHaveBeenCalledTimes(1);
+
+        label.status = "nonsense" as Label["status"];
+        await label.updateComplete;
+
+        expect(warn).toHaveBeenCalledTimes(2);
+    });
+
+    it("drops the status chrome when status is cleared", async () => {
+        const label = await mount(html`<ak-label status="danger">x</ak-label>`);
+        label.status = undefined;
+        await label.updateComplete;
+
+        expect(part(label, "label").classList.contains("status-red")).toBe(false);
         expect(part(label, "icon").querySelector("i")).toBeNull();
     });
 });
