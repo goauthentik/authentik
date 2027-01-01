@@ -1013,7 +1013,7 @@ msgstr "Användarväxling är inaktiverad."
 
 #: authentik/core/views/user_switch.py
 msgid "User switching disabled"
-msgstr "Användarväxling är inaktiverad"
+msgstr "Användarbyte är inaktiverat"
 
 #: authentik/crypto/api.py
 msgid "Subject-alt name"
@@ -1098,11 +1098,11 @@ msgstr "Nyckel-ID som genererats från den privata nyckeln"
 
 #: authentik/crypto/models.py
 msgid "Certificate-Key Pair"
-msgstr "Certifikat-nyckelpar"
+msgstr "Certifikatnyckelpar"
 
 #: authentik/crypto/models.py
 msgid "Certificate-Key Pairs"
-msgstr "Certifikat-nyckelpar"
+msgstr "Certifikatnyckelpar"
 
 #: authentik/crypto/models.py
 msgid "View Certificate-Key pair's certificate"
@@ -1137,7 +1137,7 @@ msgstr "Elliptiska kurvan {curve} stöds inte. Kurvor som stöds är {allowed}."
 
 #: authentik/endpoints/api/stages.py
 msgid "Selected connector is not compatible with this stage."
-msgstr "Den valda anslutningen är inte kompatibel med detta steg."
+msgstr "Den valda anslutningen är inte kompatibel med det här steget."
 
 #: authentik/endpoints/connectors/agent/api/connectors.py
 msgid "Selected platform not supported"
@@ -1145,7 +1145,7 @@ msgstr "Den valda plattformen stöds inte"
 
 #: authentik/endpoints/connectors/agent/api/connectors.py
 msgid "Token is expired"
-msgstr "Tokenen har gått ut"
+msgstr "Token har gått ut"
 
 #: authentik/endpoints/connectors/agent/api/connectors.py
 msgid "Invalid token for connector"
