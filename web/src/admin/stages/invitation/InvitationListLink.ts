@@ -10,9 +10,8 @@ import { globalAK } from "#common/global";
 
 import { AKElement } from "#elements/Base";
 import { modalInvoker } from "#elements/dialogs";
+import { renderLabel } from "#elements/renderLabel";
 import { SlottedTemplateResult } from "#elements/types";
-
-import { AKLabel } from "#components/ak-label";
 
 import { InvitationSendEmailForm } from "#admin/stages/invitation/InvitationSendEmailForm";
 
@@ -93,7 +92,7 @@ export class InvitationListLink extends AKElement {
         }
 
         return html`<ak-form-element-horizontal>
-            ${AKLabel(
+            ${renderLabel(
                 {
                     slot: "label",
                     className: "pf-c-form__group-label",

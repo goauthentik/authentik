@@ -9,8 +9,7 @@ import { aki } from "#common/api/client";
 
 import { ModelForm } from "#elements/forms/ModelForm";
 import { WithCapabilitiesConfig } from "#elements/mixins/capabilities";
-
-import { AKLabel } from "#components/ak-label";
+import { renderLabel } from "#elements/renderLabel";
 
 import { DesignationToLabel, LayoutToLabel } from "#admin/flows/utils";
 import { policyEngineModes } from "#admin/policies/PolicyEngineModes";
@@ -78,7 +77,7 @@ export class FlowForm extends WithCapabilitiesConfig(ModelForm<Flow, string>) {
             ></ak-slug-input>
 
             <ak-form-element-horizontal required name="designation">
-                ${AKLabel(
+                ${renderLabel(
                     {
                         slot: "label",
                         className: "pf-c-form__group-label",
@@ -148,7 +147,7 @@ export class FlowForm extends WithCapabilitiesConfig(ModelForm<Flow, string>) {
                 </p>
             </ak-form-element-horizontal>
             <ak-form-element-horizontal required name="authentication">
-                ${AKLabel(
+                ${renderLabel(
                     {
                         slot: "label",
                         className: "pf-c-form__group-label",
@@ -288,7 +287,7 @@ export class FlowForm extends WithCapabilitiesConfig(ModelForm<Flow, string>) {
             <ak-form-group label="${msg("Appearance settings")}">
                 <div class="pf-c-form">
                     <ak-form-element-horizontal required name="layout">
-                        ${AKLabel(
+                        ${renderLabel(
                             {
                                 slot: "label",
                                 className: "pf-c-form__group-label",

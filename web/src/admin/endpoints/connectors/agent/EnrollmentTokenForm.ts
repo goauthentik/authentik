@@ -8,8 +8,8 @@ import { dateTimeLocal } from "#common/temporal";
 
 import { ModelForm } from "#elements/forms/ModelForm";
 import { WithBrandConfig } from "#elements/mixins/branding";
+import { renderLabel } from "#elements/renderLabel";
 
-import { AKLabel } from "#components/ak-label";
 import { AKSearchSelect } from "#components/ak-search-select-field";
 
 import { deviceAccessGroupSource } from "#admin/common/search-sources";
@@ -144,7 +144,7 @@ export class EnrollmentTokenForm extends WithBrandConfig(ModelForm<EnrollmentTok
             ></ak-switch-input>
 
             <ak-form-element-horizontal name="expires">
-                ${AKLabel(
+                ${renderLabel(
                     {
                         slot: "label",
                         className: "pf-c-form__group-label",

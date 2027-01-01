@@ -4,10 +4,9 @@ import { aki } from "#common/api/client";
 import { PFSize } from "#common/enums";
 
 import { Form } from "#elements/forms/Form";
+import { renderLabel } from "#elements/renderLabel";
 import { ifPresent } from "#elements/utils/attributes";
 import { FocusTarget } from "#elements/utils/focus";
-
-import { AKLabel } from "#components/ak-label";
 
 import { CoreApi, UserPasswordSetRequest } from "@goauthentik/api";
 
@@ -111,7 +110,7 @@ export class UserPasswordForm extends Form<UserPasswordSetRequest> {
             }
 
             <ak-form-element-horizontal required name="password">
-                ${AKLabel(
+                ${renderLabel(
                     {
                         slot: "label",
                         className: "pf-c-form__group-label",

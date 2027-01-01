@@ -8,9 +8,8 @@ import "#elements/ak-alert";
 import { aki } from "#common/api/client";
 
 import { Level } from "#elements/ak-alert";
+import { renderLabel } from "#elements/renderLabel";
 import { SlottedTemplateResult } from "#elements/types";
-
-import { AKLabel } from "#components/ak-label";
 
 import { BaseStageForm } from "#admin/stages/BaseStageForm";
 import {
@@ -129,7 +128,7 @@ export class CaptchaStageForm extends BaseStageForm<CaptchaStage> {
 
     protected renderProviderSelector(): SlottedTemplateResult {
         return html`<ak-form-element-horizontal name="providerType">
-            ${AKLabel(
+            ${renderLabel(
                 {
                     slot: "label",
                     className: "pf-c-form__group-label",

@@ -7,9 +7,9 @@ import { groupBy } from "#common/utils";
 import { ModelForm } from "#elements/forms/ModelForm";
 import { RadioOption } from "#elements/forms/Radio";
 import { SearchSelectSource, withQuery } from "#elements/forms/SearchSelect/shared";
+import { renderLabel } from "#elements/renderLabel";
 import { SlottedTemplateResult } from "#elements/types";
 
-import { AKLabel } from "#components/ak-label";
 import { AKSearchSelect } from "#components/ak-search-select-field";
 
 import { AKFlowSearch } from "#admin/common/ak-flow-search/AKFlowSearch";
@@ -146,7 +146,7 @@ export class StageBindingForm extends ModelForm<FlowStageBinding, string> {
     protected override renderForm(): SlottedTemplateResult {
         return html`${this.renderTarget()}
             <ak-form-element-horizontal required name="stage">
-                ${AKLabel(
+                ${renderLabel(
                     {
                         slot: "label",
                         className: "pf-c-form__group-label",
@@ -165,7 +165,7 @@ export class StageBindingForm extends ModelForm<FlowStageBinding, string> {
                 })}
             </ak-form-element-horizontal>
             <ak-form-element-horizontal required name="order">
-                ${AKLabel(
+                ${renderLabel(
                     {
                         slot: "label",
                         className: "pf-c-form__group-label",

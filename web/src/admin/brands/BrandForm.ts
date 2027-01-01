@@ -13,9 +13,9 @@ import { DefaultBrand } from "#common/ui/config";
 import { ModelForm } from "#elements/forms/ModelForm";
 import type { SearchSelectChangeEvent } from "#elements/forms/SearchSelect/events";
 import { SearchSelectSource, withQuery } from "#elements/forms/SearchSelect/shared";
+import { renderLabel } from "#elements/renderLabel";
 import { DefaultFlowBackground } from "#elements/utils/images";
 
-import { AKLabel } from "#components/ak-label";
 import { AKSearchSelect } from "#components/ak-search-select-field";
 
 import { certificateSelector, tlsCertificateProvider } from "#admin/brands/Certificates";
@@ -201,7 +201,7 @@ export class BrandForm extends ModelForm<Brand, string> {
                     ></ak-text-input>
 
                     <ak-form-element-horizontal name="brandingCustomCss">
-                        ${AKLabel(
+                        ${renderLabel(
                             {
                                 slot: "label",
                                 className: "pf-c-form__group-label",
@@ -374,7 +374,7 @@ export class BrandForm extends ModelForm<Brand, string> {
                     </ak-form-element-horizontal>
 
                     <ak-form-element-horizontal name="attributes">
-                        ${AKLabel(
+                        ${renderLabel(
                             {
                                 slot: "label",
                                 className: "pf-c-form__group-label",

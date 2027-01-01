@@ -8,10 +8,9 @@ import PFInputGroup from "@patternfly/patternfly/components/InputGroup/input-gro
 import PFLogin from "@patternfly/patternfly/components/Login/login.css";
 import PFTitle from "@patternfly/patternfly/components/Title/title.css";
 
+import { renderFormErrors } from "#elements/forms/renderFormErrors";
+import { renderLabel } from "#elements/renderLabel";
 import { SlottedTemplateResult } from "#elements/types";
-
-import { AKFormErrors } from "#components/ak-field-errors";
-import { AKLabel } from "#components/ak-label";
 
 import { FlowUserDetails } from "#flow/FormStatic";
 import { BaseStage } from "#flow/stages/base";
@@ -50,7 +49,7 @@ export class AuthenticatorSMSStage extends BaseStage<
                 ${FlowUserDetails({ challenge: this.challenge })}
 
                 <div class="pf-c-form__group">
-                    ${AKLabel(
+                    ${renderLabel(
                         { required: true, htmlFor: "phone-number-input" },
                         msg("Phone number"),
                     )}
@@ -64,7 +63,7 @@ export class AuthenticatorSMSStage extends BaseStage<
                         class="pf-c-form-control"
                         required
                     />
-                    ${AKFormErrors({ errors: this.challenge.responseErrors?.phone_number })}
+                    ${renderFormErrors({ errors: this.challenge.responseErrors?.phone_number })}
                 </div>
                 ${this.renderNonFieldErrors()}
                 <fieldset class="ak-c-fieldset pf-c-form__group pf-m-action">
@@ -90,7 +89,7 @@ export class AuthenticatorSMSStage extends BaseStage<
             <form class="pf-c-form" @submit=${this.submitForm}>
                 ${FlowUserDetails({ challenge: this.challenge })}
                 <div class="pf-c-form__group">
-                    ${AKLabel({ required: true, htmlFor: "sms-code-input" }, msg("Code"))}
+                    ${renderLabel({ required: true, htmlFor: "sms-code-input" }, msg("Code"))}
                     <input
                         id="sms-code-input"
                         type="text"
@@ -103,7 +102,7 @@ export class AuthenticatorSMSStage extends BaseStage<
                         class="pf-c-form-control pf-m-monospace"
                         required
                     />
-                    ${AKFormErrors({ errors: this.challenge.responseErrors?.code })}
+                    ${renderFormErrors({ errors: this.challenge.responseErrors?.code })}
                 </div>
                 ${this.renderNonFieldErrors()}
                 <fieldset class="ak-c-fieldset pf-c-form__group pf-m-action">

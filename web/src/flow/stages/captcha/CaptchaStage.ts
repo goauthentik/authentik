@@ -8,8 +8,7 @@ import PFTitle from "@patternfly/patternfly/components/Title/title.css";
 import { pluckErrorDetail } from "#common/errors/network";
 
 import { akEmptyState } from "#elements/EmptyState";
-
-import { AKFormErrors, ErrorProp } from "#components/ak-field-errors";
+import { renderFormErrors, ErrorProp } from "#elements/forms/renderFormErrors";
 
 import { FlowUserDetails } from "#flow/FormStatic";
 import { BaseStage } from "#flow/stages/base";
@@ -253,7 +252,7 @@ export class CaptchaStage
         if (this.error) {
             return html`<ak-empty-state icon="fa-times" .defaultLabel=${false}>
                 <div>${msg("The CAPTCHA challenge failed to load.")}</div>
-                <div slot="body">${AKFormErrors({ errors: [this.error] })}</div></ak-empty-state
+                <div slot="body">${renderFormErrors({ errors: [this.error] })}</div></ak-empty-state
             >`;
         }
 

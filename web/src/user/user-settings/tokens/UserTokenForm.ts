@@ -4,8 +4,7 @@ import { aki } from "#common/api/client";
 import { dateTimeLocal } from "#common/temporal";
 
 import { ModelForm } from "#elements/forms/ModelForm";
-
-import { AKLabel } from "#components/ak-label";
+import { renderLabel } from "#elements/renderLabel";
 
 import { CoreApi, IntentEnum, Token } from "@goauthentik/api";
 
@@ -76,7 +75,7 @@ export class UserTokenForm extends ModelForm<Token, string> {
             ${
                 this.intent === IntentEnum.AppPassword
                     ? html`<ak-form-element-horizontal label=${msg("Expiring")} name="expires">
-                          ${AKLabel(
+                          ${renderLabel(
                               {
                                   slot: "label",
                                   className: "pf-c-form__group-label",

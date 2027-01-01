@@ -11,10 +11,9 @@ import PFTitle from "@patternfly/patternfly/components/Title/title.css";
 
 import { writeToClipboard } from "#common/clipboard";
 
+import { renderFormErrors } from "#elements/forms/renderFormErrors";
+import { renderLabel } from "#elements/renderLabel";
 import { SlottedTemplateResult } from "#elements/types";
-
-import { AKFormErrors } from "#components/ak-field-errors";
-import { AKLabel } from "#components/ak-label";
 
 import { FlowUserDetails } from "#flow/FormStatic";
 import { BaseStage } from "#flow/stages/base";
@@ -151,7 +150,7 @@ export class AuthenticatorTOTPStage extends BaseStage<
                     )}
                 </p>
                 <div class="pf-c-form__group">
-                    ${AKLabel(
+                    ${renderLabel(
                         {
                             "required": true,
                             "htmlFor": "totp-code-input",
@@ -172,7 +171,7 @@ export class AuthenticatorTOTPStage extends BaseStage<
                         spellcheck="false"
                         required
                     />
-                    ${AKFormErrors({ errors: this.challenge.responseErrors?.code })}
+                    ${renderFormErrors({ errors: this.challenge.responseErrors?.code })}
                 </div>
 
                 <fieldset class="ak-c-fieldset pf-c-form__group pf-m-action">

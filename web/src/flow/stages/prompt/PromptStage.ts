@@ -10,13 +10,12 @@ import PFInputGroup from "@patternfly/patternfly/components/InputGroup/input-gro
 import PFLogin from "@patternfly/patternfly/components/Login/login.css";
 import PFTitle from "@patternfly/patternfly/components/Title/title.css";
 
-import { WithCapabilitiesConfig } from "#elements/mixins/capabilities";
+import { renderFormErrors } from "#elements/forms/renderFormErrors";
 import "#flow/components/ak-prompt-showable-password";
 
+import { WithCapabilitiesConfig } from "#elements/mixins/capabilities";
+import { renderLabel } from "#elements/renderLabel";
 import { SlottedTemplateResult } from "#elements/types";
-
-import { AKFormErrors } from "#components/ak-field-errors";
-import { AKLabel } from "#components/ak-label";
 
 import { ShowablePasswordStyles } from "#flow/components/ak-prompt-showable-password";
 import { BaseStage } from "#flow/stages/base";
@@ -319,7 +318,7 @@ ${prompt.initialValue}</textarea>`;
             const errors = this.challenge?.responseErrors?.[prompt.fieldKey];
 
             return html`<div class="pf-c-form__group">
-                ${AKLabel(
+                ${renderLabel(
                     {
                         required: prompt.required,
                         htmlFor: `field-${prompt.fieldKey}`,
@@ -327,7 +326,7 @@ ${prompt.initialValue}</textarea>`;
                     prompt.label,
                 )}
                 ${this.renderPromptInner(prompt)} ${this.renderPromptHelpText(prompt)}
-                ${AKFormErrors({ errors })}
+                ${renderFormErrors({ errors })}
             </div>`;
         }
 

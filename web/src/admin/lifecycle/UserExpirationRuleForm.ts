@@ -13,9 +13,9 @@ import { userTypeToLabel } from "#common/labels";
 import { renderDialog } from "#elements/dialogs";
 import { ModelForm } from "#elements/forms/ModelForm";
 import { settleFormFields } from "#elements/forms/settle-form-fields";
+import { renderLabel } from "#elements/renderLabel";
 import { SlottedTemplateResult } from "#elements/types";
 
-import { AKLabel } from "#components/ak-label";
 import { AKSearchSelect } from "#components/ak-search-select-field";
 
 import { groupSource } from "#admin/common/search-sources";
@@ -318,7 +318,7 @@ export class UserExpirationRuleForm extends ModelForm<UserExpirationRule, string
             </ak-form-element-horizontal>
 
             <ak-form-element-horizontal required name="userTypes">
-                ${AKLabel(
+                ${renderLabel(
                     {
                         slot: "label",
                         className: "pf-c-form__group-label",

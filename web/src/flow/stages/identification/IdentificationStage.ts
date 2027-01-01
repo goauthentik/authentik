@@ -11,10 +11,9 @@ import PFInputGroup from "@patternfly/patternfly/components/InputGroup/input-gro
 import PFLogin from "@patternfly/patternfly/components/Login/login.css";
 import PFTitle from "@patternfly/patternfly/components/Title/title.css";
 
+import { renderFormErrors } from "#elements/forms/renderFormErrors";
+import { renderLabel } from "#elements/renderLabel";
 import { renderSourceIcon } from "#elements/sources/utils";
-
-import { AKFormErrors } from "#components/ak-field-errors";
-import { AKLabel } from "#components/ak-label";
 
 import { BaseStage } from "#flow/stages/base";
 import AutoRedirect from "#flow/stages/identification/controllers/AutoRedirectController";
@@ -368,10 +367,10 @@ export class IdentificationStage extends BaseStage<
         // prettier-ignore
         return html`${offerRecovery ? this.renderRecoveryMessage() : nothing}
             <div class="pf-c-form__group">
-                ${AKLabel({ required: true, htmlFor: inputID }, label)}
+                ${renderLabel({ required: true, htmlFor: inputID }, label)}
                 ${this.renderUidField(inputID, type, label, initialUserIdentification, passwordFields)}
                 ${rememberMeController?.renderToggleInput() ?? null}
-                ${AKFormErrors({ errors: challenge.responseErrors?.uid_field })}
+                ${renderFormErrors({ errors: challenge.responseErrors?.uid_field })}
             </div>
             ${passwordFields ? this.renderPasswordFields(challenge) : nothing}
             ${this.renderNonFieldErrors()}

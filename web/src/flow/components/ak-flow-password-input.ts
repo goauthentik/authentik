@@ -4,10 +4,9 @@ import PFFormControl from "@patternfly/patternfly/components/FormControl/form-co
 import PFInputGroup from "@patternfly/patternfly/components/InputGroup/input-group.css";
 
 import { AKElement } from "#elements/Base";
+import { renderFormErrors, ErrorProp } from "#elements/forms/renderFormErrors";
+import { renderLabel } from "#elements/renderLabel";
 import { isActiveElement, isFocusable } from "#elements/utils/focus";
-
-import { AKFormErrors, ErrorProp } from "#components/ak-field-errors";
-import { AKLabel } from "#components/ak-label";
 
 import { msg } from "@lit/localize";
 import { html, nothing } from "lit";
@@ -322,7 +321,7 @@ export class InputPassword extends AKElement {
     }
 
     render() {
-        return html`${AKLabel({ required: this.required, htmlFor: this.inputID }, this.label)}
+        return html`${renderLabel({ required: this.required, htmlFor: this.inputID }, this.label)}
             <div class="pf-c-form__group">
                 <div class="pf-c-form__group-control">
                     <div class="pf-c-input-group">
@@ -345,7 +344,7 @@ export class InputPassword extends AKElement {
 
                         ${this.renderVisibilityToggle()}
                     </div>
-                    ${AKFormErrors({ errors: this.errors })} ${this.renderHelperText()}
+                    ${renderFormErrors({ errors: this.errors })} ${this.renderHelperText()}
                 </div>
             </div>`;
     }
