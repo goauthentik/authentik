@@ -100,7 +100,7 @@ export class SCIMResourceTypesCard extends AKElement {
         }
 
         if (this.error) {
-            return html`<p>
+            return html`<p role="alert">
                 ${msg("Unable to load resource-type diagnostics. Try again.", {
                     id: "scim.resource-types.request.error",
                 })}
@@ -177,10 +177,10 @@ export class SCIMResourceTypesCard extends AKElement {
                         { id: "scim.resource-types.purpose.description" },
                     )}
                 </p>
-                ${this.renderResult()}
+                <div aria-live="polite" aria-busy=${this.loading}>${this.renderResult()}</div>
             </div>
             ${
-                this.result
+                this.result?.status === SCIMResourceTypeDiscoveryStatusEnum.Success
                     ? html`<ak-provider-scim-resource-types-table
                           .items=${this.result.resourceTypes}
                       >

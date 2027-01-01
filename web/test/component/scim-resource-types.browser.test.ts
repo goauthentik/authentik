@@ -42,6 +42,10 @@ function button(card: SCIMResourceTypesCard) {
     return card.shadowRoot!.querySelector("button")!;
 }
 
+function getTableRoot(card: SCIMResourceTypesCard) {
+    return card.shadowRoot!.querySelector("ak-provider-scim-resource-types-table")?.shadowRoot;
+}
+
 test("Fetches only on request and bypasses the cache when refreshed", async () => {
     const response = {
         ...result(),
@@ -65,13 +69,13 @@ test("Fetches only on request and bypasses the cache when refreshed", async () =
     expect(fetch).not.toHaveBeenCalled();
     expect(card.shadowRoot!.textContent).toContain("Not queried");
     button(card).click();
-    await expect.poll(() => card.shadowRoot!.textContent).toContain("/Users");
+    await expect.poll(() => getTableRoot(card)?.textContent).toContain("/Users");
     expect(fetch).toHaveBeenLastCalledWith({ id: 1, refresh: false });
     expect(card.shadowRoot!.textContent).toContain("(cached)");
-    card.shadowRoot!.querySelector("summary")!.click();
-    expect(card.shadowRoot!.querySelector("details")!.open).toBe(true);
-    expect(card.shadowRoot!.textContent).toContain("urn:example:enterprise");
-    expect(card.shadowRoot!.textContent).toContain("Required");
+    getTableRoot(card)!.querySelector<HTMLButtonElement>("button[aria-expanded='false']")!.click();
+    await expect.poll(() => getTableRoot(card)?.textContent).toContain("urn:example:enterprise");
+    expect(getTableRoot(card)!.querySelector("button[aria-expanded='true']")).not.toBeNull();
+    expect(getTableRoot(card)!.textContent).toContain("Required");
     button(card).click();
     await expect.poll(() => fetch.mock.calls.length).toBe(2);
     expect(fetch).toHaveBeenLastCalledWith({ id: 1, refresh: true });
@@ -93,14 +97,27 @@ test("Distinguishes an empty listing from unavailable discovery and failed reque
 
     const card = await mount();
     button(card).click();
-    await expect.poll(() => card.shadowRoot!.textContent).toContain("advertised no resource types");
+
+    await expect
+        .poll(() => getTableRoot(card)?.textContent)
+        .toContain("advertised no resource types");
+
+    expect(getTableRoot(card)!.querySelector("table")!.getAttribute("aria-label")).toContain(
+        "Advertised resource types",
+    );
+
     button(card).click();
     await expect.poll(() => card.shadowRoot!.textContent).toContain("HTTP 404");
-    expect(card.shadowRoot!.textContent).not.toContain("advertised no resource types");
+    expect(getTableRoot(card)).toBeUndefined();
     button(card).click();
     await expect.poll(() => card.shadowRoot!.textContent).toContain("HTTP 401");
+    expect(getTableRoot(card)).toBeUndefined();
     button(card).click();
-    await expect.poll(() => card.shadowRoot!.textContent).toContain("Unable to load");
+
+    await expect
+        .poll(() => card.shadowRoot!.querySelector("[role='alert']")?.textContent)
+        .toContain("Unable to load");
+
     expect(button(card).disabled).toBe(false);
     expect(fetch).toHaveBeenCalledTimes(4);
 });
@@ -117,14 +134,21 @@ test("Discards pending results when the selected provider changes", async () => 
     button(card).click();
     await card.updateComplete;
     expect(button(card).disabled).toBe(true);
+    const liveRegion = card.shadowRoot!.querySelector("[aria-live='polite']")!;
+    expect(liveRegion.getAttribute("aria-busy")).toBe("true");
     card.providerID = 2;
     await card.updateComplete;
+    expect(liveRegion.getAttribute("aria-busy")).toBe("false");
     pending.resolve({ ...result(), detail: "Old provider result" });
     await pending.promise;
     await card.updateComplete;
     expect(card.shadowRoot!.textContent).not.toContain("Old provider result");
     expect(card.shadowRoot!.textContent).toContain("Not queried");
     button(card).click();
-    await expect.poll(() => card.shadowRoot!.textContent).toContain("advertised no resource types");
+
+    await expect
+        .poll(() => getTableRoot(card)?.textContent)
+        .toContain("advertised no resource types");
+
     expect(fetch).toHaveBeenLastCalledWith({ id: 2, refresh: false });
 });
