@@ -1,8 +1,9 @@
 """Published RFC 8705 test vectors and the client certificate source."""
 
 from datetime import timedelta
-from urllib.parse import quote_plus
+from urllib.parse import quote, quote_plus
 
+from cryptography.hazmat.primitives.serialization import Encoding
 from django.test import RequestFactory, TestCase
 from django.utils import timezone
 from jwt.algorithms import ECAlgorithm
@@ -19,7 +20,9 @@ from authentik.enterprise.providers.oauth2.mtls import (
 from authentik.lib.config import CONFIG
 from authentik.providers.oauth2.mtls import PKI, SELF_SIGNED
 from authentik.providers.oauth2.tests.mtls import (
+    PROXY_SECRET,
     as_jwks,
+    header_source,
     issue_certificate,
     proxy_headers,
     tls_peer_headers,
@@ -72,12 +75,45 @@ class TestCertificateSource(TestCase):
 
     def test_header_source_ignores_handshake(self):
         """A proxy's own TLS client certificate must not stand in for the client's."""
-        with CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER):
+        with header_source():
             self.assertIsNone(self.thumbprint(**tls_peer_headers(self.proxy_cert)))
             expected = self.thumbprint(**proxy_headers(self.client_cert))
             self.assertIsNotNone(expected)
             both = tls_peer_headers(self.proxy_cert) | proxy_headers(self.client_cert)
             self.assertEqual(self.thumbprint(**both), expected)
+
+    def test_header_source_requires_proxy_secret(self):
+        """Any host in the trusted proxy CIDRs can set SSL-Client-Cert, but only the proxy
+        knows the secret."""
+        with header_source():
+            self.assertIsNotNone(self.thumbprint(**proxy_headers(self.client_cert)))
+            self.assertIsNone(self.thumbprint(**proxy_headers(self.client_cert, secret=None)))
+            self.assertIsNone(self.thumbprint(**proxy_headers(self.client_cert, secret="wrong")))
+            self.assertIsNone(
+                self.thumbprint(**proxy_headers(self.client_cert, secret=PROXY_SECRET + "x"))
+            )
+        with CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER):
+            # Unset, the secret can't be matched, even by an empty header.
+            self.assertIsNone(self.thumbprint(**proxy_headers(self.client_cert, secret="")))
+            self.assertEqual(supported_auth_methods(), [])
+            short = "s" * 31
+            with CONFIG.patch("oauth2.mtls_proxy_secret", short):
+                self.assertIsNone(self.thumbprint(**proxy_headers(self.client_cert, secret=short)))
+                self.assertEqual(supported_auth_methods(), [])
+
+    def test_header_source_rejects_malformed_and_multiple(self):
+        """Only a single well-formed PEM can be one client's leaf certificate."""
+        with header_source():
+            self.assertIsNotNone(self.thumbprint(**proxy_headers(self.client_cert)))
+            headers = proxy_headers(self.client_cert)
+            headers["SSL-Client-Cert"] = "not-a-certificate"
+            self.assertIsNone(self.thumbprint(**headers))
+            headers["SSL-Client-Cert"] = ""
+            self.assertIsNone(self.thumbprint(**headers))
+            _, second = issue_certificate("second")
+            combined = proxy_headers(self.client_cert)
+            combined["SSL-Client-Cert"] += "," + quote(second.public_bytes(Encoding.PEM), safe="")
+            self.assertIsNone(self.thumbprint(**combined))
 
     def test_unknown_source(self):
         with CONFIG.patch("oauth2.mtls_certificate_source", "x-forwarded-client-cert"):
@@ -88,7 +124,7 @@ class TestCertificateSource(TestCase):
     def test_supported_auth_methods(self):
         """The router's TLS listener only accepts certificates from the brand's authorities."""
         self.assertEqual(supported_auth_methods(), [PKI])
-        with CONFIG.patch("oauth2.mtls_certificate_source", SOURCE_HEADER):
+        with header_source():
             self.assertEqual(supported_auth_methods(), [PKI, SELF_SIGNED])
 
 
