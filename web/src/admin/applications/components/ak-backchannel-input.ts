@@ -2,10 +2,8 @@ import "#admin/applications/ak-provider-table";
 import "#elements/forms/HorizontalFormElement";
 import "#elements/chips/Chip";
 import "#elements/chips/ChipGroup";
-import "#elements/forms/Form";
 import { AKElement } from "#elements/Base";
-import { renderModal } from "#elements/dialogs";
-import { AKFormSubmitEvent } from "#elements/forms/Form";
+import { modalInvoker, TableSelectModal } from "#elements/dialogs";
 import { SlottedTemplateResult } from "#elements/types";
 
 import { Provider } from "@goauthentik/api";
@@ -60,25 +58,13 @@ export class AkBackchannelProvidersInput extends AKElement {
     @property({ type: String })
     public help = "";
 
-    protected openSelectBackchannelProvidersModal = () => {
-        return renderModal(html`
-            <ak-form
-                headline=${this.label}
-                submit-label=${msg("Confirm")}
-                @submit=${(event: AKFormSubmitEvent<Provider[]>) => {
-                    const providers = event.target.toJSON();
+    #renderBackchannelProvidersTable = () =>
+        html`<ak-provider-table
+            backchannel
+            .selectedMap=${new Map(this.providers.map((provider) => [provider.pk, provider]))}
+        ></ak-provider-table>`;
 
-                    this.confirm(providers);
-                }}
-            >
-                ${this.help ? html`<p class="pf-c-form__helper-text">${this.help}</p>` : nothing}
-                <ak-provider-table
-                    backchannel
-                    .selectedMap=${new Map(this.providers.map((provider) => [provider.pk, provider]))}
-                ></ak-provider-table>
-            </ak-form>
-        `);
-    };
+    #confirmBackchannelProviders = (providers: Provider[]) => this.confirm(providers);
 
     render() {
         const renderOneChip = (provider: Provider) =>
@@ -89,20 +75,31 @@ export class AkBackchannelProvidersInput extends AKElement {
                 >${provider.name}</ak-chip
             >`;
 
+        const selectModalProps = {
+            headline: this.label,
+            help: this.help || null,
+            renderTable: this.#renderBackchannelProvidersTable,
+            onConfirm: this.#confirmBackchannelProviders,
+        };
+
         return html`
             <ak-form-element-horizontal label=${this.label} name=${this.name}>
                 <div class="pf-c-input-group">
                     <button
                         class="pf-c-button pf-m-control"
                         type="button"
-                        @click=${this.openSelectBackchannelProvidersModal}
+                        aria-haspopup="dialog"
+                        aria-label=${msg("Select backchannel providers", {
+                            id: "applications.backchannel-providers.select.aria-label",
+                        })}
+                        ${modalInvoker(TableSelectModal, selectModalProps)}
                     >
                         ${this.tooltip ? this.tooltip : nothing}
                         <i class="fas fa-plus" aria-hidden="true"></i>
                     </button>
                     <div class="pf-c-form-control">
                         <ak-chip-group
-                            @click=${this.openSelectBackchannelProvidersModal}
+                            ${modalInvoker(TableSelectModal, selectModalProps)}
                             placeholder=${msg("Select one or more backchannel providers...")}
                             >${map(this.providers, renderOneChip)}</ak-chip-group
                         >

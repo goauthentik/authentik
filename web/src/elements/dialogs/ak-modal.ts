@@ -11,14 +11,16 @@ import PFTitle from "@patternfly/patternfly/components/Title/title.css";
 import { PFSize } from "#common/enums";
 
 import { AKElement } from "#elements/Base";
-import { DialogInit, renderDialog } from "#elements/dialogs";
 import {
+    DialogInit,
     isTransclusionElement,
     TransclusionChildElement,
     TransclusionParentElement,
     TransclusionParentSymbol,
 } from "#elements/dialogs/shared";
+import { renderDialog } from "#elements/dialogs/utils";
 import { SlottedTemplateResult } from "#elements/types";
+import { ifPresent } from "#elements/utils/attributes";
 
 import { ConsoleLogger, Logger } from "#logger/browser";
 
@@ -66,7 +68,7 @@ export class AKModal extends AKElement implements TransclusionParentElement {
      * @returns A promise that resolves when the modal is closed.
      * @see {@linkcode renderDialog} for the underlying implementation.
      */
-    public static showModal(init?: DialogInit) {
+    public static showModal(init?: DialogInit): Promise<void> {
         return renderDialog(new this(), init);
     }
 
@@ -163,7 +165,7 @@ export class AKModal extends AKElement implements TransclusionParentElement {
     /**
      * Show the modal, rendering its contents.
      */
-    public show() {
+    public show(): void {
         const dialogElement = this.parentElement;
 
         if (!dialogElement) {
@@ -183,7 +185,7 @@ export class AKModal extends AKElement implements TransclusionParentElement {
      *
      * @param returnValue The return value for the dialog, if any.
      */
-    public close(returnValue?: string) {
+    public close(returnValue?: string): void {
         const dialogElement = this.parentElement;
 
         if (!dialogElement) {
@@ -213,18 +215,20 @@ export class AKModal extends AKElement implements TransclusionParentElement {
      *
      * This is useful for simplifying adding and removing event listeners.
      */
-    public showListener = () => {
+    public showListener = (): void => {
         this.requestUpdate();
         this.show();
     };
 
     #closing = false;
 
+    #submitted = false;
+
     /**
      * Delegate the close action to the parent dialog element,
      * ensuring that the correct event listeners are triggered and the modal is properly closed.
      */
-    protected delegateClose(returnValue?: string, event?: TransitionEvent) {
+    protected delegateClose(returnValue?: string, event?: TransitionEvent): void {
         if (this.#closing) {
             return;
         }
@@ -238,9 +242,14 @@ export class AKModal extends AKElement implements TransclusionParentElement {
             return;
         }
 
-        this.logger.debug("Delegating close to parent dialog", { returnValue, event });
+        const effectiveReturnValue = this.#submitted ? "submitted" : returnValue;
 
-        this.parentElement.close(returnValue);
+        this.logger.debug("Delegating close to parent dialog", {
+            returnValue: effectiveReturnValue,
+            event,
+        });
+
+        this.parentElement.close(effectiveReturnValue);
         this.#closing = false;
     }
 
@@ -249,10 +258,16 @@ export class AKModal extends AKElement implements TransclusionParentElement {
      * depending on the parent {@linkcode HTMLDialogElement.closedBy} property,
      * may close the dialog when a form inside the modal is submitted.
      */
-    public submitListener = (_event: SubmitEvent) => {
+    public submitListener = (_event: SubmitEvent): void => {
         const { closedBy } = this.parentElement ?? {};
 
-        if (closedBy === "node" || closedBy === "closerequest") {
+        if (closedBy === "none" || closedBy === "closerequest") {
+            this.#submitted = true;
+
+            if (this.parentElement) {
+                this.parentElement.returnValue = "submitted";
+            }
+
             return;
         }
 
@@ -264,7 +279,7 @@ export class AKModal extends AKElement implements TransclusionParentElement {
      *
      * This is useful for simplifying adding and removing event listeners.
      */
-    public closeListener = (_event?: Event) => {
+    public closeListener = (_event?: Event): void => {
         this.close("close");
     };
 
@@ -277,7 +292,7 @@ export class AKModal extends AKElement implements TransclusionParentElement {
      * A stable reference to the dialog's pointerdown event listener, which records where a
      * click starts for {@linkcode backdropClickListener}.
      */
-    protected backdropPointerDownListener = (event: PointerEvent) => {
+    protected backdropPointerDownListener = (event: PointerEvent): void => {
         this.#pressedOnBackdrop = event.target === this.parentElement;
     };
 
@@ -291,7 +306,7 @@ export class AKModal extends AKElement implements TransclusionParentElement {
      *   text in a field, fires "click" on the nearest element containing both points: the dialog
      *   itself. Only a press that also started on the backdrop closes the dialog.
      */
-    protected backdropClickListener = (event: Event) => {
+    protected backdropClickListener = (event: Event): void => {
         if (event.target !== this.parentElement || !this.#pressedOnBackdrop) {
             return;
         }
@@ -471,7 +486,7 @@ export class AKModal extends AKElement implements TransclusionParentElement {
      * The internal render method, including the close button and header, which are common to all
      * modals.
      */
-    protected renderInternal() {
+    protected renderInternal(): unknown {
         if (!this.shouldRenderModalContent()) {
             return super.render();
         }
@@ -600,6 +615,21 @@ export class AKModal extends AKElement implements TransclusionParentElement {
     }
 
     //#endregion
+}
+
+/**
+ * Renders a modal dialog with the given template.
+ *
+ * @param renderable The template to render inside the modal.
+ * @param init Initialization options for the modal.
+ *
+ * @returns A promise that resolves when the modal is closed.
+ */
+export function renderModal(renderable: unknown, init?: DialogInit): Promise<void> {
+    return renderDialog(
+        html`<ak-modal size=${ifPresent(init?.size)}>${renderable}</ak-modal>`,
+        init,
+    );
 }
 
 declare global {

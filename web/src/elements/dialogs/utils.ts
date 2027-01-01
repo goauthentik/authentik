@@ -2,15 +2,13 @@
  * @file Modal and dialog rendering utilities.
  */
 
-import "#elements/dialogs/ak-modal";
 import { AKRefreshEvent } from "#common/events";
 
 import { DialogInit } from "#elements/dialogs/shared";
 import { findMessageContainer } from "#elements/messages/MessageContainer";
 import { RouterNavigateEvent } from "#elements/router/core/navigation";
-import { ifPresent } from "#elements/utils/attributes";
 
-import { html, render } from "lit";
+import { render } from "lit";
 
 //#region Rendering
 
@@ -200,21 +198,6 @@ export function renderDialog(
     setDialogCountAttribute(1, ownerDocument);
 
     return resolvers.promise;
-}
-
-/**
- * Renders a modal dialog with the given template.
- *
- * @param renderable The template to render inside the modal.
- * @param init Initialization options for the modal.
- *
- * @returns A promise that resolves when the modal is closed.
- */
-export function renderModal(renderable: unknown, init?: DialogInit): Promise<void> {
-    return renderDialog(
-        html`<ak-modal size=${ifPresent(init?.size)}>${renderable}</ak-modal>`,
-        init,
-    );
 }
 
 //#endregion

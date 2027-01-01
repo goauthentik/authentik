@@ -21,8 +21,8 @@ import { APIMessage, MessageLevel } from "#common/messages";
 import { plural } from "#common/ui/locale/plurals";
 import { formatDisambiguatedUserDisplayName } from "#common/users";
 
-import { IconEditButton, renderModal } from "#elements/dialogs";
-import { AKFormSubmitEvent, Form } from "#elements/forms/Form";
+import { IconEditButton, modalInvoker, renderModal, TableSelectModal } from "#elements/dialogs";
+import { Form } from "#elements/forms/Form";
 import { WithBrandConfig } from "#elements/mixins/branding";
 import { WithCapabilitiesConfig } from "#elements/mixins/capabilities";
 import { toAdminInterface } from "#elements/router/core/interfaces";
@@ -112,29 +112,16 @@ export class AddRelatedUserForm extends Form<{ users: number[] }> {
         return data;
     }
 
-    #groupMemberSubmitListener = (event: AKFormSubmitEvent<User[]>) => {
+    #renderUserTable = () => html`<ak-group-member-table></ak-group-member-table>`;
+
+    #confirmUsers = (users: User[]) => {
         const pending = new Map(this.usersToAdd.map((user) => [user.pk, user]));
 
-        for (const user of event.target.toJSON()) {
+        for (const user of users) {
             pending.set(user.pk, user);
         }
 
         this.usersToAdd = Array.from(pending.values());
-    };
-
-    protected openUserSelectionModal = (event?: Event) => {
-        if (event?.defaultPrevented) {
-            return;
-        }
-
-        return renderModal(html`
-            <ak-form
-                headline=${msg("Select users")}
-                submit-label=${msg("Confirm")}
-                @submit=${this.#groupMemberSubmitListener}
-                ><ak-group-member-table></ak-group-member-table>
-            </ak-form>
-        `);
     };
 
     //#region Rendering
@@ -143,6 +130,12 @@ export class AddRelatedUserForm extends Form<{ users: number[] }> {
         // TODO: The `form-control-sibling` container is a workaround to get the
         // table to allow the table to appear as an inline-block element next to the input group.
         // This should be fixed by moving the `@container` query off `:host`.
+
+        const selectModalProps = {
+            headline: msg("Select users"),
+            renderTable: this.#renderUserTable,
+            onConfirm: this.#confirmUsers,
+        };
 
         return html`<ak-form-element-horizontal name="users">
             ${AKLabel(
@@ -161,7 +154,7 @@ export class AddRelatedUserForm extends Form<{ users: number[] }> {
                         id="assign-users-button"
                         aria-haspopup="dialog"
                         aria-label=${msg("Open user selection dialog")}
-                        @click=${this.openUserSelectionModal}
+                        ${modalInvoker(TableSelectModal, selectModalProps)}
                     >
                         <pf-tooltip position="right" content=${msg("Add users")}>
                             <i class="fas fa-plus" aria-hidden="true"></i>
@@ -170,7 +163,7 @@ export class AddRelatedUserForm extends Form<{ users: number[] }> {
                 </div>
                 <div class="pf-c-form-control">
                     <ak-chip-group
-                        @click=${this.openUserSelectionModal}
+                        ${modalInvoker(TableSelectModal, selectModalProps)}
                         placeholder=${msg("Select one or more users to assign...")}
                         >${this.usersToAdd.map((user) => {
                             return html`<ak-chip
