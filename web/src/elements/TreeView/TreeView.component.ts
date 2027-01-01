@@ -14,7 +14,7 @@ import { msg } from "@lit/localize";
 import { html, LitElement } from "lit";
 import { property } from "lit/decorators.js";
 
-//#region Tree View Node
+//#region Tree View
 
 /**
  * @fires ak-refresh - When a node is selected
@@ -23,7 +23,7 @@ import { property } from "lit/decorators.js";
  *   with `{ path }` in its detail.
  * @element ak-treeview
  * @summary A collapsible folder tree built from a flat list of separator-delimited paths.
- * &
+ *
  * @attr {string} label - Accessible name for the tree
  * @attr {string} default-active-path - Path of the node to select, and open the way to, on load
  *

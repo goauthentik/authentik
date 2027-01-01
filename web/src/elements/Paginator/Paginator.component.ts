@@ -179,10 +179,18 @@ export class Paginator extends LitElement {
     }
 
     protected renderTotalItems(start: number, end: number, total: number) {
+        const formatter = Intl.NumberFormat(document.documentElement.lang || undefined, {
+            style: "decimal",
+        });
+
         return html`<div part="total-count">
-            ${msg(html`<b>${start} - ${end}</b> of <b>${total}</b>`, {
-                id: "pagination.total-count.summary",
-            })}
+            ${msg(
+                html`<b>${formatter.format(start)} - ${formatter.format(end)}</b> of
+                    <b>${formatter.format(total)}</b>`,
+                {
+                    id: "pagination.total-count.summary",
+                },
+            )}
         </div>`;
     }
 

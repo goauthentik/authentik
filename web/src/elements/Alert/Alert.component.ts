@@ -16,9 +16,11 @@ export enum Level {
     Danger = "danger",
 }
 
-export const levelNames = ["warning", "info", "success", "danger"];
+export const levelNames = ["warning", "info", "success", "danger"] as const;
 
-export type Levels = (typeof levelNames)[number];
+export type LevelName = (typeof levelNames)[number];
+
+export type Levels = LevelName | `pf-m-${LevelName}`;
 
 /**
  * @element ak-alert
@@ -61,7 +63,7 @@ export class Alert extends LitElement {
 
     protected override willUpdate(changed: PropertyValues<this>) {
         if (changed.has("level") && this.level?.startsWith("pf-m-")) {
-            this.level = this.level.slice("pf-m-".length);
+            this.level = this.level.slice("pf-m-".length) as Levels;
         }
     }
 

@@ -3,7 +3,6 @@
  */
 
 :root {
-    /* These colors change globally when dark mode is active; no dark block required. */
     --ak-c-tree-view--PaddingTop: var(--pf-global--spacer--sm);
     --ak-c-tree-view--PaddingBottom: var(--pf-global--spacer--sm);
 
@@ -44,4 +43,11 @@
     --ak-c-tree-view__guide--ZIndex: var(--pf-global--ZIndex--xs);
     --ak-c-tree-view__guide--node--Width: 1rem;
     --ak-c-tree-view__guide--node--Top: 1.125rem;
+}
+
+html[data-theme="dark"],
+html[theme="dark"],
+.ak-t-dark {
+    --ak-c-tree-view__node--hover--BackgroundColor: var(--pf-global--BackgroundColor--300);
+    --ak-c-tree-view__node--focus--BackgroundColor: var(--pf-global--BackgroundColor--300);
 }
