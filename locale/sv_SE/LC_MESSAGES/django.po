@@ -3660,12 +3660,12 @@ msgstr "Egenskapsmappningar för dynamisk klientregistrering"
 #: authentik/providers/oauth2/tasks.py
 msgid "Send a back-channel logout request to the registered client"
 msgstr ""
-"Skicka en backchannel-utloggningsbegäran till den registrerade klienten"
+"Skicka en utloggningsbegäran via bakkanalen till den registrerade klienten"
 
 #: authentik/providers/oauth2/tasks.py
 msgid "Handle backchannel logout notifications dispatched via signal"
 msgstr ""
-"Hantera aviseringar om utloggning via bakkanal som skickas med signal."
+"Hantera aviseringar om utloggning via bakkanalen som skickas med signaler"
 
 #: authentik/providers/oauth2/templates/if/oauth_form_post.html
 #: authentik/providers/saml/templates/if/saml_form_post.html
@@ -3953,7 +3953,8 @@ msgstr "SLS-URL"
 
 #: authentik/providers/saml/models.py
 msgid "Single Logout Service URL where the logout response should be sent."
-msgstr "URL till Single Logout Service dit utloggningssvaret ska skickas."
+msgstr ""
+"URL till tjänsten för gemensam utloggning dit utloggningssvaret ska skickas."
 
 #: authentik/providers/saml/models.py
 msgid "SLS Binding"
@@ -3975,10 +3976,10 @@ msgid ""
 "sends logout requests directly from the server without user interaction "
 "(requires POST SLS binding)."
 msgstr ""
-"Utloggningsmetod. Frontchannel-iframe läser in alla utloggnings-URL:er "
-"samtidigt i dolda iframes. Inbyggd frontchannel-utloggning använder den "
-"aktiva webbläsarfliken för att skicka POST-begäranden och omdirigera till "
-"leverantörer. Backchannel skickar utloggningsbegäranden direkt från servern "
+"Utloggningsmetod. Frontkanal med iframe läser in alla utloggnings-URL:er "
+"samtidigt i dolda iframes. Inbyggd frontkanal använder den aktiva "
+"webbläsarfliken för att skicka POST-begäranden och omdirigera till "
+"leverantörer. Bakkanalen skickar utloggningsbegäranden direkt från servern "
 "utan användarinteraktion (kräver POST-bindning för SLS)."
 
 #: authentik/providers/saml/models.py
