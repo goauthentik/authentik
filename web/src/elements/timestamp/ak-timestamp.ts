@@ -39,7 +39,7 @@ export class AKTimestamp extends AKElement {
     public visible = false;
 
     @localeCode()
-    public activeLanguageTag = "en";
+    public activeLanguageTag!: Intl.UnicodeBCP47LocaleIdentifier;
 
     @property({ type: Boolean, attribute: "hide-elapsed" })
     public hideElapsed: boolean = false;

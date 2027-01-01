@@ -39,7 +39,7 @@ export abstract class StatusRollupCard<K extends string> extends AdminStatusCard
     ];
 
     @localeCode()
-    public activeLanguageTag = "en";
+    public activeLanguageTag!: Intl.UnicodeBCP47LocaleIdentifier;
 
     /**
      * All states in severity order, mapped to label and color.
