@@ -2830,7 +2830,7 @@ msgstr "Kubernetes-tjänsteanslutning"
 
 #: authentik/outposts/models.py
 msgid "Kubernetes Service-Connections"
-msgstr "Kubernetes-tjänstanslutningar"
+msgstr "Kubernetes-tjänsteanslutningar"
 
 #: authentik/outposts/models.py
 msgid ""
@@ -2874,7 +2874,7 @@ msgstr "Skicka uppdatering till utpost"
 
 #: authentik/outposts/tasks.py
 msgid "Checks the local environment and create Service connections."
-msgstr "Kontrollerar den lokala miljön och skapar tjänstanslutningar."
+msgstr "Kontrollerar den lokala miljön och skapar tjänsteanslutningar."
 
 #: authentik/outposts/tasks.py
 msgid "Terminate session on all outposts."
@@ -3082,7 +3082,7 @@ msgstr "Rensa mätvärden för policyns cache"
 
 #: authentik/policies/password/models.py
 msgid "How many times the password hash is allowed to be on haveibeenpwned"
-msgstr "Hur många gånger lösenordets hash får förekomma på haveibeenpwned"
+msgstr "Hur många gånger lösenordets hash får förekomma på Have I Been Pwned"
 
 #: authentik/policies/password/models.py
 msgid ""
@@ -3113,7 +3113,7 @@ msgstr "Lösenordspolicyer"
 
 #: authentik/policies/reputation/api.py
 msgid "Either IP or Username must be checked"
-msgstr "IP-adress eller användarnamn måste kontrolleras"
+msgstr "Minst en av IP-adress och användarnamn måste kontrolleras"
 
 #: authentik/policies/reputation/models.py
 msgid "Reputation Policy"
