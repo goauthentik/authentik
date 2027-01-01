@@ -652,7 +652,7 @@
 </trans-unit>
 <trans-unit id="s713d147e1761d0f0">
   <source>Up-to-date!</source>
-  <target>Aktuell!</target>
+  <target>Uppdaterad!</target>
 </trans-unit>
 <trans-unit id="s00bcaadd620a11f8">
   <source>Latest version unknown</source>
@@ -664,11 +664,11 @@
 </trans-unit>
 <trans-unit id="s341ab68d4130de20">
   <source>No workers connected. Background tasks will not run.</source>
-  <target>Inga arbetarprocesser är anslutna. Bakgrundsuppgifter körs inte.</target>
+  <target>Inga arbetsprocesser är anslutna. Bakgrundsuppgifter körs inte.</target>
 </trans-unit>
 <trans-unit id="s82cced87e15e0665">
   <source>Worker with incorrect version connected.</source>
-  <target>En arbetarprocess med fel version är ansluten.</target>
+  <target>En arbetsprocess med fel version är ansluten.</target>
 </trans-unit>
 <trans-unit id="s98327528f00365a7">
   <source>Failed to fetch data.</source>
@@ -884,11 +884,11 @@
 </trans-unit>
 <trans-unit id="sfd81bd296e2f7585">
   <source>Submit action</source>
-  <target>Skicka åtgärd</target>
+  <target>Skicka</target>
 </trans-unit>
 <trans-unit id="s5baec8151f4a4433">
   <source>Cancel action</source>
-  <target>Avbryt åtgärd</target>
+  <target>Avbryt</target>
 </trans-unit>
 <trans-unit id="sbcdf61483337948a">
   <source>Successfully updated schedule.</source>
@@ -1028,7 +1028,7 @@
 </trans-unit>
 <trans-unit id="s2139d19009989a19">
   <source>Successful tasks</source>
-  <target>Lyckade uppgifter</target>
+  <target>Uppgifter som lyckats</target>
 </trans-unit>
 <trans-unit id="s0787cd9eab5aa6e3">
   <source>Error tasks</source>
