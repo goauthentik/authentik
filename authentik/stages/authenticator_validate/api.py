@@ -28,7 +28,7 @@ class AuthenticatorValidateStageSerializer(StageSerializer):
                 )
         return value
 
-    class Meta:
+    class Meta(StageSerializer.Meta):
         model = AuthenticatorValidateStage
         fields = StageSerializer.Meta.fields + [
             "not_configured_action",

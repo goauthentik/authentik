@@ -17,7 +17,7 @@ from authentik.stages.authenticator_static.models import (
 class AuthenticatorStaticStageSerializer(StageSerializer):
     """AuthenticatorStaticStage Serializer"""
 
-    class Meta:
+    class Meta(StageSerializer.Meta):
         model = AuthenticatorStaticStage
         fields = StageSerializer.Meta.fields + [
             "configure_flow",

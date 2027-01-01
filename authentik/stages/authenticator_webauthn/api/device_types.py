@@ -9,7 +9,7 @@ from authentik.stages.authenticator_webauthn.models import WebAuthnDeviceType
 class WebAuthnDeviceTypeSerializer(StageSerializer):
     """WebAuthnDeviceType Serializer"""
 
-    class Meta:
+    class Meta(StageSerializer.Meta):
         model = WebAuthnDeviceType
         fields = [
             "aaguid",

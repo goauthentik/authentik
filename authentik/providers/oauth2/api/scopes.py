@@ -21,7 +21,7 @@ class ScopeMappingSerializer(PropertyMappingSerializer):
 
     scope_name = CharField(help_text="Scope name requested by the client", validators=[no_space])
 
-    class Meta:
+    class Meta(PropertyMappingSerializer.Meta):
         model = ScopeMapping
         fields = PropertyMappingSerializer.Meta.fields + [
             "scope_name",

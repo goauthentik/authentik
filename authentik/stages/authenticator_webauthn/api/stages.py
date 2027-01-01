@@ -15,7 +15,7 @@ class AuthenticatorWebAuthnStageSerializer(StageSerializer):
         source="device_type_restrictions", many=True, read_only=True
     )
 
-    class Meta:
+    class Meta(StageSerializer.Meta):
         model = AuthenticatorWebAuthnStage
         fields = StageSerializer.Meta.fields + [
             "configure_flow",

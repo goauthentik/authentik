@@ -10,7 +10,7 @@ from authentik.providers.saml.models import SAMLPropertyMapping
 class SAMLPropertyMappingSerializer(PropertyMappingSerializer):
     """SAMLPropertyMapping Serializer"""
 
-    class Meta:
+    class Meta(PropertyMappingSerializer.Meta):
         model = SAMLPropertyMapping
         fields = PropertyMappingSerializer.Meta.fields + [
             "saml_name",

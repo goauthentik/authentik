@@ -40,7 +40,7 @@ class TokenModelSerializer(ExpiringBaseGrantModelSerializer):
         """Get the token's id_token as JSON String"""
         return dumps(instance.id_token.to_dict(), indent=4)
 
-    class Meta:
+    class Meta(ExpiringBaseGrantModelSerializer.Meta):
         model = RefreshToken
         fields = [
             "pk",
