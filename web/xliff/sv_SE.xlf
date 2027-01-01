@@ -10058,7 +10058,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s272aa39ee16e3fe7">
   <source>If no explicit authorization redirect URIs are specified, the first successfully used authorization redirect URI will be saved.</source>
-  <target>Om inga explicita URI:er för omdirigering efter auktorisering anges sparas den första URI för omdirigering efter auktorisering som används framgångsrikt.</target>
+  <target>Om inga URI:er för omdirigering efter auktorisering anges sparas den första som används med framgång.</target>
 </trans-unit>
 <trans-unit id="s49cafb32ed1d0d2b">
   <source>Post Logout</source>
@@ -10074,7 +10074,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s0e54649b37607548">
   <source>Successfully connected user.</source>
-  <target>Användaren anslöts.</target>
+  <target>Källan kopplades till användaren.</target>
 </trans-unit>
 <trans-unit id="sf5c3def20e22e0ac">
   <source>The unique identifier of this object in LDAP, the value of the &apos;<x id="0" equiv-text="${this.source?.objectUniquenessField}"/>&apos; attribute.</source>
