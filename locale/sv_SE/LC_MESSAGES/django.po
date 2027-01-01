@@ -1884,8 +1884,8 @@ msgid ""
 "Dispatch syncs for a related object (memberships) for Google Workspace "
 "providers."
 msgstr ""
-"Skicka ut synkroniseringar för ett relaterat objekt (medlemskap) till Google"
-" Workspace-leverantörer."
+"Köa synkronisering av ett relaterat objekt (medlemskap) för Google "
+"Workspace-leverantörer."
 
 #: authentik/enterprise/providers/microsoft_entra/models.py
 msgid "Microsoft Entra Provider User"
