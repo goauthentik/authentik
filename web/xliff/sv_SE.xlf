@@ -13447,11 +13447,11 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="policies.bindings.dry-run.view-results.label">
   <source>View dry-run results</source>
-  <target>Visa resultat från testkörning</target>
+  <target>Visa resultat från provkörning</target>
 </trans-unit>
 <trans-unit id="policies.bindings.enforced.label">
   <source>Enforced</source>
-  <target>Tvingande</target>
+  <target>Tillämpas</target>
 </trans-unit>
 <trans-unit id="policies.verbose-name.label">
   <source>Policy</source>
@@ -13625,7 +13625,7 @@ Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ä
 </trans-unit>
 <trans-unit id="s8327938fa76b5c7a">
   <source>Paths started with fields it lacks: <x id="0" equiv-text="${unknownFields.join(&quot;, &quot;)}"/></source>
-  <target>Sökvägarna inleds med fält som saknas: <x id="0" equiv-text="${unknownFields.join(&quot;, &quot;)}"/></target>
+  <target>Sökvägarna börjar med fält som inte finns: <x id="0" equiv-text="${unknownFields.join(&quot;, &quot;)}"/></target>
 </trans-unit>
 <trans-unit id="sb497ab0f5338b526">
   <source>Permission Check</source>
@@ -13697,11 +13697,11 @@ Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ä
 </trans-unit>
 <trans-unit id="request-rule-bindings.verbose-name.label">
   <source>Request rule binding</source>
-  <target>Begäranderegelbindning</target>
+  <target>Bindning av begäranderegel</target>
 </trans-unit>
 <trans-unit id="request-rule-bindings.verbose-name-plural.label">
   <source>Request rule bindings</source>
-  <target>Begäranderegelbindningar</target>
+  <target>Bindningar av begäranderegler</target>
 </trans-unit>
 <trans-unit id="request-rules.bindings.column.entitlements">
   <source>Entitlements</source>
