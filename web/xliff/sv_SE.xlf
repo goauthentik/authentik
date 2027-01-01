@@ -5590,9 +5590,7 @@ Om utvärderingen misslyckas returneras initialvärdet.</target>
   <source>Optionally pre-fill the input with an initial value.
             When creating a fixed choice field, enable interpreting as expression and
         return a list to return multiple default choices.</source>
-  <target>Förifyll vid behov inmatningen med ett initialvärde.
-När ett fält med fasta val skapas kan du aktivera tolkning som uttryck och
-returnera en lista för flera standardval.</target>
+  <target>Fyll vid behov i inmatningsfältet med ett initialvärde. När du skapar ett fält med fasta val kan du aktivera tolkning som uttryck och returnera en lista för att ange flera standardval.</target>
 </trans-unit>
 <trans-unit id="s72c1c17a9bdc76ad">
   <source>Help text</source>
@@ -5664,7 +5662,7 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="sd2b106933823b754">
   <source>When using a Duo MFA, Access or Beyond plan, an Admin API application can be created. This will allow authentik to import devices automatically.</source>
-  <target>Vid användning av Duo MFA-, Access- eller Beyond-plan kan en Admin API-applikation skapas. Då kan authentik importera enheter automatiskt.</target>
+  <target>Med en Duo MFA-, Access- eller Beyond-prenumeration kan du skapa ett Admin API-program. Då kan authentik importera enheter automatiskt.</target>
 </trans-unit>
 <trans-unit id="s9a34d1520e320465">
   <source>Stage-specific settings</source>
@@ -5824,7 +5822,7 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="s9ca3310e1999fd5b">
   <source>If enabled, only a hash of the phone number will be saved. This can be done for data-protection reasons. Devices created from a stage with this enabled cannot be used with the authenticator validation stage.</source>
-  <target>När detta är aktiverat sparas bara en hash av telefonnumret. Det kan göras av dataskyddsskäl. Enheter som skapats med detta aktiverat kan inte användas i autentiserarens valideringssteg.</target>
+  <target>När detta är aktiverat sparas bara en hash av telefonnumret. Det kan göras av dataskyddsskäl. Enheter som skapas i ett steg med den här inställningen aktiverad kan inte användas i autentiserarens valideringssteg.</target>
 </trans-unit>
 <trans-unit id="s128e7f5f34bfa155">
   <source>Stage used to configure a static authenticator (i.e. static tokens). This stage should be used for configuration flows.</source>
