@@ -2188,7 +2188,7 @@
 </trans-unit>
 <trans-unit id="scb58b8a60cad8762">
   <source>Default relay state</source>
-  <target>Standardvärde för vidarebefordringsstatus</target>
+  <target>Standardvärde för relay state</target>
 </trans-unit>
 <trans-unit id="s6827a456c9dfc6ee">
   <source>When using IDP-initiated logins, the relay state will be set to this value.</source>
