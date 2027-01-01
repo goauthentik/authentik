@@ -1363,8 +1363,8 @@ msgid ""
 "Configure additional headers to be sent. Mapping should return a dictionary "
 "of key-value pairs"
 msgstr ""
-"Ställ in ytterligare rubriker som ska skickas. Mappningen ska returnera en "
-"ordbok med nyckel-värdepar"
+"Konfigurera ytterligare huvuden som ska skickas. Mappningen ska returnera en"
+" ordbok med nyckel–värdepar"
 
 #: authentik/enterprise/endpoints/connectors/fleet/models.py
 msgid "Fleet Connector"
@@ -1413,7 +1413,7 @@ msgstr "Certifikatutfärdare för Microsoft Intune-anslutning"
 
 #: authentik/enterprise/endpoints/connectors/microsoft_intune/models.py
 msgid "Microsoft Intune Connector Certificate Authorities"
-msgstr "Certifikatutfärdare för Microsoft Intune-anslutning"
+msgstr "Certifikatutfärdare för Microsoft Intune-anslutningar"
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Select at least one user type."
@@ -1425,7 +1425,7 @@ msgstr "Interna tjänstekonton kan inte förfalla."
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Inactivity duration must be positive."
-msgstr "Varaktigheten för inaktivitet måste vara positiv."
+msgstr "Tiden för inaktivitet måste vara positiv."
 
 #: authentik/enterprise/lifecycle/expiration/api.py
 msgid "Warning period must be positive."
@@ -1496,11 +1496,11 @@ msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rule"
-msgstr "Regel för användarens utgångsdatum"
+msgstr "Regel för när användarkonton upphör att gälla"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rules"
-msgstr "Regler för användarens utgångsdatum"
+msgstr "Regler för när användarkonton upphör att gälla"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 #, python-format
@@ -1513,19 +1513,20 @@ msgstr ""
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rule Notification Transport"
-msgstr "Aviseringskanal för regel om användaravveckling"
+msgstr "Aviseringskanal för regel om när användarkonton upphör att gälla"
 
 #: authentik/enterprise/lifecycle/expiration/models.py
 msgid "User Expiration Rule Notification Transports"
-msgstr "Aviseringskanaler för regler om användaravveckling"
+msgstr "Aviseringskanaler för regler om när användarkonton upphör att gälla"
 
 #: authentik/enterprise/lifecycle/expiration/tasks.py
 msgid "Apply all enabled user expiration rules."
-msgstr "Tillämpa alla aktiverade regler för användarutgång."
+msgstr ""
+"Tillämpa alla aktiverade regler för när användarkonton upphör att gälla."
 
 #: authentik/enterprise/lifecycle/expiration/tasks.py
 msgid "Apply user expiration rule."
-msgstr "Tillämpa regel för användarutgång."
+msgstr "Tillämpa regeln för när användarkonton upphör att gälla."
 
 #: authentik/enterprise/lifecycle/offboarding/actions.py
 #, python-format
