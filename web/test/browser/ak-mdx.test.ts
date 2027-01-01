@@ -95,12 +95,12 @@ test.describe("ak-mdx renders compiled markdown", () => {
         const mdx = $mdx(page);
 
         const $caution = mdx
-            .locator('ak-alert[level="pf-m-warning"]')
+            .locator('ak-alert[level="warning"]')
             .filter({ hasText: "Reserved application slugs" });
 
         await expect(
             $caution,
-            "`:::caution Title` renders an `<ak-alert level=pf-m-warning>` with the title in `<strong>`",
+            "`:::caution Title` renders an `<ak-alert level=warning>` with the title in `<strong>`",
         ).toBeVisible();
 
         await expect(
@@ -109,8 +109,8 @@ test.describe("ak-mdx renders compiled markdown", () => {
         ).toHaveText("Reserved application slugs");
 
         await expect(
-            mdx.locator('ak-alert[level="pf-m-info"]').first(),
-            "`:::info` blocks render as `<ak-alert level=pf-m-info>`",
+            mdx.locator('ak-alert[level="info"]').first(),
+            "`:::info` blocks render as `<ak-alert level=info>`",
         ).toBeVisible();
     });
 

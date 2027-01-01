@@ -8,6 +8,12 @@
 import { css } from "lit";
 
 export const styles = css`
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+
     :host {
         display: block;
     }
@@ -19,6 +25,12 @@ export const styles = css`
     [part="tree"] {
         padding-block-start: var(--ak-c-tree-view--PaddingTop);
         padding-block-end: var(--ak-c-tree-view--PaddingBottom);
+    }
+
+    [part="list"] {
+        margin: 0;
+        padding: 0;
+        list-style: none;
     }
 
     [part="list-item"] {
@@ -81,7 +93,10 @@ export const styles = css`
         justify-content: center;
         padding: var(--ak-c-tree-view__node-toggle--PaddingBlock)
             var(--ak-c-tree-view__node-toggle--PaddingInline);
+        margin: 0;
         margin-block: calc(var(--ak-c-tree-view__node-toggle--PaddingBlock) * -1);
+        font-family: inherit;
+        font-size: 100%;
         color: var(--ak-c-tree-view__node-toggle--Color);
         border: 0;
         cursor: pointer;
@@ -116,6 +131,11 @@ export const styles = css`
 
     [part="node-text"] {
         background-color: var(--ak-c-tree-view__node-text--BackgroundColor);
+        padding: 0;
+        margin: 0;
+        font-family: inherit;
+        font-size: 100%;
+        line-height: inherit;
         font-weight: inherit;
         color: inherit;
         text-align: left;

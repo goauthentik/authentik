@@ -19,8 +19,13 @@ export interface AlertProps {
  *
  * @see {@link Alert} - The underlying web component
  */
-export function akAlert(properties: AlertProps, content: SlottedTemplateResult = nothing) {
+export function akAlert(
+    { inline, plain, ...properties }: AlertProps,
+    content: SlottedTemplateResult = nothing,
+) {
     const message = typeof content === "string" ? html`<span>${content}</span>` : content;
+    // `?` prefix: spread() would otherwise stringify `false` to an attribute that still matches.
+    const attributes: Spread = { ...properties, "?inline": inline, "?plain": plain };
 
-    return html`<ak-alert ${spread(properties as Spread)}>${message}</ak-alert>`;
+    return html`<ak-alert ${spread(attributes)}>${message}</ak-alert>`;
 }
