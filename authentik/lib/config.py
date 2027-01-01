@@ -428,10 +428,17 @@ def _build_direct_db_alias(default_db: dict, config: ConfigLoader) -> dict:
         if key in direct_db["OPTIONS"]:
             continue
         direct_db["OPTIONS"][key] = value
-    # Persistent connections: managed by the broker / channel layer, not
-    # subject to per-request close_old_connections().
+    # Persistent connections. The broker's and channel layer's own connections
+    # (connections.create_connection) are managed by them. The thread-local
+    # connections[DIRECT_DB_ALIAS], used by advisory locks and the channel
+    # layer's blocking sends, are kept across requests and tasks, so a
+    # connection the server closed (a restart or failover) would stay in the
+    # thread and fail its next use. Health checks test it once per request or
+    # task, at its first use (close_old_connections() rearms the check), and
+    # reconnect if it's dead. connect() marks a new connection as checked, so
+    # the broker's and channel layer's connections are never checked.
     direct_db["CONN_MAX_AGE"] = None
-    direct_db["CONN_HEALTH_CHECKS"] = False
+    direct_db["CONN_HEALTH_CHECKS"] = True
     direct_db["DISABLE_SERVER_SIDE_CURSORS"] = True
     direct_db["OPTIONS"] = {k: v for k, v in direct_db["OPTIONS"].items() if v is not None}
     return direct_db

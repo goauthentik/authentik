@@ -681,9 +681,9 @@ class TestConfig(TestCase):
         self.assertEqual(direct["NAME"], "main-db")
         self.assertEqual(direct["USER"], "main-user")
         self.assertEqual(direct["PASSWORD"], "main-pass")
-        # Managed manually by broker / channel layer
+        # Persistent, and health-checked so a dead connection is replaced
         self.assertIsNone(direct["CONN_MAX_AGE"])
-        self.assertFalse(direct["CONN_HEALTH_CHECKS"])
+        self.assertTrue(direct["CONN_HEALTH_CHECKS"])
         # Default alias unaffected
         self.assertEqual(conf["default"]["HOST"], "main-host")
         self.assertEqual(conf["default"]["PORT"], 6432)
