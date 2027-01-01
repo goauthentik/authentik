@@ -9,6 +9,7 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework.fields import CharField
 from rest_framework.serializers import ValidationError
 
+from authentik.brands.utils import get_request_brand
 from authentik.flows.challenge import (
     Challenge,
     ChallengeResponse,
@@ -56,9 +57,8 @@ class AuthenticatorTOTPStageView(ChallengeStageView):
         return AuthenticatorTOTPChallenge(
             data={
                 "config_url": device.config_url.replace(
-                    # `brand` is set by BrandMiddleware
                     OTP_TOTP_ISSUER,
-                    quote(self.request.brand.branding_title),  # ty: ignore[missing-attribute]
+                    quote(get_request_brand(self.request).branding_title),
                 ),
             }
         )

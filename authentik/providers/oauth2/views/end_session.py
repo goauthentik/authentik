@@ -10,6 +10,7 @@ from jwt import PyJWTError
 from jwt import decode as jwt_decode
 
 from authentik.brands.models import Brand
+from authentik.brands.utils import get_request_brand
 from authentik.common.oauth.constants import (
     FORBIDDEN_URI_SCHEMES,
     OAUTH2_BINDING,
@@ -55,7 +56,7 @@ class EndSessionView(PolicyAccessView):
         # Only OAuth2 providers (and their subclasses) support RP-initiated logout
         self.provider = get_object_or_404(OAuth2Provider, pk=self.application.provider_id)
         # Set by BrandMiddleware
-        brand: Brand = self.request.brand  # ty: ignore[missing-attribute]
+        brand: Brand = get_request_brand(self.request)
         flow = self.provider.invalidation_flow or brand.flow_invalidation
         if not flow:
             raise Http404

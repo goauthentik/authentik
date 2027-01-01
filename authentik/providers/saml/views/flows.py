@@ -25,7 +25,7 @@ from authentik.flows.challenge import (
     HttpChallengeResponse,
     RedirectChallenge,
 )
-from authentik.flows.planner import PLAN_CONTEXT_APPLICATION, FlowPlan
+from authentik.flows.planner import PLAN_CONTEXT_APPLICATION
 from authentik.flows.stage import ChallengeStageView
 from authentik.lib.views import bad_request_message
 from authentik.policies.utils import delete_none_values
@@ -73,7 +73,7 @@ class SAMLFlowFinalView(ChallengeStageView):
 
     def get(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
         # Stages only run inside an executor with an active plan
-        plan = cast(FlowPlan, self.executor.plan)
+        plan = self.plan
         application: Application = plan.context[PLAN_CONTEXT_APPLICATION]
         provider: SAMLProvider = get_object_or_404(SAMLProvider, pk=application.provider_id)
         if PLAN_CONTEXT_SAML_AUTH_N_REQUEST not in plan.context:
