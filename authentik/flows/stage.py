@@ -33,6 +33,7 @@ from authentik.flows.planner import (
     PLAN_CONTEXT_APPLICATION,
     PLAN_CONTEXT_CONTINUOUS_LOGIN_HOLD,
     PLAN_CONTEXT_PENDING_USER,
+    PLAN_CONTEXT_USER_SWITCH_ADD_USER,
     FlowPlan,
 )
 from authentik.lib.avatars import DEFAULT_AVATAR, get_avatar
@@ -56,7 +57,9 @@ def _get_pending_user(plan: FlowPlan | None, request: HttpRequest, for_display=F
     _USER_IDENTIFIER overrides the first User, as PENDING_USER is used for
     other things besides the form display.
 
-    If no user is pending, returns request.user"""
+    If no user is pending, returns request.user, except in add-account
+    flows: there the signed-in user is not the user being authenticated,
+    so an anonymous user is returned until a pending user is set."""
     if not plan:
         return request.user
     if PLAN_CONTEXT_PENDING_USER_IDENTIFIER in plan.context and for_display:
@@ -66,6 +69,8 @@ def _get_pending_user(plan: FlowPlan | None, request: HttpRequest, for_display=F
         )
     if PLAN_CONTEXT_PENDING_USER in plan.context:
         return plan.context[PLAN_CONTEXT_PENDING_USER]
+    if plan.context.get(PLAN_CONTEXT_USER_SWITCH_ADD_USER):
+        return AnonymousUser()
     return request.user
 
 
