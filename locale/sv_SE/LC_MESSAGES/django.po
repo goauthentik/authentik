@@ -2263,11 +2263,12 @@ msgstr "Låsningsflödet är inte tillämpligt."
 
 #: authentik/enterprise/stages/account_lockdown/api.py
 msgid "Choose the target account, then return a flow link."
-msgstr "Välj målkontot för att få en flödeslänk."
+msgstr "Välj kontot som ska låsas och returnera sedan en flödeslänk."
 
 #: authentik/enterprise/stages/account_lockdown/api.py
 msgid "No lockdown flow configured or the flow is not applicable"
-msgstr "Inget låsningsflöde är konfigurerat eller flödet är inte tillämpligt"
+msgstr ""
+"Inget låsningsflöde har konfigurerats eller så är flödet inte tillämpligt"
 
 #: authentik/enterprise/stages/account_lockdown/api.py
 msgid "Permission denied (when targeting another user)"
@@ -2279,7 +2280,7 @@ msgstr "Inaktivera användarkontot (sätt is_active till False)"
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid "Set an unusable password for the user"
-msgstr "Ange ett lösenord som användaren inte kan använda."
+msgstr "Ange ett lösenord som inte går att använda för inloggning."
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid "Delete all active sessions for the user"
@@ -2304,11 +2305,11 @@ msgstr ""
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid "Account Lockdown Stage"
-msgstr "Kontolåsningssteg"
+msgstr "Steg för kontolåsning"
 
 #: authentik/enterprise/stages/account_lockdown/models.py
 msgid "Account Lockdown Stages"
-msgstr "Kontolåsningssteg"
+msgstr "Steg för kontolåsning"
 
 #: authentik/enterprise/stages/account_lockdown/stage.py
 msgid "No target user specified for account lockdown"
