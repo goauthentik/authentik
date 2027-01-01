@@ -10114,7 +10114,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s16e5e5a4c64523c6">
   <source>Applications search</source>
-  <target>Sökning efter applikationer</target>
+  <target>Program­sökning</target>
 </trans-unit>
 <trans-unit id="sf8057578c1d38b31">
   <source>Search for application by name, group or provider...</source>
@@ -10194,15 +10194,15 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s77405bfeaefa5df7">
   <source>Endpoint Connector</source>
-  <target>Anslutning för klientenhet</target>
+  <target>Ändpunktsanslutning</target>
 </trans-unit>
 <trans-unit id="s9cb9d5c3536ce74c">
   <source>Endpoint Connectors</source>
-  <target>Anslutningar för klientenheter</target>
+  <target>Ändpunktsanslutningar</target>
 </trans-unit>
 <trans-unit id="s728b14f2c1fc517e">
   <source>Provide your Fleet API token...</source>
-  <target>Ange din Fleet API-token ...</target>
+  <target>Ange din Fleet API-token …</target>
 </trans-unit>
 <trans-unit id="s165414a623ee26dd">
   <source>Device Access Groups</source>
@@ -10210,11 +10210,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s01c5aed3727459af">
   <source>Search device groups by name...</source>
-  <target>Sök enhetsgrupper efter namn ...</target>
+  <target>Sök efter enhetsgrupper efter namn …</target>
 </trans-unit>
 <trans-unit id="s672828ee2d469660">
   <source>Search devices by name, OS, or group...</source>
-  <target>Sök enheter efter namn, operativsystem eller grupp ...</target>
+  <target>Sök efter enheter efter namn, operativsystem eller grupp …</target>
 </trans-unit>
 <trans-unit id="s6206abae11837d59">
   <source>Enterprise License</source>
@@ -10354,7 +10354,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s219823757f2e37a4">
   <source>Search for a reputation by identifier or IP...</source>
-  <target>Sök efter rykte med identifierare eller IP-adress ...</target>
+  <target>Sök efter rykte utifrån identifierare eller IP-adress …</target>
 </trans-unit>
 <trans-unit id="sc58c4b5e2d20ac26">
   <source>Property Mapping</source>
