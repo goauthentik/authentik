@@ -16,7 +16,6 @@ from django.utils.timezone import now
 from django.utils.translation import gettext as _
 from django.utils.translation import override
 from rest_framework.fields import CharField
-from rest_framework.serializers import ValidationError
 
 from authentik.events.models import Event, EventAction
 from authentik.flows.challenge import Challenge, ChallengeResponse
@@ -44,13 +43,9 @@ class EmailChallenge(Challenge):
 
 
 class EmailChallengeResponse(ChallengeResponse):
-    """Email challenge resposen. No fields. This challenge is
-    always declared invalid to give the user a chance to retry"""
+    """Email challenge response. No fields; submitting resends the verification email."""
 
     component = CharField(default="ak-stage-email")
-
-    def validate(self, attrs):
-        raise ValidationError(detail="email-sent", code="email-sent")
 
 
 class EmailStageView(ChallengeStageView):
@@ -188,7 +183,19 @@ class EmailStageView(ChallengeStageView):
         return challenge
 
     def challenge_valid(self, response: ChallengeResponse) -> HttpResponse:
-        return super().challenge_invalid(response)
+        if minutes_left := self._is_rate_limited():
+            messages.error(self.request, self._rate_limit_error(minutes_left))
+            return self.render_challenge()
+
+        if PLAN_CONTEXT_PENDING_USER not in self.executor.plan.context:
+            messages.error(self.request, _("No pending user."))
+            return self.render_challenge()
+
+        self.send_email()
+        messages.success(self.request, _("Email Successfully sent."))
+        # We can't call stage_ok yet, as we're still waiting
+        # for the user to click the link in the email
+        return self.render_challenge()
 
     def _get_cache_key(self) -> str:
         """Return the cache key used for rate limiting email recovery attempts."""
@@ -243,18 +250,3 @@ class EmailStageView(ChallengeStageView):
         return _(
             "Too many account verification attempts. Please try again after {minutes} minutes."
         ).format(minutes=minutes_left)
-
-    def challenge_invalid(self, response: ChallengeResponse) -> HttpResponse:
-        if minutes_left := self._is_rate_limited():
-            messages.error(self.request, self._rate_limit_error(minutes_left))
-            return super().challenge_invalid(response)
-
-        if PLAN_CONTEXT_PENDING_USER not in self.executor.plan.context:
-            messages.error(self.request, _("No pending user."))
-            return super().challenge_invalid(response)
-
-        self.send_email()
-        messages.success(self.request, _("Email Successfully sent."))
-        # We can't call stage_ok yet, as we're still waiting
-        # for the user to click the link in the email
-        return super().challenge_invalid(response)

@@ -40,6 +40,14 @@ class DeviceClassesHelperTests(TestCase):
             with self.subTest(label=label):
                 self.assertEqual(DeviceClasses.from_model_label(label), expected)
 
+    def test_from_model_label_unknown_class(self):
+        """Devices this stage can't validate, like Google Device Trust endpoints, map to None"""
+        self.assertIsNone(
+            DeviceClasses.from_model_label(
+                "authentik_stages_authenticator_endpoint_gdtc.endpointdevice"
+            )
+        )
+
 
 class AuthenticatorValidateStageFactorTests(TestCase):
     """Tests for AuthenticatorValidateStage.get_throttling_factor."""

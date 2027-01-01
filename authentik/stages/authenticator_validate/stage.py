@@ -16,7 +16,6 @@ from authentik.core.models import User
 from authentik.events.middleware import audit_ignore
 from authentik.events.models import Event, EventAction
 from authentik.flows.challenge import ChallengeResponse, WithUserInfoChallenge
-from authentik.flows.exceptions import FlowSkipStageException, StageInvalidException
 from authentik.flows.models import FlowDesignation, NotConfiguredAction, Stage
 from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER
 from authentik.flows.stage import ChallengeStageView
@@ -44,7 +43,6 @@ from authentik.stages.password.stage import PLAN_CONTEXT_METHOD, PLAN_CONTEXT_ME
 COOKIE_NAME_MFA = "authentik_mfa"
 
 PLAN_CONTEXT_STAGES = "goauthentik.io/stages/authenticator_validate/stages"
-PLAN_CONTEXT_SELECTED_STAGE = "goauthentik.io/stages/authenticator_validate/selected_stage"
 PLAN_CONTEXT_DEVICE_CHALLENGES = "goauthentik.io/stages/authenticator_validate/device_challenges"
 
 
@@ -68,7 +66,11 @@ class AuthenticatorValidationChallenge(WithUserInfoChallenge):
 class AuthenticatorValidationChallengeResponse(ChallengeResponse):
     """Challenge used for Code-based and WebAuthn authenticators"""
 
-    device: Device | None
+    stage: AuthenticatorValidateStageView
+
+    device: Device | None = None
+    selected_device: SMSDevice | EmailDevice | None = None
+    selected_stage_obj: Stage | None = None
 
     selected_challenge = DeviceChallenge(required=False)
     selected_stage = CharField(required=False)
@@ -78,89 +80,121 @@ class AuthenticatorValidationChallengeResponse(ChallengeResponse):
     duo = IntegerField(required=False)
     component = CharField(default="ak-stage-authenticator-validate")
 
-    def _challenge_allowed(self, classes: list):
+    def _challenge_allowed(self, classes: list[DeviceClasses], field: str):
         device_challenges: list[dict] = self.stage.executor.plan.context.get(
             PLAN_CONTEXT_DEVICE_CHALLENGES, []
         )
         if not any(x["device_class"] in classes for x in device_challenges):
-            raise ValidationError("No compatible device class allowed")
+            raise ValidationError({field: "No compatible device class allowed"})
 
-    def validate_code(self, code: str) -> str:
-        """Validate code-based response, raise error if code isn't allowed"""
-        self._challenge_allowed(
-            [DeviceClasses.TOTP, DeviceClasses.STATIC, DeviceClasses.SMS, DeviceClasses.EMAIL]
-        )
-        challenges = self.stage.executor.plan.context.get(PLAN_CONTEXT_DEVICE_CHALLENGES, [])
-        self.device = validate_challenge_code(
-            code, self.stage, self.stage.get_pending_user(), challenges
-        )
-        return code
-
-    def validate_webauthn(self, webauthn: dict) -> dict:
-        """Validate webauthn response, raise error if webauthn wasn't allowed
-        or response is invalid"""
-        self._challenge_allowed([DeviceClasses.WEBAUTHN])
-        self.device = validate_challenge_webauthn(
-            webauthn, self.stage, self.stage.get_pending_user()
-        )
-        return webauthn
-
-    def validate_duo(self, duo: int) -> int:
-        """Initiate Duo authentication"""
-        self._challenge_allowed([DeviceClasses.DUO])
-        self.device = validate_challenge_duo(duo, self.stage, self.stage.get_pending_user())
-        return duo
-
-    def validate_selected_challenge(self, challenge: dict) -> dict:
-        """Check which challenge the user has selected. Actual logic only used for SMS stage."""
-        # First check if the challenge is valid
-        allowed = False
-        for device_challenge in self.stage.executor.plan.context.get(
-            PLAN_CONTEXT_DEVICE_CHALLENGES, []
-        ):
-            if device_challenge.get("device_class", "") == challenge.get(
-                "device_class", ""
-            ) and device_challenge.get("device_uid", "") == challenge.get("device_uid", ""):
-                allowed = True
-        if not allowed:
-            raise ValidationError("invalid challenge selected")
-
+    def _validate_selected_challenge(self, challenge: dict, *, resolve_delivery: bool):
         device_class = challenge.get("device_class", "")
-        if device_class == "sms":
-            devices = SMSDevice.objects.filter(pk=int(challenge.get("device_uid", "0")))
-            if not devices.exists():
-                raise ValidationError("invalid challenge selected")
-            select_challenge(self.stage.request, devices.first())
-        elif device_class == "email":
-            devices = EmailDevice.objects.filter(pk=int(challenge.get("device_uid", "0")))
-            if not devices.exists():
-                raise ValidationError("invalid challenge selected")
-            select_challenge(self.stage.request, devices.first())
-        return challenge
+        device_uid = str(challenge.get("device_uid", ""))
+        device_challenges: list[dict] = self.stage.executor.plan.context.get(
+            PLAN_CONTEXT_DEVICE_CHALLENGES, []
+        )
+        if not any(
+            dc.get("device_class", "") == device_class
+            and str(dc.get("device_uid", "")) == device_uid
+            for dc in device_challenges
+        ):
+            raise ValidationError({"selected_challenge": "invalid challenge selected"})
 
-    def validate_selected_stage(self, stage_pk: str) -> str:
-        """Check that the selected stage is valid"""
-        stages = self.stage.executor.plan.context.get(PLAN_CONTEXT_STAGES, [])
-        if not any(str(stage.pk) == stage_pk for stage in stages):
-            raise ValidationError("Selected stage is invalid")
-        self.stage.logger.debug("Setting selected stage to ", stage=stage_pk)
-        self.stage.executor.plan.context[PLAN_CONTEXT_SELECTED_STAGE] = stage_pk
-        return stage_pk
+        if not resolve_delivery:
+            return
+        if device_class == DeviceClasses.SMS:
+            self.selected_device = self._resolve_delivery_device(SMSDevice, device_uid)
+        elif device_class == DeviceClasses.EMAIL:
+            self.selected_device = self._resolve_delivery_device(EmailDevice, device_uid)
+
+    def _resolve_delivery_device(
+        self, model: type[SMSDevice] | type[EmailDevice], device_uid: str
+    ) -> SMSDevice | EmailDevice:
+        pending_user = self.stage.get_pending_user()
+        if not pending_user.pk:
+            raise ValidationError({"selected_challenge": "invalid challenge selected"})
+        try:
+            device = model.objects.filter(pk=int(device_uid), user=pending_user).first()
+        except ValueError:
+            device = None
+        if not device:
+            raise ValidationError({"selected_challenge": "invalid challenge selected"})
+        return device
+
+    def _validate_selected_stage(self, stage_pk: str):
+        current_stage: AuthenticatorValidateStage = self.stage.executor.current_stage
+        if current_stage.not_configured_action != NotConfiguredAction.CONFIGURE:
+            raise ValidationError({"selected_stage": "Selected stage is invalid"})
+        if self.stage.executor.plan.context.get(PLAN_CONTEXT_DEVICE_CHALLENGES):
+            raise ValidationError({"selected_stage": "Selected stage is invalid"})
+        pending_user = self.stage.get_pending_user()
+        if (
+            pending_user
+            and not pending_user.is_anonymous
+            and self.stage.get_allowed_devices(pending_user)
+        ):
+            raise ValidationError({"selected_stage": "Selected stage is invalid"})
+        stages: list[Stage] = self.stage.executor.plan.context.get(PLAN_CONTEXT_STAGES, [])
+        selected = next((stage for stage in stages if str(stage.pk) == stage_pk), None)
+        if (
+            selected is None
+            or not current_stage.configuration_stages.filter(pk=selected.pk).exists()
+        ):
+            raise ValidationError({"selected_stage": "Selected stage is invalid"})
+        self.selected_stage_obj = selected
+
+    def _verify_credential(self, field: str, attrs: dict):
+        pending_user = self.stage.get_pending_user()
+        try:
+            if field == "code":
+                self._challenge_allowed(
+                    [
+                        DeviceClasses.TOTP,
+                        DeviceClasses.STATIC,
+                        DeviceClasses.SMS,
+                        DeviceClasses.EMAIL,
+                    ],
+                    field,
+                )
+                challenges = self.stage.executor.plan.context.get(
+                    PLAN_CONTEXT_DEVICE_CHALLENGES, []
+                )
+                self.device = validate_challenge_code(
+                    attrs["code"], self.stage, pending_user, challenges
+                )
+            elif field == "webauthn":
+                self._challenge_allowed([DeviceClasses.WEBAUTHN], field)
+                self.device = validate_challenge_webauthn(
+                    attrs["webauthn"], self.stage, pending_user
+                )
+            else:
+                self._challenge_allowed([DeviceClasses.DUO], field)
+                self.device = validate_challenge_duo(attrs["duo"], self.stage, pending_user)
+        except ValidationError as exc:
+            if isinstance(exc.detail, dict):
+                raise
+            raise ValidationError({field: exc.detail}) from exc
 
     def validate(self, attrs: dict):
-        # Checking if the given data is from a valid device class is done above
-        # Here we only check if the any data was sent at all
-        if "code" not in attrs and "webauthn" not in attrs and "duo" not in attrs:
+        credentials = [k for k in ("code", "webauthn", "duo") if k in attrs]
+        has_stage = "selected_stage" in attrs
+        has_challenge = "selected_challenge" in attrs
+        if len(credentials) > 1:
+            raise ValidationError("Multiple authentication methods provided")
+        if has_stage and (credentials or has_challenge):
+            raise ValidationError("Cannot combine selected_stage with device validation")
+        if not (credentials or has_stage or has_challenge):
             raise ValidationError("Empty response")
-        self.stage.executor.plan.context.setdefault(PLAN_CONTEXT_METHOD, "auth_mfa")
-        self.stage.executor.plan.context.setdefault(PLAN_CONTEXT_METHOD_ARGS, {})
-        self.stage.executor.plan.context[PLAN_CONTEXT_METHOD_ARGS].setdefault("mfa_devices", [])
-        self.stage.executor.plan.context[PLAN_CONTEXT_METHOD_ARGS]["mfa_devices"].append(
-            self.device
-        )
-        with audit_ignore():
-            self.device.last_used = now()
-            self.device.save()
+
+        if has_stage:
+            self._validate_selected_stage(attrs["selected_stage"])
+            return attrs
+        if has_challenge:
+            self._validate_selected_challenge(
+                attrs["selected_challenge"], resolve_delivery=not credentials
+            )
+        if credentials:
+            self._verify_credential(credentials[0], attrs)
         return attrs
 
 
@@ -169,62 +203,53 @@ class AuthenticatorValidateStageView(ChallengeStageView):
 
     response_class = AuthenticatorValidationChallengeResponse
 
-    def get_device_challenges(self) -> list[dict]:
-        """Get a list of all device challenges applicable for the current stage"""
-        challenges = []
-        pending_user = self.get_pending_user()
-        if pending_user.is_anonymous:
-            # We shouldn't get here without any kind of authentication data
-            raise StageInvalidException()
+    def get_allowed_devices(self, pending_user: User) -> list[Device]:
+        """Return devices for `pending_user` that satisfy this stage's filters."""
         # When `pretend_user_exists` is enabled in the identification stage,
-        # `pending_user` will be a user model that isn't save to the DB
-        # hence it doesn't have a PK. In that case we just return an empty list of
-        # authenticators
+        # `pending_user` is an unsaved User instance without a PK.
         if not pending_user.pk:
             return []
-        # Convert to a list to have usable log output instead of just <generator ...>
-        user_devices = list(devices_for_user(self.get_pending_user()))
-        self.logger.debug("Got devices for user", devices=user_devices)
-
-        # static and totp are only shown once
-        # since their challenges are device-independent
-        seen_classes = []
-
         stage: AuthenticatorValidateStage = self.executor.current_stage
-
-        threshold = timedelta_from_string(stage.last_auth_threshold)
-        allowed_devices = []
-
-        has_webauthn_filters_set = stage.webauthn_allowed_device_types.exists()
-
+        user_devices = list(devices_for_user(pending_user))
+        self.logger.debug("Got devices for user", devices=user_devices)
+        allowed_webauthn_types = (
+            set(stage.webauthn_allowed_device_types.values_list("pk", flat=True))
+            if any(isinstance(device, WebAuthnDevice) for device in user_devices)
+            else set()
+        )
+        allowed: list[Device] = []
         for device in user_devices:
-            device_class = device.__class__.__name__.lower().replace("device", "")
+            device_class = DeviceClasses.from_model_label(device.model_label())
             if device_class not in stage.device_classes:
                 self.logger.debug("device class not allowed", device_class=device_class)
                 continue
             if isinstance(device, SMSDevice) and device.is_hashed:
                 self.logger.debug("Hashed SMS device, skipping", device=device)
                 continue
-            allowed_devices.append(device)
-            # Ignore WebAuthn devices which are not in the allowed types
             if (
                 isinstance(device, WebAuthnDevice)
-                and device.device_type
-                and has_webauthn_filters_set
+                and device.device_type_id
+                and allowed_webauthn_types
+                and device.device_type_id not in allowed_webauthn_types
             ):
-                if not stage.webauthn_allowed_device_types.filter(
-                    pk=device.device_type.pk
-                ).exists():
-                    self.logger.debug(
-                        "WebAuthn device type not allowed", device=device, type=device.device_type
-                    )
-                    continue
-            # Ensure only one challenge per device class
-            # WebAuthn does another device loop to find all WebAuthn devices
+                self.logger.debug(
+                    "WebAuthn device type not allowed", device=device, type=device.device_type_id
+                )
+                continue
+            allowed.append(device)
+        return allowed
+
+    def get_device_challenges(self, allowed_devices: list[Device]) -> list[dict]:
+        """Get one challenge per allowed device class."""
+        stage: AuthenticatorValidateStage = self.executor.current_stage
+        challenges: list[dict] = []
+        # Ensure only one challenge per device class; WebAuthn loops all WebAuthn devices itself.
+        seen_classes: set[DeviceClasses] = set()
+        for device in allowed_devices:
+            device_class = DeviceClasses.from_model_label(device.model_label())
             if device_class in seen_classes:
                 continue
-            if device_class not in seen_classes:
-                seen_classes.append(device_class)
+            seen_classes.add(device_class)
             challenge = DeviceChallenge(
                 data={
                     "device_class": device_class,
@@ -236,9 +261,6 @@ class AuthenticatorValidateStageView(ChallengeStageView):
             challenge.is_valid()
             challenges.append(challenge.data)
             self.logger.debug("adding challenge for device", challenge=challenge)
-        # check if we have an MFA cookie and if it's valid
-        if threshold.total_seconds() > 0:
-            self.check_mfa_cookie(allowed_devices)
         return challenges
 
     def get_webauthn_challenge_without_user(self) -> list[dict]:
@@ -262,44 +284,48 @@ class AuthenticatorValidateStageView(ChallengeStageView):
         if not, we can skip this entire stage"""
         user = self.get_pending_user()
         stage: AuthenticatorValidateStage = self.executor.current_stage
+        self.executor.plan.context.pop(PLAN_CONTEXT_STAGES, None)
         if user and not user.is_anonymous:
-            try:
-                challenges = self.get_device_challenges()
-            except FlowSkipStageException:
-                self.executor.plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
+            allowed_devices = self.get_allowed_devices(user)
+            if self.has_valid_mfa_cookie(allowed_devices):
                 return self.executor.stage_ok()
+            challenges = self.get_device_challenges(allowed_devices)
         else:
             if self.executor.flow.designation != FlowDesignation.AUTHENTICATION:
                 self.logger.debug("Refusing passwordless flow in non-authentication flow")
                 return self.executor.stage_ok()
             # Passwordless auth, with just webauthn
-            if DeviceClasses.WEBAUTHN in stage.device_classes:
-                self.logger.debug("Flow without user, getting generic webauthn challenge")
-                challenges = self.get_webauthn_challenge_without_user()
-            else:
+            if DeviceClasses.WEBAUTHN not in stage.device_classes:
                 self.logger.debug("No pending user, continuing")
                 return self.executor.stage_ok()
+            self.logger.debug("Flow without user, getting generic webauthn challenge")
+            challenges = self.get_webauthn_challenge_without_user()
         self.executor.plan.context[PLAN_CONTEXT_DEVICE_CHALLENGES] = challenges
 
-        # No allowed devices
-        if len(challenges) < 1:
-            if stage.not_configured_action == NotConfiguredAction.SKIP:
-                self.logger.debug("Authenticator not configured, skipping stage")
-                return self.executor.stage_ok()
-            if stage.not_configured_action == NotConfiguredAction.DENY:
-                self.logger.debug("Authenticator not configured, denying")
-                return self.executor.stage_invalid(_("No (allowed) MFA authenticator configured."))
-            if stage.not_configured_action == NotConfiguredAction.CONFIGURE:
-                self.logger.debug("Authenticator not configured, forcing configure")
-                return self.prepare_stages(user)
-        return super().get(request, *args, **kwargs)
+        if challenges:
+            return self.render_challenge(*args, **kwargs)
 
-    def prepare_stages(self, user: User, *args, **kwargs) -> HttpResponse:
+        # No allowed devices
+        if stage.not_configured_action == NotConfiguredAction.SKIP:
+            self.logger.debug("Authenticator not configured, skipping stage")
+            return self.executor.stage_ok()
+        if stage.not_configured_action == NotConfiguredAction.DENY:
+            self.logger.debug("Authenticator not configured, denying")
+            return self.executor.stage_invalid(_("No (allowed) MFA authenticator configured."))
+        if stage.not_configured_action == NotConfiguredAction.CONFIGURE:
+            self.logger.debug("Authenticator not configured, forcing configure")
+            return self.prepare_stages(user)
+        return self.render_challenge(*args, **kwargs)
+
+    def prepare_stages(self, user: User) -> HttpResponse:
         """Check how the user can configure themselves. If no stages are set, return an error.
         If a single stage is set, insert that stage directly. If multiple are selected, include
         them in the challenge."""
         stage: AuthenticatorValidateStage = self.executor.current_stage
-        if not stage.configuration_stages.exists():
+        stages = list(
+            Stage.objects.filter(pk__in=stage.configuration_stages.all()).select_subclasses()
+        )
+        if not stages:
             Event.new(
                 EventAction.CONFIGURATION_ERROR,
                 message=(
@@ -309,34 +335,17 @@ class AuthenticatorValidateStageView(ChallengeStageView):
                 stage=self,
             ).from_http(self.request).set_user(user).save()
             return self.executor.stage_invalid()
-        if stage.configuration_stages.count() == 1:
-            next_stage = Stage.objects.get_subclass(pk=stage.configuration_stages.first().pk)
-            self.logger.debug("Single stage configured, auto-selecting", stage=next_stage)
-            self.executor.plan.context[PLAN_CONTEXT_SELECTED_STAGE] = next_stage
-            # Because that normal execution only happens on post, we directly inject it here and
-            # return it
-            self.executor.plan.insert_stage(next_stage)
+        if len(stages) == 1:
+            self.logger.debug("Single stage configured, auto-selecting", stage=stages[0])
+            self.executor.plan.insert_stage(stages[0])
             return self.executor.stage_ok()
-        stages = Stage.objects.filter(pk__in=stage.configuration_stages.all()).select_subclasses()
         self.executor.plan.context[PLAN_CONTEXT_STAGES] = stages
-        return super().get(self.request, *args, **kwargs)
+        return self.render_challenge()
 
-    def post(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
-        res = super().post(request, *args, **kwargs)
-        if (
-            PLAN_CONTEXT_SELECTED_STAGE in self.executor.plan.context
-            and self.executor.current_stage.not_configured_action == NotConfiguredAction.CONFIGURE
-        ):
-            self.logger.debug("Got selected stage in context, running that")
-            stage_pk = self.executor.plan.context.get(PLAN_CONTEXT_SELECTED_STAGE)
-            # Because the foreign key to stage.configuration_stage points to
-            # a base stage class, we need to do another lookup
-            stage = Stage.objects.get_subclass(pk=stage_pk)
-            # plan.insert inserts at 1 index, so when stage_ok pops 0,
-            # the configuration stage is next
-            self.executor.plan.insert_stage(stage)
-            return self.executor.stage_ok()
-        return res
+    def cleanup(self):
+        self.executor.plan.context.pop(PLAN_CONTEXT_DEVICE_CHALLENGES, None)
+        self.executor.plan.context.pop(PLAN_CONTEXT_STAGES, None)
+        self.executor.plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
 
     def get_challenge(self) -> AuthenticatorValidationChallenge:
         challenges = self.executor.plan.context.get(PLAN_CONTEXT_DEVICE_CHALLENGES, [])
@@ -370,32 +379,32 @@ class AuthenticatorValidateStageView(ChallengeStageView):
             f"{get_install_id()}:{self.executor.current_stage.pk.hex}".encode("ascii")
         ).hexdigest()
 
-    def check_mfa_cookie(self, allowed_devices: list[Device]):
-        """Check if an MFA cookie has been set, whether it's valid and applies
-        to the current stage and device.
+    def has_valid_mfa_cookie(self, allowed_devices: list[Device]) -> bool:
+        """Check if an MFA cookie is set, valid, and matches an allowed device for this stage.
 
-        The list of devices passed to this function must only contain devices for the
-        correct user and with an allowed class"""
-        if COOKIE_NAME_MFA not in self.request.COOKIES:
-            return
+        `allowed_devices` must only contain devices for the current user that satisfy this
+        stage's filters."""
         stage: AuthenticatorValidateStage = self.executor.current_stage
         threshold = timedelta_from_string(stage.last_auth_threshold)
+        if threshold.total_seconds() <= 0 or COOKIE_NAME_MFA not in self.request.COOKIES:
+            return False
         latest_allowed = datetime.now() + threshold
         try:
             payload = decode(self.request.COOKIES[COOKIE_NAME_MFA], self.cookie_jwt_key, ["HS256"])
             if payload["stage"] != stage.pk.hex:
                 self.logger.warning("Invalid stage PK")
-                return
+                return False
             if datetime.fromtimestamp(payload["exp"]) > latest_allowed:
                 self.logger.warning("Expired MFA cookie")
-                return
+                return False
             if not any(device.pk == payload["device"] for device in allowed_devices):
                 self.logger.warning("Invalid device PK")
-                return
+                return False
             self.logger.info("MFA has been used within threshold")
-            raise FlowSkipStageException()
+            return True
         except (PyJWTError, ValueError, TypeError) as exc:
             self.logger.info("Invalid mfa cookie for device", exc=exc)
+            return False
 
     def set_valid_mfa_cookie(self, device: Device) -> HttpResponse:
         """Set an MFA cookie to allow users to skip MFA validation in this context (browser)
@@ -429,22 +438,48 @@ class AuthenticatorValidateStageView(ChallengeStageView):
         return super().challenge_invalid(response)
 
     def challenge_valid(self, response: AuthenticatorValidationChallengeResponse) -> HttpResponse:
-        # All validation is done by the serializer
-        # The WebAuthn challenge has been answered, don't allow it to be answered again
-        self.executor.plan.context.pop(PLAN_CONTEXT_WEBAUTHN_CHALLENGE, None)
+        if response.selected_stage_obj is not None:
+            self.logger.debug("Got selected stage, running that", stage=response.selected_stage_obj)
+            # plan.insert_stage inserts at index 1, so when stage_ok pops 0,
+            # the configuration stage is next
+            self.executor.plan.insert_stage(response.selected_stage_obj)
+            return self.executor.stage_ok()
+
+        if response.device is None:
+            if response.selected_device is not None:
+                try:
+                    select_challenge(self.request, response.selected_device)
+                except ValidationError as exc:
+                    errors = (
+                        exc.detail
+                        if isinstance(exc.detail, dict)
+                        else {"selected_challenge": exc.detail}
+                    )
+                    return self.render_challenge(errors=errors)
+            return self.render_challenge()
+
+        self.executor.plan.context.setdefault(PLAN_CONTEXT_METHOD, "auth_mfa")
+        self.executor.plan.context.setdefault(PLAN_CONTEXT_METHOD_ARGS, {})
+        self.executor.plan.context[PLAN_CONTEXT_METHOD_ARGS].setdefault("mfa_devices", [])
+        self.executor.plan.context[PLAN_CONTEXT_METHOD_ARGS]["mfa_devices"].append(response.device)
+        with audit_ignore():
+            response.device.last_used = now()
+            response.device.save()
+
         user = self.executor.plan.context.get(PLAN_CONTEXT_PENDING_USER)
-        if not user and "webauthn" in response.data:
-            webauthn_device: WebAuthnDevice = response.device
-            self.logger.debug("Set user from user-less flow", user=webauthn_device.user)
-            self.executor.plan.context[PLAN_CONTEXT_PENDING_USER] = webauthn_device.user
-            # We already set a default method in the validator above
-            # so this needs to have higher priority
+        if (
+            not user
+            and "webauthn" in response.validated_data
+            and isinstance(response.device, WebAuthnDevice)
+        ):
+            self.logger.debug("Set user from user-less flow", user=response.device.user)
+            self.executor.plan.context[PLAN_CONTEXT_PENDING_USER] = response.device.user
+            # We already set a default method above so this needs to have higher priority
             self.executor.plan.context[PLAN_CONTEXT_METHOD] = "auth_webauthn_pwl"
-            self.executor.plan.context.setdefault(PLAN_CONTEXT_METHOD_ARGS, {})
             self.executor.plan.context[PLAN_CONTEXT_METHOD_ARGS].update(
                 {
-                    "device": webauthn_device,
-                    "device_type": webauthn_device.device_type,
+                    "device": response.device,
+                    "device_type": response.device.device_type,
                 }
             )
         return self.set_valid_mfa_cookie(response.device)

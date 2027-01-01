@@ -10,8 +10,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::models;
 
-/// EmailChallengeResponseRequest : Email challenge resposen. No fields. This challenge is always
-/// declared invalid to give the user a chance to retry
+/// EmailChallengeResponseRequest : Email challenge response. No fields; submitting resends the
+/// verification email.
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct EmailChallengeResponseRequest {
     #[serde(rename = "component", skip_serializing_if = "Option::is_none")]
@@ -19,8 +19,7 @@ pub struct EmailChallengeResponseRequest {
 }
 
 impl EmailChallengeResponseRequest {
-    /// Email challenge resposen. No fields. This challenge is always declared invalid to give the
-    /// user a chance to retry
+    /// Email challenge response. No fields; submitting resends the verification email.
     pub fn new() -> EmailChallengeResponseRequest {
         EmailChallengeResponseRequest { component: None }
     }

@@ -11,8 +11,7 @@
  */
 
 /**
- * Email challenge resposen. No fields. This challenge is
- * always declared invalid to give the user a chance to retry
+ * Email challenge response. No fields; submitting resends the verification email.
  *
  * @export
  * @interface EmailChallengeResponseRequest
