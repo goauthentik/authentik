@@ -13797,7 +13797,7 @@ Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ä
 </trans-unit>
 <trans-unit id="password-stage.last-attempt-warning-message.description">
   <source>Warning shown when the user has one password attempt remaining. Leave blank to show no warning.</source>
-  <target>Varning visas när användaren har ett lösenordsförsök kvar. Lämna tomt för att inte visa någon varning.</target>
+  <target>Varning som visas när användaren har ett lösenordsförsök kvar. Lämna tomt för att inte visa någon varning.</target>
 </trans-unit>
 <trans-unit id="password-stage.lockout-message.label">
   <source>Lockout message</source>
@@ -13809,11 +13809,11 @@ Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ä
 </trans-unit>
 <trans-unit id="stages.password.backends.description">
   <source>Validate the user&apos;s password against the selected backends.</source>
-  <target>Validera användarens lösenord mot de valda autentiseringskällorna.</target>
+  <target>Validera användarens lösenord mot de valda bakändarna.</target>
 </trans-unit>
 <trans-unit id="password-stage.failed-attempts-before-cancel.description">
   <source>How many attempts a user has before the flow is canceled. This only cancels the flow, it does not lock the user&apos;s password.</source>
-  <target>Hur många försök en användare har på sig innan flödet avbryts. Detta avbryter endast flödet, det låser inte användarens lösenord.</target>
+  <target>Antal försök användaren får innan flödet avbryts. Detta avbryter bara flödet och låser inte användarens lösenord.</target>
 </trans-unit>
 <trans-unit id="prompts.verbose-name.label">
   <source>Prompt</source>
@@ -13873,19 +13873,19 @@ Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ä
 </trans-unit>
 <trans-unit id="user.action.password-unlock.pending">
   <source>Unlocking password login...</source>
-  <target>Låser upp lösenordsinloggning...</target>
+  <target>Låser upp lösenordsinloggningen …</target>
 </trans-unit>
 <trans-unit id="user.action.password-lock.pending">
   <source>Locking password login...</source>
-  <target>Låser lösenordsinloggning...</target>
+  <target>Låser lösenordsinloggningen …</target>
 </trans-unit>
 <trans-unit id="user.action.password-unlock.success">
   <source>Password login unlocked</source>
-  <target>Lösenordsinloggning upplåst</target>
+  <target>Lösenordsinloggningen har låsts upp</target>
 </trans-unit>
 <trans-unit id="user.action.password-lock.success">
   <source>Password login locked</source>
-  <target>Lösenordsinloggning låst</target>
+  <target>Lösenordsinloggningen är låst</target>
 </trans-unit>
 <trans-unit id="user.action.password-unlock-review.label">
   <source>Review password unlock</source>
@@ -13961,7 +13961,7 @@ Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ä
 </trans-unit>
 <trans-unit id="tasks.execution-logs.previous">
   <source>Previous executions logs</source>
-  <target>Tidigare körningsloggar</target>
+  <target>Tidigare körningars loggar</target>
 </trans-unit>
 <trans-unit id="data-view.format.yaml.label">
   <source>YAML</source>
