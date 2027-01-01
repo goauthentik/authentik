@@ -2544,7 +2544,7 @@
 </trans-unit>
 <trans-unit id="s3906cd4a102867a3">
   <source>Suspend</source>
-  <target>Pausa kontot</target>
+  <target>Stäng av kontot tillfälligt</target>
 </trans-unit>
 <trans-unit id="s4acb0250d735c2a9">
   <source>Do Nothing</source>
@@ -2584,11 +2584,11 @@
 </trans-unit>
 <trans-unit id="s25c2392ffcb78df2">
   <source>Tenant ID</source>
-  <target>Klientorganisations-id</target>
+  <target>Klientorganisations-ID</target>
 </trans-unit>
 <trans-unit id="s89e4e698cdb1187f">
   <source>ID of the tenant accounts will be synced into.</source>
-  <target>ID för klientorganisationen som konton synkroniseras till.</target>
+  <target>ID för klientorganisationen som kontona synkroniseras till.</target>
 </trans-unit>
 <trans-unit id="s56bc67239b9255a2">
   <source>Delete authorization on disconnect</source>
