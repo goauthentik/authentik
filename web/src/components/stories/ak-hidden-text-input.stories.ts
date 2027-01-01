@@ -3,6 +3,8 @@ import { type AkHiddenTextInput, type AkHiddenTextInputProps } from "../ak-hidde
 
 import { ifPresent } from "#elements/utils/attributes";
 
+import { inForm } from "#stories/form-host";
+
 import type { Meta, StoryObj } from "@storybook/web-components";
 
 import { html } from "lit";
@@ -10,6 +12,7 @@ import { html } from "lit";
 const metadata: Meta<AkHiddenTextInputProps> = {
     title: "Components / <ak-hidden-text-input>",
     component: "ak-hidden-text-input",
+    decorators: [inForm],
     tags: ["autodocs"],
     parameters: {
         docs: {

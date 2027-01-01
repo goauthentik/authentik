@@ -2,6 +2,8 @@ import "#elements/messages/MessageContainer";
 import "../ak-radio-input.js";
 import AkRadioInput from "../ak-radio-input.js";
 
+import { inForm } from "#stories/form-host";
+
 import { Meta } from "@storybook/web-components";
 
 import { html, TemplateResult } from "lit";
@@ -9,6 +11,7 @@ import { html, TemplateResult } from "lit";
 const metadata: Meta<AkRadioInput<Record<string, number>>> = {
     title: "Components / Radio Input",
     component: "ak-radio-input",
+    decorators: [inForm],
     parameters: {
         docs: {
             description: {
@@ -47,7 +50,9 @@ export const RadioInput = () => {
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const displayChange = (ev: any) => {
-        document.getElementById("radio-message-pad")!.innerText =
+        const root = ev.currentTarget.getRootNode() as ShadowRoot;
+
+        root.getElementById("radio-message-pad")!.innerText =
             `Value selected: ${JSON.stringify(ev.target.value, null, 2)}`;
     };
 
