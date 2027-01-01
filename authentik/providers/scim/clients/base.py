@@ -67,6 +67,9 @@ class SCIMClient[TModel: Model, TConnection: Model, TSchema: BaseModel](
     def auth(self) -> AuthBase:
         return self.provider.scim_auth()
 
+    def get_identifier(self, connection: TConnection) -> str:
+        return connection.scim_id
+
     def _request(self, method: str, path: str, **kwargs) -> dict:
         """Wrapper to send a request to the full URL"""
         if self.provider.dry_run and method.upper() not in SAFE_METHODS:
