@@ -3951,7 +3951,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="sd80b0b8aeae3abe3">
   <source>User password writeback</source>
-  <target>Tillbakaskrivning av användarlösenord</target>
+  <target>Återskrivning av användarlösenord</target>
 </trans-unit>
 <trans-unit id="sf52ff57fd136cc2f">
   <source>Enable this option to write password changes made in authentik back to Kerberos. Ignored if sync is disabled.</source>
