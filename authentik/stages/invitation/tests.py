@@ -332,7 +332,7 @@ class TestInvitationsAPI(APITestCase):
         self.assertIn(flow_slug, html)
         self.assertIn("Accept Invitation", html)
 
-    @patch("authentik.stages.email.tasks.send_mails")
+    @patch("authentik.lib.expression.evaluator.send_mails")
     def test_send_email_serializer_default_renders(self, mock_send_mails: MagicMock):
         """Serializer default is the shipped template and that template renders."""
         invite = self._enrollment_invite()
@@ -351,7 +351,7 @@ class TestInvitationsAPI(APITestCase):
         self.assertIsNone(stage)
         self._assert_rendered_invitation(message, invite)
 
-    @patch("authentik.stages.email.tasks.send_mails")
+    @patch("authentik.lib.expression.evaluator.send_mails")
     def test_send_email_omitted_template_renders(self, mock_send_mails: MagicMock):
         """Omitting template matches a request that sends the serializer default."""
         invite = self._enrollment_invite()
@@ -366,7 +366,7 @@ class TestInvitationsAPI(APITestCase):
         self.assertIsNone(stage)
         self._assert_rendered_invitation(message, invite)
 
-    @patch("authentik.stages.email.tasks.send_mails")
+    @patch("authentik.lib.expression.evaluator.send_mails")
     def test_send_email_explicit_template_and_copies(self, mock_send_mails: MagicMock):
         """An explicit template is rendered as given, with CC and BCC preserved."""
         invite = self._enrollment_invite()
