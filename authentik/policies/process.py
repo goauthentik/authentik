@@ -160,9 +160,8 @@ class PolicyProcess(PROCESS_CLASS):
             span.set_data("request", self.request)
             return self.execute()
 
-    def run(self):  # pragma: no cover
-        """Task wrapper to run policy checking"""
-        result = None
+    def evaluate(self) -> PolicyResult:
+        """Run the policy and time it, falling back to the binding's failure result"""
         try:
             start = perf_counter()
             result = self.profiling_wrapper()
@@ -172,5 +171,12 @@ class PolicyProcess(PROCESS_CLASS):
             LOGGER.warning("Policy failed to run", exc=exc)
             result = PolicyResult(self.binding.failure_result, str(exc))
             result.source_binding = self.binding
+        return result
+
+    def run(self):  # pragma: no cover
+        """Task wrapper to run policy checking"""
+        result = None
+        try:
+            result = self.evaluate()
         finally:
             self.connection.send(result)

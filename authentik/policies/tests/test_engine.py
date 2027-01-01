@@ -1,6 +1,7 @@
 """policy engine tests"""
 
 from datetime import timedelta
+from signal import SIGALRM, alarm, signal
 from unittest.mock import patch
 
 from django.core.cache import cache
@@ -226,6 +227,26 @@ class TestPolicyEngine(TestCase):
         result = engine.build().result
         self.assertEqual(result.passing, True)
         self.assertEqual(result.messages, ("division by zero",))
+
+    def test_engine_large_result(self):
+        """Test a result bigger than a pipe's buffer, which blocked inline policy runs"""
+        policy = ExpressionPolicy.objects.create(
+            name=generate_id(), expression='return "a" * 100_000'
+        )
+        pbm = PolicyBindingModel.objects.create()
+        PolicyBinding.objects.create(target=pbm, policy=policy, order=0)
+
+        def timeout(*_):
+            raise TimeoutError("policy engine blocked")
+
+        previous = signal(SIGALRM, timeout)
+        alarm(10)
+        try:
+            result = PolicyEngine(pbm, self.user).build().result
+        finally:
+            alarm(0)
+            signal(SIGALRM, previous)
+        self.assertTrue(result.passing)
 
     def test_engine_policy_type(self):
         """Test invalid policy type"""
