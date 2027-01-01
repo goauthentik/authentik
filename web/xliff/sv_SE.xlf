@@ -2636,7 +2636,7 @@
 </trans-unit>
 <trans-unit id="s3b579c4bb6b447ae">
   <source>Successfully triggered sync.</source>
-  <target>Synkronisering utlöstes.</target>
+  <target>Synkroniseringen startades.</target>
 </trans-unit>
 <trans-unit id="s5deac600e329de1b">
   <source>Log messages</source>
@@ -2644,11 +2644,11 @@
 </trans-unit>
 <trans-unit id="sc4bf1a365af696eb">
   <source>Override dry-run mode</source>
-  <target>Åsidosätt testkörningsläge</target>
+  <target>Åsidosätt provkörningsläge</target>
 </trans-unit>
 <trans-unit id="s94a5233931be4110">
   <source>When enabled, this sync will still execute mutating requests regardless of the dry-run mode in the provider.</source>
-  <target>När alternativet är aktiverat utför synkroniseringen ändrande begäranden oavsett leverantörens testkörningsläge.</target>
+  <target>När alternativet är aktiverat skickar synkroniseringen även ändringsbegäranden oavsett leverantörens provkörningsläge.</target>
 </trans-unit>
 <trans-unit id="s05073d2537b45d1a">
   <source>Sync</source>
@@ -2708,7 +2708,7 @@
 </trans-unit>
 <trans-unit id="sc2473aae093ce256">
   <source>Dry-run</source>
-  <target>Testkörning</target>
+  <target>Provkörning</target>
 </trans-unit>
 <trans-unit id="sd520a4089006ca93">
   <source>Update Google Workspace Provider</source>
@@ -3060,7 +3060,7 @@
 </trans-unit>
 <trans-unit id="sda4e78c19f5b6f35">
   <source>The policy takes a random time to execute. This controls the minimum time it will take.</source>
-  <target>Policyn tar slumpmässigt lång tid att köra. Detta styr den kortaste tiden körningen kan ta.</target>
+  <target>Policyns körtid varierar. Detta anger den kortaste möjliga tiden.</target>
 </trans-unit>
 <trans-unit id="s1d30ff9ba938e68d">
   <source>Wait (max)</source>
