@@ -6276,11 +6276,11 @@ msgstr "Identifieringssteg"
 
 #: authentik/stages/identification/models.py
 msgid "Identification Stage Source"
-msgstr "Källa för identifieringsfas"
+msgstr "Källa för identifieringssteg"
 
 #: authentik/stages/identification/models.py
 msgid "Identification Stage Sources"
-msgstr "Källor för identifieringsfas"
+msgstr "Källor för identifieringssteg"
 
 #: authentik/stages/identification/stage.py
 msgid "No identification data provided."
@@ -6366,8 +6366,8 @@ msgid ""
 "How many consecutive failed attempts lock the user's password until an "
 "administrator unlocks it. Set to 0 to never lock."
 msgstr ""
-"Efter hur många misslyckade försök i rad användarens lösenord låses tills en"
-" administratör låser upp det. Ange 0 om det aldrig ska låsas."
+"Ange hur många misslyckade försök i rad som låser användarens lösenord tills"
+" en administratör låser upp det. Ange 0 för att aldrig låsa det."
 
 #: authentik/stages/password/models.py
 msgid ""
