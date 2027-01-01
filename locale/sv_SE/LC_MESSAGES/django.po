@@ -5398,7 +5398,7 @@ msgstr "Egenskapsmappningar för Telegram-källa"
 
 #: authentik/sources/telegram/models.py
 msgid "User Telegram Source Connection"
-msgstr "Användaranslutning för Telegram-källa"
+msgstr "Användaranslutning till Telegram-källa"
 
 #: authentik/sources/telegram/models.py
 msgid "User Telegram Source Connections"
