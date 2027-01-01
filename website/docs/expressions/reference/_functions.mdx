@@ -122,7 +122,7 @@ Create a new JWT signed by the given `provider` for `user`.
 
 The `provider` parameter can either be an instance of `OAuth2Provider` or the name of a provider instance as a string. Scopes are an array of all scopes that the JWT should have.
 
-The JWT is valid for 60 seconds by default, and this can be customized using the `validity` parameter. The syntax of the parameter is `hours=1,minutes=2,seconds=3`. The following keys are allowed:
+The JWT is valid for 60 seconds by default, and this can be customized using the `validity` parameter. The syntax of the parameter is `hours=1;minutes=2;seconds=3`. The following keys are allowed:
 
     - Microseconds
     - Milliseconds
@@ -146,7 +146,7 @@ Similar to [`ak_create_jwt`](#ak_create_jwtuser-user-provider-oauth2provider--st
 
 The `provider` parameter can either be an instance of `OAuth2Provider` or the name of a provider instance as a string. Scopes are an array of all scopes that the JWT should have.
 
-The JWT is valid for 60 seconds by default, and this can be customized using the `validity` parameter. The syntax of the parameter is `hours=1,minutes=2,seconds=3`. The following keys are allowed:
+The JWT is valid for 60 seconds by default, and this can be customized using the `validity` parameter. The syntax of the parameter is `hours=1;minutes=2;seconds=3`. The following keys are allowed:
 
     - Microseconds
     - Milliseconds

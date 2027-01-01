@@ -3,7 +3,7 @@ authentik
 
 Making authentication simple.
 
-API version: 2026.11.0-rc1
+API version: 2027.2.0-rc1
 Contact: hello@goauthentik.io
 */
 
@@ -13,6 +13,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 )
 
 // checks if the NativeLogoutChallenge type satisfies the MappedNullable interface at compile time
@@ -35,6 +36,28 @@ type NativeLogoutChallenge struct {
 }
 
 type _NativeLogoutChallenge NativeLogoutChallenge
+
+func (o *NativeLogoutChallenge) validateStringEnumValues(data []byte) error {
+	var fields struct {
+		SamlBinding json.RawMessage `json:"saml_binding,omitempty"`
+	}
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+	if raw := fields.SamlBinding; raw != nil {
+		if string(raw) == "null" {
+			return fmt.Errorf("invalid null value for property %s", "saml_binding")
+		}
+		var value string
+		if err := json.Unmarshal(raw, &value); err != nil {
+			return err
+		}
+		if value != "redirect" && value != "post" {
+			return fmt.Errorf("invalid value %q for property %s", value, "saml_binding")
+		}
+	}
+	return nil
+}
 
 // NewNativeLogoutChallenge instantiates a new NativeLogoutChallenge object
 // This constructor will assign default values to properties that have it defined,
@@ -465,6 +488,9 @@ func (o NativeLogoutChallenge) ToMap() (map[string]interface{}, error) {
 }
 
 func (o *NativeLogoutChallenge) UnmarshalJSON(data []byte) (err error) {
+	if err := o.validateStringEnumValues(data); err != nil {
+		return err
+	}
 	varNativeLogoutChallenge := _NativeLogoutChallenge{}
 
 	err = json.Unmarshal(data, &varNativeLogoutChallenge)

@@ -29,7 +29,7 @@ Adhering to the following guidelines will help us get your PRs merged more easil
 
 - Remember to use our templates when possible; they are already set up to follow our style guidelines, they make it a lot easier for you (no blank page frights!), and they keep the documentation structure and headings consistent.
     - [docs templates](./templates/index.mdx)
-    - [integration guide template](/integrations/applications#add-a-new-application)
+    - [integration guide contribution docs](./writing-integration-guides.mdx)
 
 ## Set up a docs development environment
 
@@ -68,7 +68,7 @@ Run the following command to install or update the build tools for both the tech
 make docs-install
 ```
 
-This command installs or updates the build dependencies such as Docusaurus, Prettier, and ESLint. You should run this command when you are first setting up your writing environment, and also if you encounter build check fails either when you build locally or when you push your PR to the authentik repository. Running this command will grab any new dependencies that we might have added to our build tool package.
+This command installs or updates the build dependencies such as Docusaurus, oxfmt, and oxlint. You should run this command when you are first setting up your writing environment, and also if you encounter build check fails either when you build locally or when you push your PR to the authentik repository. Running this command will grab any new dependencies that we might have added to our build tool package.
 
 :::tip
 If you have the [full development environment](../setup/full-dev-environment.mdx) installed you can run `make install` to get all of the latest build tools and dependencies, not just those for building documentation.
@@ -101,19 +101,9 @@ Starts a local development server for the documentation site and opens a preview
 
 ## Write or modify integration guides
 
-In addition to following the [Style Guide](./style-guide.mdx) please review the following guidelines about our integration guides (https://integrations.goauthentik.io/).
+For complete instructions on writing an integration guide — including file paths, front matter, directory metadata, formatting conventions, and submitting service icons in [goauthentik/integration-icons](https://github.com/goauthentik/integration-icons) — see [Write an integration guide](./writing-integration-guides.mdx).
 
-- For new integration documentation, please use the Integrations template in our [GitHub repo](https://github.com/goauthentik/authentik) at `/website/integrations/template/service.mdx`.
-
-- For placeholder domains, use `authentik.company` and `<app-name>.company`, where `<app-name>` identifies the application. Use hyphens between words inside DNS-label placeholders because underscores are not valid in these host-label examples; use underscores for other multiword placeholders.
-
-- Make sure to create a directory for your service in a fitting category within [`/website/integrations/`](https://github.com/goauthentik/authentik/tree/main/website/integrations).
-
-:::tip Sidebars and categories
-You no longer need to modify the integrations sidebar file manually. This is now automatically generated from the categories in [`/website/integrations/categories.mjs`](https://github.com/goauthentik/authentik/blob/main/website/integrations/categories.mjs).
-:::
-
-When authoring integration guides, the following commands are used:
+When authoring integration guides locally, use the following commands from the repository root:
 
 ### Build locally
 
@@ -121,7 +111,7 @@ When authoring integration guides, the following commands are used:
 make integrations
 ```
 
-This command formats, lints, and builds the integration documentation. Run it before pushing, then inspect the deploy preview after opening the pull request.
+This command formats, lints, spellchecks, and builds the integration documentation. Run it before pushing, then inspect the deploy preview after opening the pull request.
 
 ### Live editing
 
@@ -129,51 +119,7 @@ This command formats, lints, and builds the integration documentation. Run it be
 make integrations-watch
 ```
 
-Starts a local development server for the integrations site and opens a preview in your browser. This command will automatically rebuild your local integrations site in real time, as you write or make changes to the MDX files in the `website/integrations` directory.
-
-## Developing the glossary
-
-The [authentik glossary](/core/glossary/) provides definitions for both industry-standard terms (like LDAP, OAuth2, SAML) and authentik-specific concepts (like Flows, Stages, Blueprints).
-
-### Add a new glossary term
-
-1. Create a new `.mdx` file in `website/docs/core/glossary/terms/` (e.g., `my-term.mdx`).
-
-2. Add frontmatter with the required metadata:
-
-```mdx
----
-title: My Term
-sidebar_custom_props:
-    termName: My Term
-    tags:
-        - Category Name
-    authentikSpecific: true # Only for authentik-specific terms
-    shortDescription: Brief one-line description.
-    longDescription: Detailed explanation with context, use cases, and examples.
----
-```
-
-### Glossary metadata fields
-
-- **`termName`** (required): The display name of the term
-- **`tags`** (required): Array of category tags for organizing terms. Common tags include:
-    - Core Concepts
-    - Flows
-    - OAuth2/OIDC
-    - SAML
-    - Directory
-    - Configuration
-    - Protocols
-- **`authentikSpecific`** (optional): Set to `true` for authentik-specific terms. This displays an "authentik specific" badge next to the term name to distinguish it from industry-standard terminology. Omit this field for industry-standard terms.
-- **`shortDescription`** (required): Concise one-line summary displayed in the main glossary view
-- **`longDescription`** (optional): Detailed explanation shown when users expand the term
-
-### Formatting guidelines
-
-- Use backticks for inline code: \`application\`
-- Keep `shortDescription` to one sentence
-- In `longDescription`, you can use multiple paragraphs separated by blank lines
+Starts a local development server for the integrations site and opens a preview in your browser. This command automatically rebuilds your local integrations site as you edit MDX files in the `website/integrations` directory.
 
 ## Page routing and URLs
 
@@ -223,7 +169,7 @@ All our redirects are defined within three files:
 
 A `_redirects` file contains a list of rules that define how to handle requests, each of which has the following format:
 
-1. The source URL path (i.e the old URL to match against).
+1. The source URL path (i.e. the old URL to match against).
 2. The destination URL path (i.e. the new URL to redirect to).
 3. The HTTP status code to use when redirecting, followed by an exclamation mark (`!`).
 

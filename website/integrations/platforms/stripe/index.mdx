@@ -4,8 +4,6 @@ sidebar_label: Stripe
 support_level: community
 ---
 
-import SAMLProvider20265Warning from "../../_saml-provider-2026-5-warning.mdx";
-
 ## What is Stripe?
 
 > Stripe is a financial infrastructure platform that enables businesses to accept online and in-person payments, embed financial services, and build custom revenue models.
@@ -30,7 +28,7 @@ Stripe requires a verified email domain before SSO can be enabled.
 
 ## authentik configuration
 
-To support the integration of Stripe with authentik, create a group, a property mapping, and an application/provider pair in authentik.
+To support the integration of Stripe with authentik, create a group, a [property mapping](/docs/add-secure-apps/providers/property-mappings/), and an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik.
 
 ### Create a user group
 
@@ -52,8 +50,6 @@ Use a group attribute to define the Stripe role that authentik sends for each us
 7. Click **Add existing user**, select the user that needs Stripe access, and click **Add**.
 
 ### Create a property mapping
-
-<SAMLProvider20265Warning />
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Customization** > **Property Mappings** and click **Create**.

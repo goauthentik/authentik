@@ -1,5 +1,4 @@
 from dataclasses import asdict, dataclass, field
-from typing import TYPE_CHECKING
 from urllib.parse import urlparse
 
 from dacite.core import from_dict
@@ -10,9 +9,6 @@ from authentik.outposts.controllers.k8s.base import KubernetesObjectReconciler
 from authentik.outposts.controllers.k8s.triggers import NeedsUpdate
 from authentik.outposts.controllers.kubernetes import KubernetesController
 from authentik.providers.proxy.models import ProxyMode, ProxyProvider
-
-if TYPE_CHECKING:
-    from authentik.outposts.controllers.kubernetes import KubernetesController
 
 
 @dataclass(slots=True)
@@ -99,8 +95,12 @@ class HTTPRouteReconciler(KubernetesObjectReconciler):
         if not self.crd_exists():
             self.logger.debug("CRD doesn't exist")
             return True
-        if not self.controller.outpost.config.kubernetes_httproute_parent_refs:
-            self.logger.debug("HTTPRoute parentRefs not set.")
+        config = self.controller.outpost.config
+        if (
+            not config.kubernetes_httproute_parent_refs
+            and not config.kubernetes_listenerset_parent_ref
+        ):
+            self.logger.debug("HTTPRoute parentRefs and ListenerSet parentRef not set.")
             return True
         return False
 
@@ -172,6 +172,14 @@ class HTTPRouteReconciler(KubernetesObjectReconciler):
             hostnames.append(external_host_name.hostname)
             rules.append(rule)
 
+        parent_refs = [
+            from_dict(RouteSpecParentRefs, spec)
+            for spec in self.controller.outpost.config.kubernetes_httproute_parent_refs
+        ]
+        if self.controller.outpost.config.kubernetes_listenerset_parent_ref:
+            # Routes attached to a Gateway don't attach to its ListenerSets' listeners
+            parent_refs.append(RouteSpecParentRefs(name=self.name, kind="ListenerSet"))
+
         return HTTPRoute(
             apiVersion=f"{self.crd_group}/{self.crd_version}",
             kind="HTTPRoute",
@@ -182,10 +190,7 @@ class HTTPRouteReconciler(KubernetesObjectReconciler):
                 labels=self.get_object_meta().labels,
             ),
             spec=HTTPRouteSpec(
-                parentRefs=[
-                    from_dict(RouteSpecParentRefs, spec)
-                    for spec in self.controller.outpost.config.kubernetes_httproute_parent_refs
-                ],
+                parentRefs=parent_refs,
                 hostnames=hostnames,
                 rules=rules,
             ),

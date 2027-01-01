@@ -2,7 +2,12 @@ from collections.abc import Generator
 
 from django.http.request import HttpRequest
 
-from authentik.admin.files.backends.base import Backend
+from authentik.admin.files.backends.base import (
+    Backend,
+    get_valid_themes,
+    has_theme_variable,
+    substitute_theme,
+)
 from authentik.admin.files.usage import FileUsage
 
 EXTERNAL_URL_SCHEMES = ["http:", "https://"]
@@ -59,12 +64,6 @@ class PassthroughBackend(Backend):
         We can't verify that themed variants exist at the external location,
         but we trust the user to provide valid URLs.
         """
-        from authentik.admin.files.backends.base import (
-            get_valid_themes,
-            has_theme_variable,
-            substitute_theme,
-        )
-
         if not has_theme_variable(name):
             return None
 

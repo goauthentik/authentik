@@ -15,7 +15,9 @@ from authentik.lib.generators import generate_id
 from authentik.policies.dummy.models import DummyPolicy
 from authentik.policies.engine import FilterPolicyEngine, PolicyEngine
 from authentik.policies.models import PolicyBinding, PolicyBindingModel, PolicyEngineMode
+from authentik.policies.process import cache_key
 from authentik.policies.tests.test_process import clear_policy_cache
+from authentik.policies.types import CACHE_PREFIX, PolicyRequest
 
 
 class TestFilterPolicyEngine(TestCase):
@@ -113,6 +115,57 @@ class TestFilterPolicyEngine(TestCase):
             set(engine.build().result.values_list("pk", flat=True)),
             {self.user_a.pk, self.user_b.pk, self.user_c.pk},
         )
+
+    def test_multi_engine_dry_run(self):
+        """Dry-run bindings do not affect filtered users."""
+        policy_false = DummyPolicy.objects.create(
+            name=generate_id(), result=False, wait_min=0, wait_max=1
+        )
+        pbm = PolicyBindingModel.objects.create(policy_engine_mode=PolicyEngineMode.MODE_ALL)
+        PolicyBinding.objects.create(target=pbm, group=self.group_a, order=0)
+        dry_run = PolicyBinding.objects.create(
+            target=pbm, policy=policy_false, order=1, dry_run=True
+        )
+
+        result = FilterPolicyEngine(pbm, self.users).build().result
+
+        self.assertEqual(
+            set(result.values_list("pk", flat=True)),
+            {self.user_a.pk, self.user_b.pk},
+        )
+        self.assertEqual(len(cache.keys(f"{CACHE_PREFIX}{dry_run.policy_binding_uuid.hex}*")), 3)
+
+        with patch(
+            "authentik.policies.dummy.models.DummyPolicy.passes",
+            side_effect=AssertionError("cached dry-run policy should not be evaluated"),
+        ):
+            cached_result = FilterPolicyEngine(pbm, self.users).build().result
+        self.assertEqual(
+            set(cached_result.values_list("pk", flat=True)),
+            {self.user_a.pk, self.user_b.pk},
+        )
+
+    def test_dry_run_prefetch_only_fetches_evaluated_pairs(self):
+        """Static-failing users need only dry-run cache entries, in one bulk read."""
+        target = PolicyBindingModel.objects.create(policy_engine_mode=PolicyEngineMode.MODE_ALL)
+        PolicyBinding.objects.create(target=target, group=self.group_a, order=0)
+        enforced = PolicyBinding.objects.create(target=target, policy=self.policy_true, order=1)
+        observed = PolicyBinding.objects.create(
+            target=target, policy=self.policy_true, order=2, dry_run=True
+        )
+        with patch("authentik.policies.engine.cache.get_many", return_value={}) as get_many:
+            FilterPolicyEngine(target, self.users).build()
+        get_many.assert_called_once()
+        expected = {
+            cache_key(binding, PolicyRequest(user))
+            for user, bindings in (
+                (self.user_a, [enforced, observed]),
+                (self.user_b, [enforced, observed]),
+                (self.user_c, [observed]),
+            )
+            for binding in bindings
+        }
+        self.assertEqual(set(get_many.call_args.args[0]), expected)
 
     def test_multi_engine_mixed_static_and_policy_mode_all_prefilters(self):
         """MODE_ALL with a static binding and a real policy: static binding restricts
@@ -361,7 +414,7 @@ class TestFilterPolicyEngine(TestCase):
         self.assertEqual(second, {self.user_a.pk, self.user_b.pk, self.user_c.pk})
         mock_get_many.assert_called_once()
 
-    def _mirror_actor(self, parent: User) -> Actor:
+    def _mirror_actor(self, parent: User | None) -> Actor:
         uid = generate_id()
         return Actor.objects.create(
             username=uid,
@@ -399,3 +452,56 @@ class TestFilterPolicyEngine(TestCase):
         result = set(engine.build().result.values_list("pk", flat=True))
         # Only the actor passes (via user_a's membership); user_a itself is not in the result set.
         self.assertEqual(result, {actor_a.pk})
+
+    def test_mirror_actor_query_count_independent_of_service_accounts(self):
+        """Finding MIRROR actors must not issue a query per service account in the set."""
+        service_accounts = [create_test_user(type=UserTypes.SERVICE_ACCOUNT).pk for _ in range(25)]
+        actor_a = self._mirror_actor(self.user_a)
+        users = User.objects.filter(pk__in=[*service_accounts, actor_a.pk])
+        pbm = PolicyBindingModel.objects.create()
+        PolicyBinding.objects.create(target=pbm, group=self.group_a, order=0)
+
+        engine = FilterPolicyEngine(pbm, users)
+        with CaptureQueriesContext(connections["default"]) as ctx:
+            result = set(engine.build().result.values_list("pk", flat=True))
+        self.assertEqual(result, {actor_a.pk})
+        self.assertLess(len(ctx.captured_queries), 15)
+
+    def test_mirror_actor_chain(self):
+        """An actor mirroring another MIRROR actor is evaluated as the end of the chain."""
+        actor_a = self._mirror_actor(self.user_a)  # user_a is in group_a
+        actor_of_actor = self._mirror_actor(actor_a)
+        actor_c = self._mirror_actor(self.user_c)  # user_c is in no group
+        users = User.objects.filter(pk__in=[actor_of_actor.pk, actor_c.pk])
+        pbm = PolicyBindingModel.objects.create()
+        PolicyBinding.objects.create(target=pbm, group=self.group_a, order=0)
+
+        result = set(FilterPolicyEngine(pbm, users).build().result.values_list("pk", flat=True))
+        self.assertEqual(result, {actor_of_actor.pk})
+
+    def test_mirror_actor_without_parent_evaluated_as_itself(self):
+        """A MIRROR actor with no parent has nothing to mirror and is evaluated as itself."""
+        actor = self._mirror_actor(None)
+        users = User.objects.filter(pk__in=[actor.pk])
+        pbm = PolicyBindingModel.objects.create()
+
+        result = set(FilterPolicyEngine(pbm, users).build().result.values_list("pk", flat=True))
+        self.assertEqual(result, {actor.pk})
+
+        PolicyBinding.objects.create(target=pbm, group=self.group_a, order=0)
+        result = set(FilterPolicyEngine(pbm, users).build().result.values_list("pk", flat=True))
+        self.assertEqual(result, set())
+
+    def test_mirror_actor_expired(self):
+        """An expired MIRROR actor is hidden from the default Actor manager, so it does not
+        mirror its parent and is evaluated as itself."""
+        actor_a = self._mirror_actor(self.user_a)  # user_a is in group_a
+        actor_a.expiring = True
+        actor_a.expires = now() - timedelta(minutes=10)
+        actor_a.save()
+        users = User.objects.filter(pk__in=[actor_a.pk])
+        pbm = PolicyBindingModel.objects.create()
+        PolicyBinding.objects.create(target=pbm, group=self.group_a, order=0)
+
+        result = set(FilterPolicyEngine(pbm, users).build().result.values_list("pk", flat=True))
+        self.assertEqual(result, set())

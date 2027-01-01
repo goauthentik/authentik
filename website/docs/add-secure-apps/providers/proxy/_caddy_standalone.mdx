@@ -26,10 +26,28 @@ app.company {
 }
 ```
 
-If you're trying to proxy to an upstream over HTTPS, you need to set the `Host` header to the value they expect for it to work correctly.
+The outpost finds the application by the `X-Forwarded-Host` header. Send both requests to the outpost directly, as above, rather than through another reverse proxy.
+
+If the outpost is only reachable through another reverse proxy over HTTPS, such as the Caddy site that serves authentik, set the `Host` header so that proxy routes the requests to the outpost:
 
 ```conf
 reverse_proxy /outpost.goauthentik.io/* https://outpost.company {
     header_up Host {http.reverse_proxy.upstream.host}
+}
+
+forward_auth https://outpost.company {
+    uri /outpost.goauthentik.io/auth/caddy
+    header_up Host {http.reverse_proxy.upstream.host}
+    # copy_headers as above
+}
+```
+
+That proxy must also trust this one. Otherwise it replaces `X-Forwarded-Host` with its own hostname, and the outpost responds with "not found". If it is Caddy, add this server's address to its global options:
+
+```conf
+{
+    servers {
+        trusted_proxies static 192.0.2.10
+    }
 }
 ```

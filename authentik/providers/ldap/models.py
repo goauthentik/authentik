@@ -10,6 +10,7 @@ from rest_framework.serializers import Serializer
 from authentik.core.models import BackchannelProvider
 from authentik.crypto.models import CertificateKeyPair
 from authentik.outposts.models import OutpostModel
+lazy from authentik.providers.ldap.api import LDAPProviderSerializer
 
 
 class APIAccessMode(models.TextChoices):
@@ -82,12 +83,10 @@ class LDAPProvider(OutpostModel, BackchannelProvider):
 
     @property
     def icon_url(self) -> str | None:
-        return static("authentik/sources/ldap.png")
+        return static("authentik/sources/ldap/light.svg")
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.providers.ldap.api import LDAPProviderSerializer
-
         return LDAPProviderSerializer
 
     def __str__(self):

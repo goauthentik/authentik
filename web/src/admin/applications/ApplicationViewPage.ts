@@ -3,6 +3,7 @@ import "#admin/applications/ApplicationCheckAccessForm";
 import "#admin/applications/ApplicationForm";
 import "#admin/applications/entitlements/ApplicationEntitlementPage";
 import "#admin/policies/BoundPoliciesList";
+import "#admin/applications/components/ak-application-summary";
 import "#admin/requests/BoundRequestRulesTable";
 import "#admin/rbac/ak-rbac-object-permission-page";
 import "#admin/lifecycle/ObjectLifecyclePage";
@@ -12,29 +13,22 @@ import "#elements/EmptyState";
 import "#elements/Tabs";
 import "#elements/buttons/SpinnerButton/ak-spinner-button";
 import "#admin/applications/ApplicationEvents";
-import PFBanner from "@patternfly/patternfly/components/Banner/banner.css";
 import PFButton from "@patternfly/patternfly/components/Button/button.css";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
 import PFContent from "@patternfly/patternfly/components/Content/content.css";
 import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
 import PFList from "@patternfly/patternfly/components/List/list.css";
 import PFPage from "@patternfly/patternfly/components/Page/page.css";
-import PFFlex from "@patternfly/patternfly/layouts/Flex/flex.css";
 import PFGrid from "@patternfly/patternfly/layouts/Grid/grid.css";
 
 import { aki } from "#common/api/client";
 import { APIError, parseAPIResponseError, pluckErrorDetail } from "#common/errors/network";
 
 import { AKElement } from "#elements/Base";
-import { modalInvoker } from "#elements/dialogs";
 import { WithLicenseSummary } from "#elements/mixins/license";
-import { toAdminInterface } from "#elements/router/core/interfaces";
+import { setPageDetails } from "#elements/router/meta";
 
-import { setPageDetails } from "#components/ak-page-navbar";
 import renderDescriptionList from "#components/DescriptionList";
-
-import { ApplicationCheckAccessForm } from "#admin/applications/ApplicationCheckAccessForm";
-import { ApplicationForm } from "#admin/applications/ApplicationForm";
 
 import {
     Application,
@@ -44,7 +38,6 @@ import {
     EventsApi,
     EventStats,
     ModelEnum,
-    OutpostsApi,
 } from "@goauthentik/api";
 
 import { msg, str } from "@lit/localize";
@@ -55,13 +48,11 @@ import { customElement, property, state } from "lit/decorators.js";
 export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
     static styles: CSSResult[] = [
         PFList,
-        PFBanner,
         PFPage,
         PFContent,
         PFButton,
         PFDescriptionList,
         PFGrid,
-        PFFlex,
         PFCard,
         css`
             .big-number {
@@ -87,41 +78,15 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
     @state()
     protected error?: APIError;
 
-    @state()
-    protected missingOutpost = false;
-
     //#endregion
 
     //#region Lifecycle
-
-    protected fetchIsMissingOutpost(providersByPk: Array<number>) {
-        aki(OutpostsApi)
-            .outpostsInstancesList({
-                providersByPk,
-                pageSize: 1,
-            })
-            .then((outposts) => {
-                if (outposts.pagination.count < 1) {
-                    this.missingOutpost = true;
-                }
-            });
-    }
 
     protected fetchApplication(slug: string) {
         aki(CoreApi)
             .coreApplicationsRetrieve({ slug })
             .then((app) => {
                 this.application = app;
-
-                if (
-                    app.providerObj &&
-                    [
-                        ModelEnum.AuthentikProvidersProxyProxyprovider.toString(),
-                        ModelEnum.AuthentikProvidersLdapLdapprovider.toString(),
-                    ].includes(app.providerObj.metaModelName)
-                ) {
-                    this.fetchIsMissingOutpost([app.provider || 0]);
-                }
             })
             .catch(async (error) => {
                 this.error = await parseAPIResponseError(error);
@@ -156,87 +121,10 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
         }
 
         return html`<div class="pf-l-grid pf-m-gutter">
-            <div class="pf-c-card pf-l-grid__item pf-m-12-col pf-m-2-col-on-xl pf-m-2-col-on-2xl">
-                <div class="pf-c-card__title">${msg("Related")}</div>
-                <div class="pf-c-card__body">
-                    ${renderDescriptionList([
-                        [
-                            msg("Provider"),
-                            this.application.providerObj
-                                ? html` <a
-                                      href=${toAdminInterface(
-                                          `core/providers/${this.application.providerObj?.pk}`,
-                                      )}
-                                  >
-                                      ${this.application.providerObj?.name}
-                                      (${this.application.providerObj?.verboseName})
-                                  </a>`
-                                : html`-`,
-                        ],
-                        [
-                            msg("Backchannel Providers"),
-                            (this.application.backchannelProvidersObj || []).length > 0
-                                ? html`<ul class="pf-c-list">
-                                      ${this.application.backchannelProvidersObj.map((provider) => {
-                                          return html`
-                                              <li>
-                                                  <a
-                                                      href=${toAdminInterface(
-                                                          `core/providers/${provider.pk}`,
-                                                      )}
-                                                  >
-                                                      ${provider.name} (${provider.verboseName})
-                                                  </a>
-                                              </li>
-                                          `;
-                                      })}
-                                  </ul>`
-                                : html`-`,
-                        ],
-                        [
-                            msg("Policy engine mode"),
-                            html`${this.application.policyEngineMode?.toUpperCase()}`,
-                        ],
-                        [
-                            msg("Related actions"),
-                            html`<button
-                                    class="pf-c-button pf-m-secondary pf-m-block"
-                                    ${modalInvoker(ApplicationForm, {
-                                        instancePk: this.application.slug,
-                                    })}
-                                >
-                                    ${msg("Edit")}
-                                </button>
-                                <button
-                                    class="pf-c-button pf-m-secondary pf-m-block"
-                                    ${modalInvoker(
-                                        ApplicationCheckAccessForm,
-                                        {
-                                            application: this.application,
-                                        },
-                                        {
-                                            closedBy: "closerequest",
-                                        },
-                                    )}
-                                >
-                                    ${msg("Check access")}
-                                </button>
-                                ${
-                                    this.application.launchUrl
-                                        ? html`<a
-                                              target="_blank"
-                                              href=${this.application.launchUrl}
-                                              slot="trigger"
-                                              class="pf-c-button pf-m-secondary pf-m-block"
-                                          >
-                                              ${msg("Launch")}
-                                          </a>`
-                                        : null
-                                }`,
-                        ],
-                    ])}
-                </div>
+            <div class="pf-l-grid__item pf-m-12-col">
+                <ak-application-summary .application=${this.application}></ak-application-summary>
             </div>
+
             <div class="pf-c-card pf-l-grid__item pf-m-12-col pf-m-2-col-on-xl pf-m-2-col-on-2xl">
                 <div class="pf-c-card__title">${msg("Statistics")}</div>
                 <div class="pf-c-card__body">
@@ -268,7 +156,7 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
                     ])}
                 </div>
             </div>
-            <div class="pf-c-card pf-l-grid__item pf-m-12-col pf-m-8-col-on-xl pf-m-8-col-on-2xl">
+            <div class="pf-c-card pf-l-grid__item pf-m-12-col pf-m-10-col-on-xl pf-m-10-col-on-2xl">
                 <div class="pf-c-card__title">
                     ${msg("Logins over the last week (per 8 hours)")}
                 </div>
@@ -302,35 +190,6 @@ export class ApplicationViewPage extends WithLicenseSummary(AKElement) {
 
         return html`<main>
             <ak-tabs routed>
-                ${
-                    this.missingOutpost
-                        ? html`
-                              <div
-                                  slot="header"
-                                  class="pf-c-banner pf-m-warning"
-                                  role="status"
-                                  aria-live="polite"
-                              >
-                                  <div class="pf-l-flex pf-m-space-items-sm">
-                                      <div class="pf-l-flex__item">
-                                          <i
-                                              class="fas fa-exclamation-triangle"
-                                              aria-hidden="true"
-                                          ></i>
-                                      </div>
-                                      <div class="pf-l-flex__item">
-                                          ${msg(
-                                              "Warning: Application is not used by any Outpost.",
-                                              {
-                                                  id: "application.outpost.missing.warning",
-                                              },
-                                          )}
-                                      </div>
-                                  </div>
-                              </div>
-                          `
-                        : nothing
-                }
                 <section
                     role="tabpanel"
                     tabindex="0"

@@ -4,8 +4,6 @@ sidebar_label: BuildBuddy
 support_level: community
 ---
 
-import RedirectURI20265Note from "../../_redirect-uri-2026-5-note.mdx";
-import SAMLProvider20265Warning from "../../_saml-provider-2026-5-warning.mdx";
 import TabItem from "@theme/TabItem";
 import Tabs from "@theme/Tabs";
 
@@ -32,7 +30,7 @@ Self-hosted BuildBuddy supports authentication in its Enterprise version only, v
 
 ## Integration configuration
 
-To support the integration of BuildBuddy with authentik, you need to create an application/provider pair in authentik. Select the tab that matches your BuildBuddy deployment.
+To support the integration of BuildBuddy with authentik, you need to create an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik. Select the tab that matches your BuildBuddy deployment.
 
 <Tabs
   defaultValue="oidc"
@@ -43,8 +41,6 @@ To support the integration of BuildBuddy with authentik, you need to create an a
   <TabItem value="oidc">
 
 ### authentik configuration
-
-<RedirectURI20265Note />
 
 #### Create an application and provider
 
@@ -106,8 +102,6 @@ BuildBuddy reads the user's email address from a SAML attribute named `email`.
 5. Click **Finish** to save the property mapping.
 
 #### Create an application and provider
-
-<SAMLProvider20265Warning />
 
 1. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.
     - **Application**: provide a descriptive name, an optional group for the type of application, the policy engine mode, and optional UI settings. Note the **Slug** value because it is required later.

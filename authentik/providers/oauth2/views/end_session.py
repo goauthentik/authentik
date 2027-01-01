@@ -21,14 +21,13 @@ from authentik.flows.planner import (
     FlowPlanner,
 )
 from authentik.flows.stage import SessionEndStage
-from authentik.flows.views.executor import SESSION_KEY_PLAN
+from authentik.flows.storage import FlowExecution
 from authentik.lib.views import bad_request_message
 from authentik.policies.views import PolicyAccessView
 from authentik.providers.iframe_logout import IframeLogoutStageView
 from authentik.providers.oauth2.errors import TokenError
 from authentik.providers.oauth2.models import (
     AccessToken,
-    JWTAlgorithms,
     OAuth2LogoutMethod,
     OAuth2Provider,
     OAuth2SessionLogin,
@@ -36,6 +35,11 @@ from authentik.providers.oauth2.models import (
 )
 from authentik.providers.oauth2.tasks import send_backchannel_logout_request
 from authentik.providers.oauth2.utils import build_frontchannel_logout_url
+
+
+def is_iframe_request(request: HttpRequest) -> bool:
+    """Treat requests without Fetch Metadata as possible iframe callbacks."""
+    return request.headers.get("Sec-Fetch-Dest") in (None, "iframe", "frame")
 
 
 class EndSessionView(PolicyAccessView):
@@ -46,9 +50,7 @@ class EndSessionView(PolicyAccessView):
 
     def resolve_provider_application(self):
         self.application = get_object_or_404(Application, slug=self.kwargs["application_slug"])
-        self.provider = self.application.get_provider()
-        if not self.provider:
-            raise Http404
+        self.provider = get_object_or_404(OAuth2Provider, pk=self.application.provider_id)
         self.flow = self.provider.invalidation_flow or self.request.brand.flow_invalidation
         if not self.flow:
             raise Http404
@@ -71,10 +73,8 @@ class EndSessionView(PolicyAccessView):
         if id_token_hint:
             # Load a fresh provider instance that's not part of the flow
             # since it'll have the cryptography Certificate that can't be pickled
-            provider = OAuth2Provider.objects.get(pk=self.provider.pk)
-            key, alg = provider.jwt_key
-            if alg != JWTAlgorithms.HS256:
-                key = provider.signing_key.public_key
+            provider = OAuth2Provider.objects.select_related("signing_key").get(pk=self.provider.pk)
+            key, alg = provider.jwt_verification_key
             try:
                 jwt_decode(
                     id_token_hint,
@@ -119,15 +119,16 @@ class EndSessionView(PolicyAccessView):
             )
 
     def dispatch(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
-        """Return early when a flow plan is already executing in this session.
-
-        Front-channel logout iframes navigate to this endpoint while the invalidation flow
-        is still running, and `UserLogoutStage` has already made the request anonymous.
-        Falling through to `PolicyAccessView` would plan an authentication flow and store it
-        in `SESSION_KEY_PLAN`, replacing the invalidation plan and discarding every stage
-        queued after the iframe logout stage.
-        """
-        if SESSION_KEY_PLAN in request.session:
+        """Preserve the running logout plan when a front-channel iframe calls back."""
+        plan = FlowExecution(request).plan
+        # A top-level navigation starts a new logout, even if an iframe stage was abandoned.
+        # Without Fetch Metadata, only the current iframe stage identifies a callback.
+        if (
+            is_iframe_request(request)
+            and plan
+            and plan.bindings
+            and plan.bindings[0].stage.view == IframeLogoutStageView
+        ):
             return HttpResponse(status=200)
         return super().dispatch(request, *args, **kwargs)
 

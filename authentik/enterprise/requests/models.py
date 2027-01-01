@@ -20,6 +20,14 @@ from authentik.lib.models import (
 from authentik.lib.utils.time import timedelta_from_string, timedelta_string_validator
 from authentik.policies.engine import FilterPolicyEngine
 from authentik.policies.models import PolicyBinding, PolicyBindingModel
+lazy from authentik.enterprise.requests.api.grant_requests import GrantRequestSerializer
+lazy from authentik.enterprise.requests.api.request_rule_bindings import (
+    RequestRuleBindingSerializer,
+)
+lazy from authentik.enterprise.requests.api.request_rule_child_bindings import (
+    RequestRuleChildBindingSerializer,
+)
+lazy from authentik.enterprise.requests.api.request_rules import RequestRuleSerializer
 
 
 class RequestNotificationMode(models.TextChoices):
@@ -42,10 +50,6 @@ class RequestRuleChildBinding(SerializerModel):
 
     @property
     def serializer(self):
-        from authentik.enterprise.requests.api.request_rule_child_bindings import (
-            RequestRuleChildBindingSerializer,
-        )
-
         return RequestRuleChildBindingSerializer
 
     class Meta:
@@ -87,10 +91,6 @@ class RequestRuleBinding(SerializerModel, PolicyBindingModel):
 
     @property
     def serializer(self):
-        from authentik.enterprise.requests.api.request_rule_bindings import (
-            RequestRuleBindingSerializer,
-        )
-
         return RequestRuleBindingSerializer
 
     class Meta:
@@ -130,8 +130,6 @@ class RequestRule(CreatedUpdatedModel, SerializerModel, PolicyBindingModel):
 
     @property
     def serializer(self):
-        from authentik.enterprise.requests.api.request_rules import RequestRuleSerializer
-
         return RequestRuleSerializer
 
     def reviewers_among(self, users: models.QuerySet[User]) -> models.QuerySet[User]:
@@ -238,8 +236,6 @@ class GrantRequest(SerializerModel, ExpiringModel, CreatedUpdatedModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.enterprise.requests.api.grant_requests import GrantRequestSerializer
-
         return GrantRequestSerializer
 
     def _rule_satisfied(self, rule: RequestRule, approving_users) -> bool:
@@ -337,7 +333,21 @@ class GrantRequest(SerializerModel, ExpiringModel, CreatedUpdatedModel):
             if status == RequestStatus.APPROVED
             else EventAction.ACCESS_REQUEST_DENIED
         )
-        Event.new(action, model=self, targets=list(self.targets.all())).from_http(request, user)
+        Event.new(
+            action,
+            model=self,
+            targets=list(self.targets.all().select_subclasses()),
+            # Every reviewer's decision so far, not just the one that finalized the request, so
+            # notes left by earlier approvers of a multi-reviewer rule are kept with it too.
+            approvals=[
+                {
+                    "reviewer": approval.reviewer,
+                    "status": approval.status,
+                    "data": approval.attributes,
+                }
+                for approval in self.approvals.select_related("reviewer").order_by("created")
+            ],
+        ).from_http(request, user)
         if status != RequestStatus.APPROVED:
             return
         grant_expires = now() + timedelta_from_string(self.requested_expiry)
@@ -387,7 +397,9 @@ class GrantRequest(SerializerModel, ExpiringModel, CreatedUpdatedModel):
         self.status = RequestStatus.REVOKED
         self.save()
         Event.new(
-            EventAction.ACCESS_REQUEST_REVOKED, model=self, targets=list(self.targets.all())
+            EventAction.ACCESS_REQUEST_REVOKED,
+            model=self,
+            targets=list(self.targets.all().select_subclasses()),
         ).from_http(request, user)
 
     class Meta(ExpiringModel.Meta):

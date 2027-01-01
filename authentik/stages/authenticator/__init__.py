@@ -1,11 +1,11 @@
 """Authenticator devices helpers"""
 
-from typing import TYPE_CHECKING
-
 from django.db import transaction
+lazy from django.apps import apps as django_apps
 
-if TYPE_CHECKING:
-    from authentik.core.models import User
+lazy from authentik.core.models import User
+lazy from authentik.stages.authenticator.models import Device
+lazy from authentik.stages.password.models import PasswordDevice
 
 
 def verify_token(user, device_id, token):
@@ -27,8 +27,6 @@ def verify_token(user, device_id, token):
     :rtype: :class:`~authentik.stages.authenticator.models.Device` or ``None``
 
     """
-    from authentik.stages.authenticator.models import Device
-
     verified = None
     with transaction.atomic():
         device = Device.from_persistent_id(device_id, for_verify=True)
@@ -124,13 +122,9 @@ def user_has_device(user, confirmed=True):
 
 def device_classes():
     """
-    Returns an iterable of all loaded device models.
+    Returns an iterable of all loaded device models usable as a second factor.
     """
-    from django.apps import apps
-
-    from authentik.stages.authenticator.models import Device
-
-    for config in apps.get_app_configs():
+    for config in django_apps.get_app_configs():
         for model in config.get_models():
-            if issubclass(model, Device):
+            if issubclass(model, Device) and not issubclass(model, PasswordDevice):
                 yield model

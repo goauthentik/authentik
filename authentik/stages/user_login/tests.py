@@ -11,15 +11,16 @@ from django.utils.timezone import now
 from authentik.blueprints.tests import apply_blueprint
 from authentik.core import user_switching
 from authentik.core.models import AuthenticatedSession, Session, User, UserSwitchingSession
+from authentik.core.sessions import SessionStore
 from authentik.core.tests.utils import create_test_flow, create_test_user
 from authentik.events.models import Event, EventAction
 from authentik.events.utils import get_user
 from authentik.flows.markers import StageMarker
 from authentik.flows.models import FlowDesignation, FlowStageBinding
 from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER, FlowPlan
-from authentik.flows.tests import FlowTestCase
+from authentik.flows.tests import APIFlowTestCase
 from authentik.flows.tests.test_executor import TO_STAGE_RESPONSE_MOCK
-from authentik.flows.views.executor import NEXT_ARG_NAME, SESSION_KEY_PLAN
+from authentik.flows.views.executor import NEXT_ARG_NAME
 from authentik.lib.generators import generate_id
 from authentik.lib.utils.time import timedelta_from_string
 from authentik.root.middleware import ClientIPMiddleware
@@ -32,7 +33,7 @@ from authentik.stages.user_login.middleware import (
 from authentik.stages.user_login.models import GeoIPBinding, NetworkBinding, UserLoginStage
 
 
-class TestUserLoginStage(FlowTestCase):
+class TestUserLoginStage(APIFlowTestCase):
     """Login tests"""
 
     def setUp(self):
@@ -47,9 +48,7 @@ class TestUserLoginStage(FlowTestCase):
         """Test with a valid pending user and backend"""
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
@@ -70,9 +69,7 @@ class TestUserLoginStage(FlowTestCase):
             markers=[StageMarker()],
         )
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
@@ -93,9 +90,7 @@ class TestUserLoginStage(FlowTestCase):
         """Test with a valid pending user and backend"""
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.post(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
@@ -111,10 +106,8 @@ class TestUserLoginStage(FlowTestCase):
         end-to-end through the flow executor and custom session backend."""
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
-        pre_login_key = session.session_key
+        self.set_flow_plan(plan)
+        pre_login_key = self.client.session.session_key
         self.assertIsNotNone(pre_login_key)
         # Unauthenticated session persisted before login...
         self.assertTrue(Session.objects.filter(session_key=pre_login_key).exists())
@@ -147,9 +140,7 @@ class TestUserLoginStage(FlowTestCase):
         self.stage.save()
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         key = generate_id()
         AuthenticatedSession.objects.create(
@@ -174,9 +165,7 @@ class TestUserLoginStage(FlowTestCase):
         other_user = create_test_user()
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
         response = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
         )
@@ -185,9 +174,7 @@ class TestUserLoginStage(FlowTestCase):
 
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         plan.context[PLAN_CONTEXT_PENDING_USER] = other_user
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
         response = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
         )
@@ -210,9 +197,7 @@ class TestUserLoginStage(FlowTestCase):
                 flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()]
             )
             plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
-            session = self.client.session
-            session[SESSION_KEY_PLAN] = plan
-            session.save()
+            self.set_flow_plan(plan)
             response = self.client.get(
                 reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
             )
@@ -229,9 +214,7 @@ class TestUserLoginStage(FlowTestCase):
         self.stage.save()
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         before_request = now()
         response = self.client.get(
@@ -258,9 +241,7 @@ class TestUserLoginStage(FlowTestCase):
         self.stage.save()
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug}),
@@ -294,9 +275,7 @@ class TestUserLoginStage(FlowTestCase):
     def test_without_user(self):
         """Test a plan without any pending user, resulting in a denied"""
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
@@ -315,9 +294,7 @@ class TestUserLoginStage(FlowTestCase):
         self.user.save()
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
@@ -350,9 +327,7 @@ class TestUserLoginStage(FlowTestCase):
         unsaved = User()
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         plan.context[PLAN_CONTEXT_PENDING_USER] = unsaved
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
@@ -429,3 +404,23 @@ class TestUserLoginStage(FlowTestCase):
         )
         event = Event.objects.filter(action=EventAction.LOGOUT).first()
         self.assertEqual(event.user, get_user(self.user))
+
+    def test_session_binding_ip_change_keeps_concurrent_data(self):
+        """Updating the last IP doesn't write back session data a concurrent request changed"""
+        self.client.force_login(self.user)
+        session = self.client.session
+        session[Session.Keys.LAST_IP] = "192.0.2.1"
+        session[SESSION_KEY_BINDING_NET] = NetworkBinding.BIND_ASN
+        session.save()
+
+        def concurrent_save(*args):
+            concurrent = SessionStore(session.session_key)
+            concurrent["concurrent"] = True
+            concurrent.save()
+
+        with patch.object(BoundSessionMiddleware, "recheck_session_net", concurrent_save):
+            self.client.get(reverse("authentik_api:user-list"))
+
+        stored = Session.objects.get(session_key=session.session_key)
+        self.assertEqual(stored.last_ip, "127.0.0.1")
+        self.assertTrue(SessionStore(session.session_key)["concurrent"])

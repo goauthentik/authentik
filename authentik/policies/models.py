@@ -9,6 +9,7 @@ from rest_framework.serializers import BaseSerializer
 
 from authentik.lib.models import (
     CreatedUpdatedModel,
+    ExpiringManager,
     ExpiringModel,
     InheritanceAutoManager,
     InheritanceForeignKey,
@@ -16,6 +17,7 @@ from authentik.lib.models import (
 )
 from authentik.policies.exceptions import PolicyException
 from authentik.policies.types import PolicyRequest, PolicyResult
+lazy from authentik.policies.api.bindings import PolicyBindingSerializer
 
 
 class PolicyEngineMode(models.TextChoices):
@@ -66,6 +68,10 @@ class PolicyBinding(ExpiringModel, SerializerModel):
     policy_binding_uuid = models.UUIDField(primary_key=True, editable=False, default=uuid4)
 
     enabled = models.BooleanField(default=True)
+    dry_run = models.BooleanField(
+        default=False,
+        help_text=_("Execute the policy but ignore its result."),
+    )
     # Shadow's field from ExpiringModel, as we don't want to default expire
     expiring = models.BooleanField(default=False)
 
@@ -126,8 +132,6 @@ class PolicyBinding(ExpiringModel, SerializerModel):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.policies.api.bindings import PolicyBindingSerializer
-
         return PolicyBindingSerializer
 
     @property
@@ -156,10 +160,11 @@ class PolicyBinding(ExpiringModel, SerializerModel):
         suffix = f"{self.target_type.title()} {self.target_name}"
         try:
             return f"Binding from {self.target} #{self.order} to {suffix}"
-        except PolicyBinding.target.RelatedObjectDoesNotExist:
+        except PolicyBindingModel.DoesNotExist:
             return f"Binding - #{self.order} to {suffix}"
         return ""
 
+    objects = ExpiringManager()
     in_use = BoundPolicyQuerySet.as_manager()
 
     class Meta:

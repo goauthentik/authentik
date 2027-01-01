@@ -12,7 +12,7 @@ from jwt import PyJWTError, decode, encode
 from rest_framework.fields import BooleanField, CharField
 
 from authentik.core import user_switching
-from authentik.core.models import AuthenticatedSession, Session, User
+from authentik.core.models import AuthenticatedSession, Session, User, UserTypes
 from authentik.core.sessions import SessionStore
 from authentik.events.middleware import audit_ignore
 from authentik.flows.challenge import ChallengeResponse, WithUserInfoChallenge
@@ -22,8 +22,9 @@ from authentik.flows.planner import (
     PLAN_CONTEXT_USER_SWITCH_TARGET_SESSION,
 )
 from authentik.flows.stage import ChallengeStageView
-from authentik.flows.views.executor import SESSION_KEY_GET, SESSION_KEY_PLAN
+from authentik.lib.tracing import active_tracer
 from authentik.lib.utils.time import timedelta_from_string
+from authentik.root.install_id import get_install_id
 from authentik.root.middleware import ClientIPMiddleware
 from authentik.stages.password import BACKEND_INBUILT
 from authentik.stages.password.stage import (
@@ -35,7 +36,6 @@ from authentik.stages.user_login.middleware import (
     SESSION_KEY_BINDING_NET,
 )
 from authentik.stages.user_login.models import UserLoginStage
-from authentik.tenants.utils import get_unique_identifier
 
 COOKIE_NAME_KNOWN_DEVICE = "authentik_device"
 
@@ -101,7 +101,7 @@ class UserLoginStageView(ChallengeStageView):
     def cookie_jwt_key(self) -> str:
         """Signing key for Known-device Cookie for this stage"""
         return sha256(
-            f"{get_unique_identifier()}:{self.executor.current_stage.pk.hex}".encode("ascii")
+            f"{get_install_id()}:{self.executor.current_stage.pk.hex}".encode("ascii")
         ).hexdigest()
 
     def set_known_device_cookie(self, user: User):
@@ -148,18 +148,20 @@ class UserLoginStageView(ChallengeStageView):
     def _start_new_session(self) -> None:
         """Move the flow to a new session while preserving the current login."""
         old_session = self.request.session
-        flow_query_params = old_session.get(SESSION_KEY_GET)
+        execution = self.executor.execution
+        flow_query_params = execution.query
         # Move the active plan so audit events keep context and old logins cannot resume it.
-        old_session.pop(SESSION_KEY_PLAN, None)
+        execution.clear()
         old_session.save()
         session_keys = old_session.model.Keys
         self.request.session = SessionStore(
             last_ip=old_session.get(session_keys.LAST_IP),
             last_user_agent=old_session.get(session_keys.LAST_USER_AGENT, ""),
         )
-        self.request.session[SESSION_KEY_PLAN] = self.executor.plan
-        if flow_query_params is not None:
-            self.request.session[SESSION_KEY_GET] = flow_query_params
+        # The execution writes to the request's current session, which is now the new one.
+        # POST body and history belong to the previous login, so they aren't moved.
+        execution.replace(self.executor.plan)
+        execution.query = flow_query_params
 
     def do_login(self, request: HttpRequest, remember: bool | None = None) -> HttpResponse:
         """Attach the currently pending user to the current session.
@@ -198,6 +200,15 @@ class UserLoginStageView(ChallengeStageView):
         if not user.is_active:
             self.logger.warning("User is not active, login will not work.")
             return self.executor.stage_invalid()
+        # The account switcher is only available in the User interface, which non-internal
+        # users can't access, so adding them would leave the other logins unreachable.
+        if (
+            PLAN_CONTEXT_USER_SWITCH_ADD_USER in self.executor.plan.context
+            and user.type != UserTypes.INTERNAL
+        ):
+            message = _("Only internal users can be added to user switching.")
+            self.logger.warning(message, user=user.username)
+            return self.executor.stage_invalid(message)
         is_user_switch_login = (
             PLAN_CONTEXT_USER_SWITCH_ADD_USER in self.executor.plan.context
             or PLAN_CONTEXT_USER_SWITCH_TARGET_SESSION in self.executor.plan.context
@@ -223,7 +234,13 @@ class UserLoginStageView(ChallengeStageView):
         )
         # the `user_logged_in` signal will update the user to write the `last_login` field
         # which we don't want to log as we already have a dedicated login event
-        with audit_ignore():
+        with (
+            audit_ignore(),
+            active_tracer().start_span(
+                op="authentik.stages.user_login.login",
+                name="User login",
+            ),
+        ):
             login(
                 self.request,
                 user,

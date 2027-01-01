@@ -2,7 +2,6 @@
 
 from base64 import b64decode, b64encode
 
-import gssapi
 from django.core.cache import cache
 from django.core.exceptions import SuspiciousOperation
 from django.http import HttpResponse
@@ -11,6 +10,7 @@ from django.utils.crypto import get_random_string
 from django.utils.translation import gettext_lazy as _
 from django.views import View
 from structlog.stdlib import get_logger
+lazy import gssapi
 
 from authentik.core.sources.flow_manager import SourceFlowManager
 from authentik.sources.kerberos.models import (

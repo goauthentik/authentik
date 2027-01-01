@@ -3,7 +3,10 @@
 from unittest.mock import patch
 
 from django.test import TestCase
+lazy from django.db import connection
+lazy from django.test.utils import CaptureQueriesContext
 
+from authentik.admin.models import SystemSettings
 from authentik.blueprints.tests import apply_blueprint
 from authentik.core.apps import AppAccessWithoutBindings
 from authentik.core.models import Application, Group, User
@@ -11,7 +14,6 @@ from authentik.lib.generators import generate_id
 from authentik.policies.dummy.models import DummyPolicy
 from authentik.policies.models import PolicyBinding, PolicyEngineMode
 from authentik.providers.scim.models import SCIMMapping, SCIMProvider
-from authentik.tenants.models import Tenant
 
 
 class SCIMApplicationPoliciesTests(TestCase):
@@ -22,7 +24,7 @@ class SCIMApplicationPoliciesTests(TestCase):
         # Delete all users and groups as to only have the test users and groups
         User.objects.all().exclude_anonymous().delete()
         Group.objects.all().delete()
-        Tenant.objects.update(avatars="none")
+        SystemSettings.objects.update(avatars="none")
 
         self.provider: SCIMProvider = SCIMProvider.objects.create(
             name=generate_id(),
@@ -177,7 +179,7 @@ class SCIMApplicationPoliciesTests(TestCase):
         )
 
     def test_no_bindings_respects_app_access_without_bindings_flag(self):
-        """When the tenant flag ``AppAccessWithoutBindings`` is False, an
+        """When the flag ``AppAccessWithoutBindings`` is False, an
         application with no bindings must yield zero in-scope users."""
         # Default (True): all users in scope (covered by test_no_group_policy)
         # Now flip the flag and verify no users are in scope
@@ -228,9 +230,6 @@ class SCIMApplicationPoliciesTests(TestCase):
         PolicyEngine evaluation per user, multiplying the query count by the
         user count.
         """
-        from django.db import connection
-        from django.test.utils import CaptureQueriesContext
-
         PolicyBinding.objects.create(target=self.app, group=self.group1, order=0)
 
         # Baseline with the existing 4 users

@@ -6,6 +6,8 @@ from django.views import View
 from rest_framework.serializers import BaseSerializer
 
 from authentik.flows.models import Stage
+lazy from authentik.stages.deny.api import DenyStageSerializer
+lazy from authentik.stages.deny.stage import DenyStageView
 
 
 class DenyStage(Stage):
@@ -15,14 +17,10 @@ class DenyStage(Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.deny.api import DenyStageSerializer
-
         return DenyStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.deny.stage import DenyStageView
-
         return DenyStageView
 
     @property

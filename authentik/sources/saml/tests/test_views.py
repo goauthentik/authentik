@@ -3,22 +3,23 @@
 from base64 import b64encode
 from unittest.mock import MagicMock, patch
 
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory
 from django.urls import reverse
 from freezegun import freeze_time
 
 from authentik.core.tests.utils import create_test_flow
 from authentik.flows.planner import PLAN_CONTEXT_REDIRECT, FlowPlan
-from authentik.flows.views.executor import SESSION_KEY_PLAN
+from authentik.flows.tests import FlowTestCase
 from authentik.lib.generators import generate_id
 from authentik.lib.tests.utils import load_fixture
 from authentik.sources.saml.models import SAMLSource
 
-GOOGLE_ACS_URL = "https://127.0.0.1:9443/source/saml/google/acs/"
 
-
-@patch.object(SAMLSource, "build_full_url", MagicMock(return_value=GOOGLE_ACS_URL))
-class TestViews(TestCase):
+@patch(
+    "authentik.sources.saml.processors.response.reverse",
+    MagicMock(return_value="https://127.0.0.1:9443/source/saml/google/acs/"),
+)
+class TestViews(FlowTestCase):
     """Test SAML Views"""
 
     def setUp(self):
@@ -26,7 +27,7 @@ class TestViews(TestCase):
         self.source = SAMLSource.objects.create(
             name=generate_id(),
             slug=generate_id(),
-            issuer_override="authentik",
+            issuer_override="https://accounts.google.com/o/saml2?idpid=",
             allow_idp_initiated=True,
             pre_authentication_flow=create_test_flow(),
         )
@@ -55,7 +56,7 @@ class TestViews(TestCase):
         self.assertRedirects(
             response, reverse("authentik_core:if-flow", kwargs={"flow_slug": flow.slug})
         )
-        plan: FlowPlan = self.client.session.get(SESSION_KEY_PLAN)
+        plan: FlowPlan = self.get_flow_plan()
         self.assertIsNotNone(plan)
 
     @freeze_time("2022-10-14T15:00:00")
@@ -77,16 +78,37 @@ class TestViews(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn(b"The SAML assertion is not valid yet or has expired.", response.content)
 
+    def test_error_status_generic_message(self):
+        """An unsuccessful IdP status shows the user a generic message, not the IdP's details"""
+        response = self.client.post(
+            reverse(
+                "authentik_sources_saml:acs",
+                kwargs={
+                    "source_slug": self.source.slug,
+                },
+            ),
+            data={
+                "SAMLResponse": b64encode(
+                    load_fixture("fixtures/response_error_with_detail.xml").encode()
+                ).decode()
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(
+            b"The identity provider did not complete the authentication request.",
+            response.content,
+        )
+        self.assertNotIn(b"User account is disabled", response.content)
+        self.assertNotIn(b"Authentication failed", response.content)
+
     @freeze_time("2022-10-14T14:15:00")
     def test_enroll_redirect(self):
         """Enroll when attempting to access a provider"""
         initial_redirect = f"http://{generate_id()}"
 
-        session = self.client.session
         old_plan = FlowPlan(generate_id())
         old_plan.context[PLAN_CONTEXT_REDIRECT] = initial_redirect
-        session[SESSION_KEY_PLAN] = old_plan
-        session.save()
+        self.set_flow_plan(old_plan)
 
         flow = create_test_flow()
         self.source.enrollment_flow = flow
@@ -109,6 +131,6 @@ class TestViews(TestCase):
         self.assertRedirects(
             response, reverse("authentik_core:if-flow", kwargs={"flow_slug": flow.slug})
         )
-        plan: FlowPlan = self.client.session.get(SESSION_KEY_PLAN)
+        plan: FlowPlan = self.get_flow_plan()
         self.assertIsNotNone(plan)
         self.assertEqual(plan.context.get(PLAN_CONTEXT_REDIRECT), initial_redirect)

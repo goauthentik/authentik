@@ -2,14 +2,15 @@ from hashlib import sha1
 
 from django.contrib.auth.hashers import identify_hasher, make_password
 from django.db import models
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _
 from rest_framework.serializers import BaseSerializer
 from structlog.stdlib import get_logger
 
 from authentik.core.models import User
-from authentik.policies.models import Policy
+from authentik.policies.models import Policy, PolicyBinding
 from authentik.policies.types import PolicyRequest, PolicyResult
 from authentik.stages.prompt.stage import PLAN_CONTEXT_PROMPT
+lazy from authentik.enterprise.policies.unique_password.api import UniquePasswordPolicySerializer
 
 LOGGER = get_logger()
 
@@ -31,8 +32,6 @@ class UniquePasswordPolicy(Policy):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.enterprise.policies.unique_password.api import UniquePasswordPolicySerializer
-
         return UniquePasswordPolicySerializer
 
     @property
@@ -40,8 +39,6 @@ class UniquePasswordPolicy(Policy):
         return "ak-policy-password-uniqueness-form"
 
     def passes(self, request: PolicyRequest) -> PolicyResult:
-        from authentik.enterprise.policies.unique_password.models import UserPasswordHistory
-
         password = request.context.get(PLAN_CONTEXT_PROMPT, {}).get(
             self.password_field, request.context.get(self.password_field)
         )
@@ -51,7 +48,7 @@ class UniquePasswordPolicy(Policy):
                 field=self.password_field,
                 fields=request.context.keys(),
             )
-            return PolicyResult(False, _("Password not set in context"))
+            return PolicyResult(False, str(_("Password not set in context")))
         password = str(password)
 
         if not self.num_historical_passwords:
@@ -75,7 +72,9 @@ class UniquePasswordPolicy(Policy):
                 # on old passwords to be an attack surface.
                 return PolicyResult(
                     False,
-                    _("This password has been used previously. Please choose a different one."),
+                    str(
+                        _("This password has been used previously. Please choose a different one.")
+                    ),
                 )
 
         return PolicyResult(True)
@@ -99,8 +98,6 @@ class UniquePasswordPolicy(Policy):
         Returns:
             bool: True if any policy is in use, False otherwise
         """
-        from authentik.policies.models import PolicyBinding
-
         # Check if any policy is in use through bindings
         if PolicyBinding.in_use.for_policy(cls).exists():
             return True

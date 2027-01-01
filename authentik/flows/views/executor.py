@@ -1,6 +1,5 @@
 """authentik multi-stage authentication engine"""
 
-from copy import deepcopy
 from urllib.parse import urlencode, urlsplit, urlunsplit
 
 from django.conf import settings
@@ -47,6 +46,7 @@ from authentik.flows.models import (
 )
 from authentik.flows.planner import (
     CACHE_PREFIX,
+    PLAN_CONTEXT_CONTINUOUS_LOGIN_HOLD,
     PLAN_CONTEXT_IS_RESTORED,
     PLAN_CONTEXT_PENDING_USER,
     PLAN_CONTEXT_REDIRECT,
@@ -54,6 +54,7 @@ from authentik.flows.planner import (
     FlowPlanner,
 )
 from authentik.flows.stage import AccessDeniedStage, StageView
+from authentik.flows.storage import FlowExecution
 from authentik.lib.tracing import (
     active_tracer,
     record_exception,
@@ -67,10 +68,6 @@ LOGGER = get_logger()
 # Argument used to redirect user after login
 NEXT_ARG_NAME = "next"
 
-SESSION_KEY_PLAN = "authentik/flows/plan"
-SESSION_KEY_GET = "authentik/flows/get"
-SESSION_KEY_POST = "authentik/flows/post"
-SESSION_KEY_HISTORY = "authentik/flows/history"
 QS_KEY_TOKEN = "flow_token"  # nosec
 QS_QUERY = "query"
 
@@ -111,6 +108,7 @@ class FlowExecutorView(APIView):
     current_binding: FlowStageBinding | None = None
     current_stage: Stage
     current_stage_view: View
+    direct_execution = False
 
     _logger: BoundLogger
 
@@ -119,6 +117,7 @@ class FlowExecutorView(APIView):
         if not self.flow:
             self.flow = get_object_or_404(Flow.objects.select_related(), slug=flow_slug)
         self._logger = get_logger().bind(flow_slug=flow_slug)
+        self.execution = FlowExecution(request)
         active_tracer().set_tag("authentik.flow", self.flow.slug)
 
     def handle_invalid_flow(self, exc: FlowNonApplicableException) -> HttpResponse:
@@ -127,8 +126,11 @@ class FlowExecutorView(APIView):
             FlowDeniedAction.CONTINUE,
             FlowDeniedAction.MESSAGE_CONTINUE,
         ]:
-            next_url = self.request.GET.get(NEXT_ARG_NAME)
-            if next_url and not is_url_absolute(next_url):
+            # The web UI sends `next` inside `query`, which dispatch() stores in the session.
+            # For a logged-out user, `next` usually leads back to this login flow, so following
+            # it would loop.
+            next_url = FlowExecution(self.request).query.get(NEXT_ARG_NAME)
+            if next_url and not is_url_absolute(next_url) and self.request.user.is_authenticated:
                 self._logger.debug("f(exec): Redirecting to next on fail")
                 return to_stage_response(self.request, redirect(next_url))
         if self.flow.denied_action == FlowDeniedAction.CONTINUE:
@@ -152,7 +154,7 @@ class FlowExecutorView(APIView):
                 token.delete()
         if not isinstance(plan, FlowPlan):
             return None
-        if existing_plan := self.request.session.get(SESSION_KEY_PLAN):
+        if existing_plan := self.execution.plan:
             plan.context.update(existing_plan.context)
         plan.context[PLAN_CONTEXT_IS_RESTORED] = token
         self._logger.debug("f(exec): restored flow plan from token", plan=plan)
@@ -175,10 +177,10 @@ class FlowExecutorView(APIView):
             if QS_KEY_TOKEN in get_params:
                 plan = self._check_flow_token(get_params[QS_KEY_TOKEN])
                 if plan:
-                    self.request.session[SESSION_KEY_PLAN] = plan
+                    self.execution.replace(plan)
             # Early check if there's an active Plan for the current session
-            if SESSION_KEY_PLAN in self.request.session:
-                self.plan: FlowPlan = self.request.session[SESSION_KEY_PLAN]
+            if plan := self.execution.plan:
+                self.plan = plan
                 if self.plan.flow_pk != self.flow.pk.hex:
                     self._logger.warning(
                         "f(exec): Found existing plan for other flow, deleting plan",
@@ -191,10 +193,12 @@ class FlowExecutorView(APIView):
                     self._logger.debug("f(exec): Continuing existing plan")
 
             # Initial flow request, check if we have an upstream query string passed in
-            request.session[SESSION_KEY_GET] = get_params
+            self.execution.query = get_params
             # Don't check session again as we've either already loaded the plan or we need to plan
             if not self.plan:
-                request.session[SESSION_KEY_HISTORY] = []
+                # Clear the history before planning, so the inspector doesn't show the
+                # previous flow when this one can't be planned
+                self.execution.history = []
                 self._logger.debug("f(exec): No active Plan found, initiating planner")
                 try:
                     self.plan = self._initiate_plan()
@@ -367,7 +371,7 @@ class FlowExecutorView(APIView):
     def _initiate_plan(self) -> FlowPlan:
         planner = FlowPlanner(self.flow)
         plan = planner.plan(self.request)
-        self.request.session[SESSION_KEY_PLAN] = plan
+        self.execution = FlowExecution.start(self.request, plan)
         try:
             # Call the has_stages getter to check that
             # there are no issues with the class we might've gotten
@@ -391,7 +395,7 @@ class FlowExecutorView(APIView):
         except FlowNonApplicableException as exc:
             self._logger.warning("f(exec): Flow restart not applicable to current user", exc=exc)
             return self.handle_invalid_flow(exc)
-        self.request.session[SESSION_KEY_PLAN] = plan
+        self.execution.replace(plan)
         kwargs = self.kwargs
         kwargs.update({"flow_slug": self.flow.slug})
         return redirect_with_qs("authentik_api:flow-executor", self.request.GET, **kwargs)
@@ -400,6 +404,9 @@ class FlowExecutorView(APIView):
         """User Successfully passed all stages"""
         # Since this is wrapped by the ExecutorShell, the next argument is saved in the session
         # extract the next param before cancel as that cleans it
+        continuous_login_hold = None
+        if self.plan:
+            continuous_login_hold = self.plan.context.get(PLAN_CONTEXT_CONTINUOUS_LOGIN_HOLD)
         if self.plan and PLAN_CONTEXT_REDIRECT in self.plan.context:
             # The context `redirect` variable can only be set by
             # an expression policy or authentik itself, so we don't
@@ -409,14 +416,16 @@ class FlowExecutorView(APIView):
                 self.request,
                 redirect(self.plan.context.get(PLAN_CONTEXT_REDIRECT)),
                 final_redirect=True,
+                continuous_login_hold=continuous_login_hold,
             )
-        next_param = self.request.session.get(SESSION_KEY_GET, {}).get(
-            NEXT_ARG_NAME, "authentik_core:root-redirect"
-        )
+        next_param = self.execution.query.get(NEXT_ARG_NAME, "authentik_core:root-redirect")
         self.cancel()
         if next_param and not is_url_absolute(next_param):
             return to_stage_response(
-                self.request, redirect_with_qs(next_param), final_redirect=True
+                self.request,
+                redirect_with_qs(next_param),
+                final_redirect=True,
+                continuous_login_hold=continuous_login_hold,
             )
         return to_stage_response(
             self.request, self.stage_invalid(error_message=_("Invalid next URL"))
@@ -431,9 +440,14 @@ class FlowExecutorView(APIView):
         )
         if isinstance(self.current_stage_view, StageView):
             self.current_stage_view.cleanup()
-        self.request.session.get(SESSION_KEY_HISTORY, []).append(deepcopy(self.plan))
-        self.plan.pop()
-        self.request.session[SESSION_KEY_PLAN] = self.plan
+        if self.direct_execution:
+            # The stage's own response is returned directly. The plan was never stored in the
+            # session, and the session may hold the plan of a flow running in another tab.
+            self.plan.pop()
+            return HttpResponse()
+        # The executor's plan is authoritative, as stages work on it
+        self.execution.plan = self.plan
+        self.execution.advance(record_history=self.flow.inspector_accessible(self.request))
         if self.plan.bindings:
             self._logger.debug(
                 "f(exec): Continuing with next stage",
@@ -469,27 +483,22 @@ class FlowExecutorView(APIView):
                 keep_context=keep_context,
             )
             return self.restart_flow(keep_context)
-        self.cancel()
         challenge_view = AccessDeniedStage(self, error_message)
         challenge_view.request = self.request
-        return to_stage_response(self.request, challenge_view.get(self.request))
+        # Render the challenge first, because cancel() clears the stored query that its
+        # cancel URL reads `next` from
+        response = challenge_view.get(self.request)
+        self.cancel()
+        return to_stage_response(self.request, response)
 
     def cancel(self):
         """Cancel current flow execution"""
-        keys_to_delete = [
-            SESSION_KEY_PLAN,
-            SESSION_KEY_GET,
-            # We might need the initial POST payloads for later requests
-            # SESSION_KEY_POST,
-            # We don't delete the history on purpose, as a user might
-            # still be inspecting it.
-            # It's only deleted on a fresh executions
-            # SESSION_KEY_HISTORY,
-        ]
+        if self.direct_execution:
+            # Direct execution keeps its plan local to the request, so there is no session
+            # state to clean up, and the session may belong to a flow running in another tab.
+            return
         self._logger.debug("f(exec): cleaning up")
-        for key in keys_to_delete:
-            if key in self.request.session:
-                del self.request.session[key]
+        self.execution.cancel()
 
 
 class CancelView(View):
@@ -508,9 +517,7 @@ class CancelView(View):
 
     def get(self, request: HttpRequest) -> HttpResponse:
         """View which canels the currently active plan"""
-        if SESSION_KEY_PLAN in request.session:
-            del request.session[SESSION_KEY_PLAN]
-            LOGGER.debug("Canceled current plan")
+        FlowExecution(request).clear()
         next_url = self.request.GET.get(NEXT_ARG_NAME)
         if next_url and not is_url_absolute(next_url):
             # Ensure that we get rid of any user identifiers from the URL
@@ -559,20 +566,23 @@ class ToDefaultFlow(View):
 
     def dispatch(self, request: HttpRequest) -> HttpResponse:
         flow = ToDefaultFlow.get_flow(request, self.designation)
+        execution = FlowExecution(request)
         # If user already has a pending plan, clear it so we don't have to later.
-        if SESSION_KEY_PLAN in self.request.session:
-            plan: FlowPlan = self.request.session[SESSION_KEY_PLAN]
+        if plan := execution.plan:
             if plan.flow_pk != flow.pk.hex:
                 LOGGER.warning(
                     "f(def): Found existing plan for other flow, deleting plan",
                     flow_slug=flow.slug,
                 )
-                del self.request.session[SESSION_KEY_PLAN]
+                execution.clear()
         return redirect_with_qs("authentik_core:if-flow", request.GET, flow_slug=flow.slug)
 
 
 def to_stage_response(
-    request: HttpRequest, source: HttpResponse, final_redirect: bool = False
+    request: HttpRequest,
+    source: HttpResponse,
+    final_redirect: bool = False,
+    continuous_login_hold: bool | None = None,
 ) -> HttpResponse:
     """Convert normal HttpResponse into JSON Response"""
     if (
@@ -588,14 +598,13 @@ def to_stage_response(
             to=str(redirect_url),
             current=request.path,
         )
-        return HttpChallengeResponse(
-            RedirectChallenge(
-                {
-                    "to": str(redirect_url),
-                    "final_redirect": final_redirect,
-                }
-            )
-        )
+        challenge_data = {
+            "to": str(redirect_url),
+            "final_redirect": final_redirect,
+        }
+        if continuous_login_hold is not None:
+            challenge_data["continuous_login_hold"] = continuous_login_hold
+        return HttpChallengeResponse(RedirectChallenge(challenge_data))
     if isinstance(source, TemplateResponse):
         return HttpChallengeResponse(
             ShellChallenge(

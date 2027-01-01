@@ -4,8 +4,6 @@ sidebar_label: Wiki.js
 support_level: community
 ---
 
-import RedirectURI20265Note from "../../\_redirect-uri-2026-5-note.mdx";
-
 ## What is Wiki.js?
 
 > Wiki.js is an open source wiki application built on Node.js for creating and managing documentation.
@@ -29,9 +27,7 @@ In Wiki.js, open **Administration** > **Authentication**, add a **Generic OpenID
 
 ## authentik configuration
 
-<RedirectURI20265Note />
-
-To support the integration of Wiki.js with authentik, create an application/provider pair in authentik. If you want authentik to manage Wiki.js group membership, also create application entitlements and send them in a custom OIDC claim.
+To support the integration of Wiki.js with authentik, create an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik. If you want authentik to manage Wiki.js group membership, also create [application entitlements](/docs/add-secure-apps/applications/manage_apps/#application-entitlements) and send them in a custom OIDC claim.
 
 ### Create an application and provider
 

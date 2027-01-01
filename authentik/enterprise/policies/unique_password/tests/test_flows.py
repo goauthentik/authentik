@@ -9,12 +9,14 @@ from authentik.enterprise.policies.unique_password.models import (
     UserPasswordHistory,
 )
 from authentik.flows.models import FlowDesignation, FlowStageBinding
-from authentik.flows.tests import FlowTestCase
+from authentik.flows.tests import APIFlowTestCase
 from authentik.lib.generators import generate_id
 from authentik.stages.prompt.models import FieldTypes, Prompt, PromptStage
+lazy from authentik.policies.types import PolicyRequest
+lazy from authentik.stages.prompt.stage import PLAN_CONTEXT_PROMPT
 
 
-class TestUniquePasswordPolicyFlow(FlowTestCase):
+class TestUniquePasswordPolicyFlow(APIFlowTestCase):
     """Test Unique Password Policy in a flow"""
 
     REUSED_PASSWORD = "hunter1"  # nosec B105
@@ -52,9 +54,6 @@ class TestUniquePasswordPolicyFlow(FlowTestCase):
     def test_prompt_data(self):
         """Test policy attached to a prompt stage"""
         # Test the policy directly
-        from authentik.policies.types import PolicyRequest
-        from authentik.stages.prompt.stage import PLAN_CONTEXT_PROMPT
-
         # Create a policy request with the reused password
         request = PolicyRequest(user=self.user)
         request.context[PLAN_CONTEXT_PROMPT] = {"password": self.REUSED_PASSWORD}

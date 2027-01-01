@@ -24,7 +24,7 @@ from authentik.core.api.utils import PassiveSerializer, PropertyMappingPreviewSe
 from authentik.core.models import Provider
 from authentik.crypto.validators import (
     JWE_ENCRYPTION_KEY_TYPES,
-    JWT_SIGNING_KEY_TYPES,
+    JWTKeyTypeValidator,
     KeyTypeValidator,
 )
 from authentik.providers.oauth2.id_token import IDToken
@@ -72,7 +72,7 @@ class OAuth2ProviderSerializer(ProviderSerializer):
                     compile(url)
                 except RegexError:
                     raise ValidationError(
-                        _("Invalid Regex Pattern: {url}".format(url=url))
+                        _("Invalid Regex Pattern: {url}").format(url=url)
                     ) from None
         return data
 
@@ -88,6 +88,8 @@ class OAuth2ProviderSerializer(ProviderSerializer):
             "access_token_validity",
             "refresh_token_validity",
             "refresh_token_threshold",
+            "refresh_token_revoke_family_on_reuse",
+            "refresh_token_reuse_grace_period",
             "include_claims_in_id_token",
             "signing_key",
             "encryption_key",
@@ -103,7 +105,7 @@ class OAuth2ProviderSerializer(ProviderSerializer):
         secret_fields = ["client_secret"]
         extra_kwargs = {
             **ProviderSerializer.Meta.extra_write_kwargs,
-            "signing_key": {"validators": [KeyTypeValidator(*JWT_SIGNING_KEY_TYPES)]},
+            "signing_key": {"validators": [JWTKeyTypeValidator()]},
             "encryption_key": {"validators": [KeyTypeValidator(*JWE_ENCRYPTION_KEY_TYPES)]},
         }
 

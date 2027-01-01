@@ -7,11 +7,17 @@ from django.urls import reverse
 from requests import Response
 
 from authentik.core.models import Application, AuthenticatedSession, Session
-from authentik.core.tests.utils import create_test_admin_user, create_test_brand, create_test_flow
+from authentik.core.tests.utils import (
+    create_test_admin_user,
+    create_test_brand,
+    create_test_cert,
+    create_test_flow,
+)
 from authentik.flows.models import FlowDesignation, FlowStageBinding, in_memory_stage
 from authentik.flows.planner import FlowPlan
-from authentik.flows.views.executor import SESSION_KEY_PLAN
+from authentik.flows.stage import SessionEndStage
 from authentik.lib.generators import generate_id
+from authentik.providers.iframe_logout import IframeLogoutStageView
 from authentik.providers.oauth2.models import (
     OAuth2LogoutMethod,
     OAuth2Provider,
@@ -22,6 +28,7 @@ from authentik.providers.oauth2.models import (
 )
 from authentik.providers.oauth2.tests.utils import OAuthTestCase
 from authentik.providers.oauth2.views.end_session import EndSessionView
+from authentik.providers.saml.models import SAMLProvider
 from authentik.stages.dummy.models import DummyStage
 from authentik.stages.dummy.stage import DummyStageView
 from authentik.stages.user_login.models import UserLoginStage
@@ -35,7 +42,7 @@ class TestEndSessionView(OAuthTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.user = create_test_admin_user()
-        self.invalidation_flow = create_test_flow()
+        self.invalidation_flow = create_test_flow(FlowDesignation.INVALIDATION)
         self.app = Application.objects.create(name=generate_id(), slug="test-app")
         self.provider = OAuth2Provider.objects.create(
             name=generate_id(),
@@ -77,8 +84,18 @@ class TestEndSessionView(OAuthTestCase):
         )
 
     def test_post_logout_redirect_uri_strict_match(self):
-        """Test strict URI matching redirects to flow"""
+        """A validated logout redirect still works after opening an unrelated flow."""
         self.client.force_login(self.user)
+        settings_flow = create_test_flow(FlowDesignation.STAGE_CONFIGURATION)
+        FlowStageBinding.objects.create(
+            target=settings_flow,
+            stage=DummyStage.objects.create(name=generate_id()),
+            order=0,
+        )
+        response = self.client.get(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": settings_flow.slug}),
+        )
+        self.assertEqual(response.json()["component"], "ak-stage-dummy")
         response = self.client.get(
             reverse(
                 "authentik_providers_oauth2:end-session",
@@ -218,11 +235,7 @@ class TestEndSessionView(OAuthTestCase):
         self.assertNotIn(authentication_flow.slug, response.url)
 
     def _brand_authentication_flow(self) -> None:
-        """Give the brand a usable authentication flow.
-
-        Without one, `handle_no_permission` raises Http404 instead of planning a flow, which
-        would mask the regression these tests guard against.
-        """
+        """Give the brand a usable authentication flow."""
         authentication_flow = create_test_flow(FlowDesignation.AUTHENTICATION)
         FlowStageBinding.objects.create(
             target=authentication_flow,
@@ -232,38 +245,58 @@ class TestEndSessionView(OAuthTestCase):
         self.brand.flow_authentication = authentication_flow
         self.brand.save()
 
-    def test_active_flow_plan_returns_early(self):
-        """An end-session request during an active flow plan must not touch that plan.
-
-        Front-channel logout iframes reach this endpoint while the invalidation flow is
-        still running. Falling through to PolicyAccessView would plan an authentication
-        flow and overwrite SESSION_KEY_PLAN.
-        """
-        self._brand_authentication_flow()
+    def test_iframe_callback_preserves_plan(self):
+        """Only the iframe callback should preserve an active iframe logout plan."""
         plan = FlowPlan(flow_pk=self.invalidation_flow.pk.hex)
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
-
-        response = self.client.get(
-            reverse(
-                "authentik_providers_oauth2:end-session",
-                kwargs={"application_slug": self.app.slug},
-            ),
-            HTTP_HOST=self.brand.domain,
+        plan.append_stage(in_memory_stage(IframeLogoutStageView))
+        self.set_flow_plan(plan)
+        endpoint = reverse(
+            "authentik_providers_oauth2:end-session",
+            kwargs={"application_slug": self.app.slug},
         )
 
+        response = self.client.get(endpoint, headers={"Sec-Fetch-Dest": "iframe"})
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(self.client.session[SESSION_KEY_PLAN].flow_pk, plan.flow_pk)
+        self.assertEqual(response.content, b"")
+        self.assertEqual(self.get_flow_plan(), plan)
+
+        response = self.client.get(endpoint, headers={"Sec-Fetch-Dest": "document"})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.get_flow_plan().bindings[0].stage.view, SessionEndStage)
+
+    def test_consecutive_logouts(self):
+        """A terminal plan from another app using the same flow must be replaced."""
+        self.client.force_login(self.user)
+        other_provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            authorization_flow=self.provider.authorization_flow,
+            invalidation_flow=self.invalidation_flow,
+        )
+        other_app = Application.objects.create(
+            name=generate_id(), slug=generate_id(), provider=other_provider
+        )
+        executor = reverse(
+            "authentik_api:flow-executor", kwargs={"flow_slug": self.invalidation_flow.slug}
+        )
+        for app in (self.app, other_app):
+            response = self.client.get(
+                reverse(
+                    "authentik_providers_oauth2:end-session",
+                    kwargs={"application_slug": app.slug},
+                ),
+            )
+            self.assertEqual(response.status_code, 302)
+            response = self.client.get(executor)
+            self.assertEqual(response.json()["component"], "ak-stage-session-end")
+            self.assertEqual(response.json()["application_name"], app.name)
 
     def test_frontchannel_iframe_callback_preserves_injected_stages(self):
         """Stages injected into the logout plan survive the iframe's end-session hit.
 
         Regression test: the hidden logout iframe navigates to end-session after
         UserLogoutStage has already logged the user out, so the request is anonymous.
-        Planning an authentication flow there replaces SESSION_KEY_PLAN, and the executor
-        then discards the invalidation plan and re-plans it from the flow's bindings. Stages
-        injected by `flow_pre_user_logout` receivers exist only in memory, so they are lost.
+        Planning another flow there replaces the stored plan. Stages injected by
+        `flow_pre_user_logout` receivers exist only in memory, so they are lost.
         """
         self._brand_authentication_flow()
         logout_flow = create_test_flow(FlowDesignation.INVALIDATION)
@@ -313,7 +346,7 @@ class TestEndSessionView(OAuthTestCase):
             ),
         )
         self.assertEqual(
-            self.client.session[SESSION_KEY_PLAN].flow_pk,
+            self.get_flow_plan().flow_pk,
             logout_flow.pk.hex,
             "end-session replaced the in-flight invalidation plan",
         )
@@ -374,6 +407,78 @@ class TestEndSessionView(OAuthTestCase):
         self.client.get(executor, follow=True)
         self.assertFalse(AuthenticatedSession.objects.filter(pk=auth_session.pk).exists())
         mock_session.post.assert_called_once()
+
+    def test_id_token_hint_does_not_load_private_key(self):
+        """Test id_token_hint verification does not load the provider's signing private key"""
+        self.provider.signing_key = create_test_cert()
+        self.provider.save()
+        hint = self._id_token_hint(self.brand.domain)
+
+        self.client.force_login(self.user)
+        with patch("authentik.crypto.models._load_private_key", side_effect=AssertionError):
+            response = self.client.get(
+                reverse(
+                    "authentik_providers_oauth2:end-session",
+                    kwargs={"application_slug": self.app.slug},
+                ),
+                {
+                    "post_logout_redirect_uri": "http://testserver/logout",
+                    "id_token_hint": hint,
+                },
+                HTTP_HOST=self.brand.domain,
+            )
+        self.assertEqual(response.status_code, 302)
+
+
+class TestEndSessionNonOAuth2Provider(OAuthTestCase):
+    """End session for an application whose provider isn't an OAuth2 provider"""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.user = create_test_admin_user()
+        self.invalidation_flow = create_test_flow(FlowDesignation.INVALIDATION)
+        self.provider = SAMLProvider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            invalidation_flow=self.invalidation_flow,
+        )
+        self.app = Application.objects.create(
+            name=generate_id(), slug=generate_id(), provider=self.provider
+        )
+        self.brand = create_test_brand()
+        self.brand.flow_invalidation = self.invalidation_flow
+        self.brand.save()
+
+    def end_session(self, **params):
+        return self.client.get(
+            reverse(
+                "authentik_providers_oauth2:end-session",
+                kwargs={"application_slug": self.app.slug},
+            ),
+            params,
+            HTTP_HOST=self.brand.domain,
+        )
+
+    def test_unauthenticated(self):
+        """No logout flow starts for an application without an OAuth2 provider"""
+        self.assertEqual(self.end_session().status_code, 404)
+
+    def test_id_token_hint(self):
+        """An id_token_hint is a 404, not a 500 from the OAuth2Provider lookup"""
+        self.assertEqual(self.end_session(id_token_hint=generate_id()).status_code, 404)
+
+    def test_post_logout_redirect_uri(self):
+        """A post_logout_redirect_uri is a 404, not a 500 from the SAML provider lacking
+        post_logout_redirect_uris"""
+        response = self.end_session(post_logout_redirect_uri="https://evil.example/")
+        self.assertEqual(response.status_code, 404)
+
+    def test_authenticated(self):
+        """A logged-in user gets a 404 and stays logged in"""
+        self.client.force_login(self.user)
+        response = self.end_session()
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(AuthenticatedSession.objects.filter(user=self.user).exists())
 
 
 class TestEndSessionAPI(OAuthTestCase):

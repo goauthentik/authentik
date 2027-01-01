@@ -4,8 +4,6 @@ sidebar_label: Nutanix Prism Central
 support_level: community
 ---
 
-import SAMLProvider20265Warning from "../../\_saml-provider-2026-5-warning.mdx";
-
 ## What is Nutanix Prism Central?
 
 > Nutanix Prism Central, also known as Nutanix PC, is a centralized software virtual appliance that allows you to manage multiple physical or cloud-based clusters from one unified dashboard. It supports single sign-on with SAML 2.0 identity providers.
@@ -27,7 +25,7 @@ This guide follows the authorization policy workflow available in Prism Central 
 
 ## authentik configuration
 
-To support the integration of Prism Central with authentik, you need to create two property mappings and an application/provider pair in authentik. Prism Central identifies users by the username and email attributes in the SAML assertion, and uses the NameID attribute for role mapping.
+To support the integration of Prism Central with authentik, you need to create two [property mappings](/docs/add-secure-apps/providers/property-mappings/) and an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik. Prism Central identifies users by the username and email attributes in the SAML assertion, and uses the NameID attribute for role mapping.
 
 ### Create property mappings
 
@@ -56,8 +54,6 @@ To support the integration of Prism Central with authentik, you need to create t
 7. Click **Create**.
 
 ### Create an application and provider
-
-<SAMLProvider20265Warning />
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.

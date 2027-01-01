@@ -100,7 +100,7 @@ class MembershipLDAPSynchronizer(BaseMembershipLDAPSynchronizer):
                 group_dn = group_data.get("dn", {})
                 escaped_dn = escape_filter_chars(group_dn)
                 group_filter = f"({self._source.group_membership_field}={escaped_dn})"
-                group_members = self._source.connection().extend.standard.paged_search(
+                group_members = self._connection.extend.standard.paged_search(
                     search_base=self.base_dn_users,
                     search_filter=group_filter,
                     search_scope=SUBTREE,
@@ -119,8 +119,9 @@ class MembershipLDAPSynchronizer(BaseMembershipLDAPSynchronizer):
             if not group:
                 continue
 
+            member_values = members + [[member] for member in members]
             users = User.objects.filter(
-                Q(**{f"attributes__{self._source.user_membership_attribute}__in": members})
+                Q(**{f"attributes__{self._source.user_membership_attribute}__in": member_values})
                 | Q(
                     **{
                         f"attributes__{self._source.user_membership_attribute}__isnull": True,

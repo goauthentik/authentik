@@ -1,3 +1,4 @@
+from copy import deepcopy
 from typing import Any
 
 from authentik.providers.scim.clients.schema import PatchOp, PatchOperation
@@ -12,8 +13,11 @@ class SCIMPatchProcessor:
         self.parser = SCIMPathParser()
 
     def apply_patches(self, data: dict[str, Any], patches: list[PatchOperation]) -> dict[str, Any]:
-        """Apply a list of patch operations to the data"""
-        result = data.copy()
+        """Apply a list of patch operations to the data, returning the
+        patched data without modifying the input
+        (the SCIM source views compare the result against the stored
+        attributes to decide whether to persist anything)"""
+        result = deepcopy(data)
 
         for _patch in patches:
             patch = PatchOperation.model_validate(_patch)
@@ -59,8 +63,11 @@ class SCIMPatchProcessor:
                     data[attr][components[0]["sub_attribute"]] = {"value": value}
                 else:
                     data[attr][components[0]["sub_attribute"]] = value
-            elif attr in data:
-                data[attr].append(value)
+            elif attr in data and isinstance(data[attr], list):
+                if isinstance(value, list):
+                    data[attr].extend(value)
+                else:
+                    data[attr].append(value)
             else:
                 data[attr] = value
         else:
@@ -99,6 +106,8 @@ class SCIMPatchProcessor:
                     data[attr][components[0]["sub_attribute"]] = {"value": value}
                 else:
                     data[attr][components[0]["sub_attribute"]] = value
+            elif isinstance(data.get(attr), dict) and isinstance(value, dict):
+                data[attr] = data[attr] | value
             else:
                 data[attr] = value
         else:
@@ -141,6 +150,19 @@ class SCIMPatchProcessor:
                         matching_items = [new_item]
 
                 # Apply operation to matching items
+                setting_primary = operation in {"add", "replace"} and (
+                    (sub_attr == "primary" and value is True)
+                    or (
+                        sub_attr is None
+                        and isinstance(value, dict)
+                        and value.get("primary") is True
+                    )
+                )
+                if setting_primary and matching_items:
+                    for other in current[attr]:
+                        if isinstance(other, dict) and other.get("primary") is True:
+                            other["primary"] = False
+
                 for item in matching_items:
                     if sub_attr:
                         if operation in {"add", "replace"}:

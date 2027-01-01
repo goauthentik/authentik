@@ -4,13 +4,14 @@ from base64 import b64decode
 
 from django.http import HttpRequest, HttpResponse
 from django.utils.decorators import method_decorator
+from django.utils.translation import gettext as _
 from django.views import View
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.csrf import csrf_exempt
 from structlog.stdlib import get_logger
 
 from authentik.common.saml.constants import NS_MAP
-from authentik.flows.views.executor import SESSION_KEY_POST
+from authentik.flows.storage import FlowExecution
 from authentik.lib.views import bad_request_message
 from authentik.lib.xml import lxml_from_string
 from authentik.providers.saml.utils.encoding import decode_base64_and_inflate
@@ -70,7 +71,7 @@ class SAMLUnifiedView(View):
     def dispatch(self, request: HttpRequest, application_slug: str) -> HttpResponse:
         """Route the request based on SAML message type."""
         # ak user was not logged in, redirected to login, and is back w POST payload in session
-        if SESSION_KEY_POST in request.session:
+        if FlowExecution(request).post is not None:
             return self._delegate_to_sso(request, application_slug, is_post_binding=True)
 
         # Determine binding from HTTP method
@@ -84,7 +85,7 @@ class SAMLUnifiedView(View):
         # Check for SAML request
         if REQUEST_KEY_SAML_REQUEST not in data:
             LOGGER.info("SAML payload missing")
-            return bad_request_message(request, "The SAML request payload is missing.")
+            return bad_request_message(request, _("The SAML request payload is missing."))
 
         # Detect message type and delegate
         saml_request = data[REQUEST_KEY_SAML_REQUEST]
@@ -97,7 +98,10 @@ class SAMLUnifiedView(View):
         else:
             LOGGER.warning("Unknown SAML message type", message_type=message_type)
             return bad_request_message(
-                request, f"Unsupported SAML message type: {message_type or 'unknown'}"
+                request,
+                _("Unsupported SAML message type: {message_type}").format(
+                    message_type=message_type or "unknown"
+                ),
             )
 
     def _delegate_to_sso(

@@ -1,8 +1,9 @@
+import type { NamedEntityElementConstructor } from "#common/api/entities";
 import { checkObjectShallowEquality } from "#common/collections";
 
 import { AKElement } from "#elements/Base";
 import { asInvoker, type ModalTemplate } from "#elements/dialogs/invokers";
-import type { DialogInit, NamedEntityElementConstructor } from "#elements/dialogs/shared";
+import type { DialogInit } from "#elements/dialogs/shared";
 import { ElementConstructorBoundary } from "#elements/errors/boundaries";
 import type { LitPropertyRecord } from "#elements/types";
 import { isAKElementConstructor, StrictUnsafe } from "#elements/utils/unsafe";
@@ -60,25 +61,22 @@ export class ModalInvokerDirective extends Directive {
             this.#cleanup = null;
         }
 
-        const listener = asInvoker(
-            (event) => {
-                if (!isAKElementConstructor(factory)) {
-                    return (factory as ModalTemplate)(event);
-                }
+        const listener = asInvoker((event) => {
+            if (!isAKElementConstructor(factory)) {
+                return (factory as ModalTemplate)(event);
+            }
 
-                const tagName = window.customElements.getName(factory);
+            const tagName = customElements.getName(factory);
 
-                if (!tagName) {
-                    throw new TypeError("Provided constructor is not a registered custom element");
-                }
+            if (!tagName) {
+                throw new TypeError("Provided constructor is not a registered custom element");
+            }
 
-                return StrictUnsafe(
-                    tagName,
-                    props as unknown as LitPropertyRecord<ModelFormLikeConstructor>,
-                );
-            },
-            { ...options, invokerElement: part.element },
-        );
+            return StrictUnsafe(
+                tagName,
+                props as unknown as LitPropertyRecord<ModelFormLikeConstructor>,
+            );
+        }, options);
 
         part.element.addEventListener("click", listener);
 
@@ -163,7 +161,7 @@ export function asInstanceInvoker<T extends ModelFormLikeConstructor>(
  */
 export function lookupElementConstructor<T extends CustomElementConstructor>(
     tagName: string,
-    registry: CustomElementRegistry = window.customElements,
+    registry: CustomElementRegistry = customElements,
 ): T {
     if (!tagName) {
         // eslint-disable-next-line no-console

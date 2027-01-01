@@ -74,7 +74,7 @@ async fn respond(State(state): State<ServerState>, request: Request) -> Json<Val
     let token = encode(
         &Header::default(),
         &claims,
-        &EncodingKey::from_secret(SECRET.as_bytes()),
+        &EncodingKey::from_secret(SECRET.as_bytes()).expect("secret parses"),
     )
     .expect("sign token");
     let response = match parts.uri.path() {
@@ -139,10 +139,13 @@ impl TestServer {
                 .tls_certs_only([reqwest::Certificate::from_der(cert.cert.der())
                     .expect("trust test certificate")]);
             let key = PrivatePkcs8KeyDer::from(cert.signing_key.serialize_der());
-            let mut config = rustls::ServerConfig::builder()
-                .with_no_client_auth()
-                .with_single_cert(vec![cert.cert.der().clone()], key.into())
-                .expect("server TLS config");
+            let mut config =
+                rustls::ServerConfig::builder_with_provider(ak_common::tls::provider())
+                    .with_safe_default_protocol_versions()
+                    .expect("TLS protocol versions")
+                    .with_no_client_auth()
+                    .with_single_cert(vec![cert.cert.der().clone()], key.into())
+                    .expect("server TLS config");
             // Prefer h2: a missing HTTP/1-only restriction must fail the tests.
             config.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
             let server =
@@ -215,7 +218,6 @@ impl TestServer {
     }
 }
 
-#[expect(clippy::missing_trait_methods, reason = "We don't use pin drop")]
 impl Drop for TestServer {
     fn drop(&mut self) {
         self.handle.shutdown();
@@ -423,12 +425,12 @@ async fn jwks_fetch_uses_the_internal_authority() {
         &Url::parse(BROWSER).expect("browser URL"),
         false,
     );
-    assert!(
+    assert_eq!(
         fetch_jwks(&client, &ep.jwks_uri)
             .await
             .expect("fetch JWKS")
-            .keys
-            .is_empty()
+            .keys,
+        []
     );
     let request = server.received().await;
     assert_eq!(request.version, Version::HTTP_11);

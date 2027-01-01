@@ -4,8 +4,6 @@ sidebar_label: Slack
 support_level: authentik
 ---
 
-import SAMLProvider20265Warning from "../../_saml-provider-2026-5-warning.mdx";
-
 ## What is Slack?
 
 > Slack is a collaboration platform for messaging, calls, file sharing, and workflow automation.
@@ -29,7 +27,7 @@ SAML SSO requires a Slack plan where custom SAML is available and a Slack Worksp
 
 ## authentik configuration
 
-To support the integration of Slack with authentik, you need to create SAML property mappings and an application/provider pair. If you also want to provision Slack users and user groups from authentik, generate a Slack SCIM token in the Slack configuration section, then create a SCIM provider and assign it as a backchannel provider for the same application.
+To support the integration of Slack with authentik, you need to create SAML [property mappings](/docs/add-secure-apps/providers/property-mappings/) and an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair). If you also want to provision Slack users and user groups from authentik, generate a Slack SCIM token in the Slack configuration section, then create a SCIM provider and assign it as a backchannel provider for the same application.
 
 ### Create property mappings
 
@@ -73,8 +71,6 @@ Slack requires the SAML assertion to include a `User.Email` attribute. You can a
             ```
 
 ### Create an application and provider in authentik
-
-<SAMLProvider20265Warning />
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.

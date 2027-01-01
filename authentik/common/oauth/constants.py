@@ -16,9 +16,15 @@ GRANT_TYPE_TOKEN_EXCHANGE = "urn:ietf:params:oauth:grant-type:token-exchange"  #
 # https://datatracker.ietf.org/doc/html/rfc8693#section-3
 TOKEN_TYPE_URI_ACCESS_TOKEN = "urn:ietf:params:oauth:token-type:access_token"  # nosec
 TOKEN_TYPE_URI_JWT = "urn:ietf:params:oauth:token-type:jwt"  # nosec
+# Only valid as requested_token_type, with a federated SAML provider as `audience`
+TOKEN_TYPE_URI_SAML2 = "urn:ietf:params:oauth:token-type:saml2"  # nosec
 # authentik's own built-in Token model (e.g. API tokens), not part of RFC 8693 -- only
 # meaningful as an actor_token_type, never as a subject_token/requested_token_type
 TOKEN_TYPE_URI_AUTHENTIK_TOKEN = "goauthentik.io/oauth/token-type/authentik_token"  # nosec
+# authentik agent's device authentication token (OS login), only valid as subject_token_type
+TOKEN_TYPE_URI_AGENT_DEVICE_AUTH = "goauthentik.io/oauth/token-type/agent_device_auth"  # nosec
+# authentik agent's device token, only valid as actor_token_type for the above; no `act` claim
+TOKEN_TYPE_URI_AGENT_DEVICE_TOKEN = "goauthentik.io/oauth/token-type/agent_device_token"  # nosec
 
 # Access tokens are themselves JWTs, so both identifiers denote the same artifact
 TOKEN_EXCHANGE_TOKEN_TYPES = {TOKEN_TYPE_URI_ACCESS_TOKEN, TOKEN_TYPE_URI_JWT}

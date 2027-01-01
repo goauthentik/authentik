@@ -1,9 +1,8 @@
 """common RBAC serializers"""
 
 from django.apps import apps
-from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import Q, QuerySet
+from django.db.models import Prefetch, Q, QuerySet
 from django.db.transaction import atomic
 from django_filters.filters import CharFilter, ChoiceFilter
 from django_filters.filterset import FilterSet
@@ -19,6 +18,8 @@ from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet
 
 from authentik.core.api.utils import ModelSerializer, PassiveSerializer
+from authentik.events.models import Event, EventAction
+from authentik.events.utils import model_to_dict
 from authentik.lib.api import model_choices
 from authentik.lib.validators import RequiredTogetherValidator
 from authentik.rbac.decorators import permission_required
@@ -117,32 +118,36 @@ class RoleAssignedPermissionFilter(FilterSet):
     def filter_queryset(self, queryset):
         queryset = super().filter_queryset(queryset)
         data = self.form.cleaned_data
-        model: str = data["model"]
-        object_pk: str | None = data.get("object_pk", None)
-        app, _, model = model.partition(".")
+        app, _, model = data["model"].partition(".")
+        object_pk: str | None = data.get("object_pk") or None
 
-        permissions = Permission.objects.filter(
-            content_type__app_label=app,
-            content_type__model=model,
-        )
+        try:
+            content_type = ContentType.objects.get_by_natural_key(app, model)
+        except ContentType.DoesNotExist:
+            return queryset.none()
 
-        role_pks_with_model_permission = (
-            permissions.order_by().values_list("rolemodelpermission__role", flat=True).distinct()
-        )
-        role_pks_with_object_permission = []
+        model_perms = RoleModelPermission.objects.filter(content_type=content_type)
+        role_filter = Q(pk__in=model_perms.values("role_id"))
+
         if object_pk:
-            role_pks_with_object_permission = (
-                RoleObjectPermission.objects.filter(
-                    permission__in=permissions,
-                    object_pk=object_pk,
-                )
-                .order_by()
-                .values_list("role", flat=True)
-                .distinct()
+            object_perms = RoleObjectPermission.objects.filter(
+                content_type=content_type,
+                object_pk=object_pk,
             )
+            role_filter |= Q(pk__in=object_perms.values("role_id"))
+            object_perms_prefetch = object_perms.select_related("permission", "content_type")
+        else:
+            object_perms_prefetch = RoleObjectPermission.objects.none()
 
-        return queryset.filter(
-            Q(pk__in=role_pks_with_model_permission) | Q(pk__in=role_pks_with_object_permission)
+        return queryset.filter(role_filter).prefetch_related(
+            Prefetch(
+                "rolemodelpermission_set",
+                queryset=model_perms.select_related("permission", "content_type"),
+            ),
+            Prefetch(
+                "roleobjectpermission_set",
+                queryset=object_perms_prefetch,
+            ),
         )
 
     def filter_model(self, queryset: QuerySet, name, value: str) -> QuerySet:
@@ -171,6 +176,15 @@ class RoleAssignedPermissionViewSet(ListModelMixin, GenericViewSet):
     filterset_class = RoleAssignedPermissionFilter
     search_fields = ["name"]
 
+    def log_permission_change(self, request: Request, role: Role, data: dict, change: str):
+        instance = data["model_instance"]
+        Event.new(
+            EventAction.MODEL_UPDATED,
+            model=model_to_dict(role),
+            object=model_to_dict(instance) if instance else None,
+            **{change: data["permissions"]},
+        ).from_http(request)
+
     @permission_required("authentik_rbac.assign_role_permissions")
     @extend_schema(
         request=PermissionAssignSerializer(),
@@ -195,6 +209,7 @@ class RoleAssignedPermissionViewSet(ListModelMixin, GenericViewSet):
             for perm in data.validated_data["permissions"]:
                 assigned_perm = assign_perm(perm, role, data.validated_data["model_instance"])
                 ids.append(PermissionAssignResultSerializer(instance={"id": assigned_perm.pk}).data)
+        self.log_permission_change(request, role, data.validated_data, "permissions_assigned")
         return Response(ids, status=200)
 
     @permission_required("authentik_rbac.unassign_role_permissions")
@@ -227,4 +242,5 @@ class RoleAssignedPermissionViewSet(ListModelMixin, GenericViewSet):
                     ).delete()
                 else:
                     remove_perm(perm, role, data.validated_data["model_instance"])
+        self.log_permission_change(request, role, data.validated_data, "permissions_unassigned")
         return Response(status=204)

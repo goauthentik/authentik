@@ -337,9 +337,14 @@ def postgresql_direct_db_enabled(config: ConfigLoader | None = None) -> bool:
     state (LISTEN/NOTIFY, advisory locks) route through it so an operator can
     put a transaction-pooling pooler in front of ``postgresql.host`` without
     breaking them.
+
+    Also True when the connection pool is enabled: those long-lived connections would
+    otherwise permanently hold slots in the pool and starve it.
     """
     if not config:
         config = CONFIG
+    if config.get_bool("postgresql.use_pool", False):
+        return True
     return any(
         config.get(f"postgresql.direct.{key}", default=UNSET) is not UNSET
         for key in (
@@ -441,10 +446,9 @@ def django_db_config(config: ConfigLoader | None = None) -> dict:
     if use_pool:
         pool_options = config.get_dict_from_b64_json("postgresql.pool_options", True)
         if not pool_options:
-            pool_options = True
-    # FIXME: Temporarily force pool to be deactivated.
-    # See https://github.com/goauthentik/authentik/issues/14320
-    pool_options = False
+            # psycopg's default max_size of 4 is too small for concurrent requests, and must
+            # be larger than the number of worker threads
+            pool_options = {"max_size": max(10, config.get_int("worker.threads", 2) + 1)}
 
     conn_options = config.get_dict_from_b64_json("postgresql.conn_options", default={})
 
@@ -477,12 +481,14 @@ def django_db_config(config: ConfigLoader | None = None) -> dict:
 
     conn_max_age = config.get_optional_int("postgresql.conn_max_age", UNSET)
     disable_server_side_cursors = config.get_bool("postgresql.disable_server_side_cursors", UNSET)
-    if config.get_bool("postgresql.use_pgpool", False):
+    use_pgpool = config.get_bool("postgresql.use_pgpool", False)
+    use_pgbouncer = config.get_bool("postgresql.use_pgbouncer", False)
+    if use_pgpool:
         db["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
         if disable_server_side_cursors is not UNSET:
             db["default"]["DISABLE_SERVER_SIDE_CURSORS"] = disable_server_side_cursors
 
-    if config.get_bool("postgresql.use_pgbouncer", False):
+    if use_pgbouncer:
         # https://docs.djangoproject.com/en/4.0/ref/databases/#transaction-pooling-server-side-cursors
         db["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
         # https://docs.djangoproject.com/en/4.0/ref/databases/#persistent-connections
@@ -491,6 +497,12 @@ def django_db_config(config: ConfigLoader | None = None) -> dict:
             db["default"]["DISABLE_SERVER_SIDE_CURSORS"] = disable_server_side_cursors
         if conn_max_age is not UNSET:
             db["default"]["CONN_MAX_AGE"] = conn_max_age
+
+    # Django runs `SET TimeZone` on every new connection unless the server reports exactly
+    # "UTC" (Postgres defaults to "GMT"), so set it at connect time instead. Poolers reject
+    # the `options` startup parameter; a user-provided `options` takes precedence.
+    if not use_pgpool and not use_pgbouncer:
+        db["default"]["OPTIONS"].setdefault("options", "-c TimeZone=UTC")
 
     all_replica_conn_options = config.get_dict_from_b64_json(
         "postgresql.replica_conn_options",
@@ -529,7 +541,7 @@ def django_db_config(config: ConfigLoader | None = None) -> dict:
 
     # Optional direct endpoint for LISTEN/NOTIFY and advisory-lock connections.
     # Only added when operator sets ``postgresql.direct.*``; excluded from
-    # replica routing and migrations by ``authentik.tenants.db.FailoverRouter``.
+    # replica routing and migrations by ``authentik.root.db.router.FailoverRouter``.
     if postgresql_direct_db_enabled(config):
         db[DIRECT_DB_ALIAS] = _build_direct_db_alias(db["default"], config)
 

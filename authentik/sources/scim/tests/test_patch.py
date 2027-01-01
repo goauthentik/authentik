@@ -1,3 +1,4 @@
+from copy import deepcopy
 from unittest.mock import Mock, patch
 
 from rest_framework.test import APITestCase
@@ -218,6 +219,43 @@ class TestSCIMPatchProcessor(APITestCase):
         # Ensure original data is not modified
         self.assertIsNot(result, self.sample_data)
 
+    def test_apply_patches_does_not_mutate_input(self):
+        """apply_patches must not mutate its input
+
+        The SCIM source views decide whether to persist a patched resource by
+        comparing the patched data against the stored attributes, so a nested
+        mutation that leaks into the input dict is silently dropped: the
+        comparison can no longer see a difference. The input must stay
+        untouched (regression test for #26896).
+        """
+        data = {
+            "userName": "john.doe",
+            "name": {"givenName": "John", "familyName": "Doe"},
+            "emails": [
+                {"value": "john@example.com", "type": "work", "primary": True},
+            ],
+        }
+        before = deepcopy(data)
+        patches = [
+            PatchOperation(op=PatchOp.replace, path="name.givenName", value="Johnny"),
+            PatchOperation(
+                op=PatchOp.replace,
+                path='emails[type eq "work"].value',
+                value="john.new@example.com",
+            ),
+            PatchOperation(op=PatchOp.remove, path="name.familyName"),
+        ]
+
+        result = self.processor.apply_patches(data, patches)
+
+        # the patched data carries the new values
+        self.assertEqual(result["name"]["givenName"], "Johnny")
+        self.assertNotIn("familyName", result["name"])
+        self.assertEqual(result["emails"][0]["value"], "john.new@example.com")
+        # the input dict is not modified, and the change remains visible to the caller
+        self.assertEqual(data, before)
+        self.assertNotEqual(result, data)
+
     def test_apply_patches_with_validation(self):
         """Test that patches are validated using PatchOperation.model_validate"""
         with patch("authentik.sources.scim.patch.processor.PatchOperation") as mock_patch_op:
@@ -392,6 +430,12 @@ class TestSCIMPatchProcessor(APITestCase):
             result = self.processor.apply_patches(self.sample_data, patches)
 
             self.assertEqual(result["userName"], "jane.doe")
+
+    def test_apply_replace_complex_attribute(self):
+        """Replacing part of a name preserves unspecified sub-attributes."""
+        patches = [PatchOperation(op=PatchOp.replace, path="name", value={"givenName": "Jane"})]
+        result = self.processor.apply_patches(self.sample_data, patches)
+        self.assertEqual(result["name"], {"givenName": "Jane", "familyName": "Doe"})
 
     def test_apply_replace_sub_attribute(self):
         """Test replacing a sub-attribute"""
@@ -1252,3 +1296,64 @@ class TestSCIMPatchProcessor(APITestCase):
         # Existing data should be preserved
         self.assertEqual(data_copy["organization"]["department"]["name"], "IT")
         self.assertEqual(data_copy["organization"]["department"]["head"], "John")
+
+    def test_apply_add_to_existing_scalar(self):
+        """SCIM PATCH add on an existing single-valued scalar attribute
+        replaces it (RFC 7644 §3.5.2.1)."""
+        data = {"displayName": "Old Name", "active": True}
+        patches = [
+            PatchOperation(op=PatchOp.add, path="displayName", value="New Name"),
+            PatchOperation(op=PatchOp.add, path="active", value=False),
+        ]
+        result = self.processor.apply_patches(data, patches)
+        self.assertEqual(result["displayName"], "New Name")
+        self.assertFalse(result["active"])
+
+    def test_apply_add_list_to_existing_array(self):
+        """SCIM PATCH add with a list value extends an existing multi-valued array."""
+        data = {"emails": [{"value": "a@example.com"}]}
+        patches = [
+            PatchOperation(
+                op=PatchOp.add,
+                path="emails",
+                value=[{"value": "b@example.com"}, {"value": "c@example.com"}],
+            )
+        ]
+        result = self.processor.apply_patches(data, patches)
+        self.assertEqual(
+            result["emails"],
+            [
+                {"value": "a@example.com"},
+                {"value": "b@example.com"},
+                {"value": "c@example.com"},
+            ],
+        )
+
+    def test_apply_replace_filtered_primary_clears_previous_primary(self):
+        """Setting primary=True via filtered path clears primary on
+        sibling elements (RFC 7643 §2.4)."""
+        data = {
+            "emails": [
+                {"value": "work@example.com", "type": "work", "primary": True},
+                {"value": "home@example.com", "type": "home", "primary": False},
+            ]
+        }
+        patches = [
+            PatchOperation(op=PatchOp.replace, path='emails[type eq "home"].primary', value=True)
+        ]
+        result = self.processor.apply_patches(data, patches)
+        self.assertFalse(result["emails"][0]["primary"])
+        self.assertTrue(result["emails"][1]["primary"])
+
+    def test_apply_replace_filtered_primary_no_match_keeps_existing(self):
+        """When filter matches no element, existing primary flag must remain unchanged."""
+        data = {
+            "emails": [
+                {"value": "work@example.com", "type": "work", "primary": True},
+            ]
+        }
+        patches = [
+            PatchOperation(op=PatchOp.replace, path='emails[type eq "other"].primary', value=True)
+        ]
+        result = self.processor.apply_patches(data, patches)
+        self.assertTrue(result["emails"][0]["primary"])

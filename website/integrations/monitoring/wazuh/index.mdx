@@ -4,8 +4,6 @@ sidebar_label: Wazuh
 support_level: community
 ---
 
-import SAMLProvider20265Warning from "../../_saml-provider-2026-5-warning.mdx";
-
 ## What is Wazuh?
 
 > Wazuh is an open source security platform that provides unified threat detection and response for endpoints and cloud workloads.
@@ -26,7 +24,7 @@ This documentation lists only the settings that you need to change from their de
 
 ## authentik configuration
 
-To support the integration of Wazuh with authentik, you need to create a group, a property mapping, and an application/provider pair in authentik.
+To support the integration of Wazuh with authentik, you need to create a group, a [property mapping](/docs/add-secure-apps/providers/property-mappings/), and an [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair) in authentik.
 
 ### Create a user group in authentik
 
@@ -55,8 +53,6 @@ To support the integration of Wazuh with authentik, you need to create a group, 
 4. Click **Finish**.
 
 ### Create an application and provider
-
-<SAMLProvider20265Warning />
 
 1. Log in to authentik as an administrator and open the authentik Admin interface.
 2. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.

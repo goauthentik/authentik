@@ -10,6 +10,10 @@ from rest_framework.serializers import BaseSerializer, Serializer
 
 from authentik.core.models import Group, PropertyMapping, Source, Token, User
 from authentik.lib.models import InternallyManagedMixin, SerializerModel
+lazy from authentik.sources.scim.api.groups import SCIMSourceGroupSerializer
+lazy from authentik.sources.scim.api.property_mappings import SCIMSourcePropertyMappingSerializer
+lazy from authentik.sources.scim.api.sources import SCIMSourceSerializer
+lazy from authentik.sources.scim.api.users import SCIMSourceUserSerializer
 
 
 class SCIMSource(Source):
@@ -29,12 +33,10 @@ class SCIMSource(Source):
 
     @property
     def icon_url(self) -> str:
-        return static("authentik/sources/scim.png")
+        return static("authentik/sources/scim/light.svg")
 
     @property
     def serializer(self) -> BaseSerializer:
-        from authentik.sources.scim.api.sources import SCIMSourceSerializer
-
         return SCIMSourceSerializer
 
     @property
@@ -84,16 +86,14 @@ class SCIMSource(Source):
 class SCIMSourcePropertyMapping(PropertyMapping):
     """Map SCIM properties to User or Group object attributes"""
 
+    expression_allowed_types = [dict]
+
     @property
     def component(self) -> str:
         return "ak-property-mapping-source-scim-form"
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.sources.scim.api.property_mappings import (
-            SCIMSourcePropertyMappingSerializer,
-        )
-
         return SCIMSourcePropertyMappingSerializer
 
     class Meta:
@@ -113,8 +113,6 @@ class SCIMSourceUser(InternallyManagedMixin, SerializerModel):
 
     @property
     def serializer(self) -> BaseSerializer:
-        from authentik.sources.scim.api.users import SCIMSourceUserSerializer
-
         return SCIMSourceUserSerializer
 
     class Meta:
@@ -139,8 +137,6 @@ class SCIMSourceGroup(InternallyManagedMixin, SerializerModel):
 
     @property
     def serializer(self) -> BaseSerializer:
-        from authentik.sources.scim.api.groups import SCIMSourceGroupSerializer
-
         return SCIMSourceGroupSerializer
 
     class Meta:

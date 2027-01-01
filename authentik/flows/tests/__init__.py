@@ -6,17 +6,19 @@ from json import loads
 from typing import Any
 from unittest.mock import MagicMock, patch
 
+from django.http import HttpRequest
 from django.http.response import HttpResponse
+from django.test import TestCase
 from django.urls.base import reverse
 from rest_framework.test import APITestCase
 
 from authentik.core.models import User
 from authentik.flows.models import Flow
 from authentik.flows.planner import FlowPlan
-from authentik.flows.views.executor import SESSION_KEY_PLAN
+from authentik.flows.storage import FlowExecution
 
 
-class FlowTestCase(APITestCase):
+class _FlowTestCase:
     """Helpers for testing flows and stages."""
 
     def assertStageResponse(
@@ -48,13 +50,21 @@ class FlowTestCase(APITestCase):
             self.assertEqual(raw_response[key], expected)
         return raw_response
 
+    def get_flow_execution(self) -> FlowExecution:
+        """Flow execution of the test client,
+        call `.request.session.save()` after changing the execution"""
+        request = HttpRequest()
+        # client.session returns a fresh store on every access, keep a single one
+        request.session = self.client.session
+        return FlowExecution(request)
+
     def get_flow_plan(self) -> FlowPlan | None:
-        return self.client.session.get(SESSION_KEY_PLAN)
+        return self.get_flow_execution().plan
 
     def set_flow_plan(self, plan: FlowPlan):
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        execution = self.get_flow_execution()
+        execution.replace(plan)
+        execution.request.session.save()
 
     def assertStageRedirects(self, response: HttpResponse, to: str) -> dict[str, Any]:
         """Wrapper around assertStageResponse that checks for a redirect"""
@@ -65,6 +75,14 @@ class FlowTestCase(APITestCase):
         """Capture the flow plan before the flow finishes and return it"""
         try:
             with patch("authentik.flows.views.executor.FlowExecutorView.cancel", MagicMock()):
-                yield lambda: self.client.session.get(SESSION_KEY_PLAN)
+                yield self.get_flow_plan
         finally:
             pass
+
+
+class FlowTestCase(_FlowTestCase, TestCase):
+    """Flow test case with a standard Django client"""
+
+
+class APIFlowTestCase(_FlowTestCase, APITestCase):
+    """Flow test case with a DRF client"""

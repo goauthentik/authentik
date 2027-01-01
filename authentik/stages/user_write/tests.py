@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from django.urls import reverse
 from django.utils.timezone import now
+from rest_framework.exceptions import ValidationError
 
 from authentik.core.models import (
     USER_ATTRIBUTE_SOURCES,
@@ -12,22 +13,22 @@ from authentik.core.models import (
     User,
     UserSourceConnection,
 )
+from authentik.core.signals import password_changed
 from authentik.core.sources.stage import PLAN_CONTEXT_SOURCES_CONNECTION
 from authentik.core.tests.utils import create_test_admin_user, create_test_flow
 from authentik.events.models import Event, EventAction
 from authentik.flows.markers import StageMarker
 from authentik.flows.models import FlowStageBinding
 from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER, FlowPlan
-from authentik.flows.tests import FlowTestCase
+from authentik.flows.tests import APIFlowTestCase
 from authentik.flows.tests.test_executor import TO_STAGE_RESPONSE_MOCK
-from authentik.flows.views.executor import SESSION_KEY_PLAN
 from authentik.lib.generators import generate_key
 from authentik.stages.prompt.stage import PLAN_CONTEXT_PROMPT
 from authentik.stages.user_write.models import UserCreationMode, UserWriteStage
 from authentik.stages.user_write.stage import PLAN_CONTEXT_GROUPS, UserWriteStageView
 
 
-class TestUserWriteStage(FlowTestCase):
+class TestUserWriteStage(APIFlowTestCase):
     """Write tests"""
 
     def setUp(self):
@@ -55,9 +56,7 @@ class TestUserWriteStage(FlowTestCase):
         }
         plan.context[PLAN_CONTEXT_GROUPS] = [self.other_group]
         plan.context[PLAN_CONTEXT_SOURCES_CONNECTION] = UserSourceConnection(source=self.source)
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
@@ -112,9 +111,7 @@ class TestUserWriteStage(FlowTestCase):
             },
             "some_ignored_attribute": "bar",
         }
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.post(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
@@ -129,6 +126,66 @@ class TestUserWriteStage(FlowTestCase):
         self.assertEqual(user_qs.first().attributes["foo"], "bar")
         self.assertEqual(user_qs.first().attributes["some_custom_attribute"], "test")
 
+    def test_password_only_update(self):
+        """Password-only updates persist and keep the user's session authenticated."""
+        self.client.force_login(self.user)
+        password = generate_key()
+        plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
+        plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
+        plan.context[PLAN_CONTEXT_PROMPT] = {"password": password}
+        self.set_flow_plan(plan)
+
+        response = self.client.post(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        user = User.objects.get(pk=self.user.pk)
+        self.assertTrue(user.check_password(password))
+        response = self.client.get(reverse("authentik_api:user-me"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["user"]["pk"], user.pk)
+
+    def run_stage(self, prompt: dict, user: User | None = None):
+        plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
+        if user:
+            plan.context[PLAN_CONTEXT_PENDING_USER] = user
+        plan.context[PLAN_CONTEXT_PROMPT] = prompt
+        self.set_flow_plan(plan)
+        return self.client.post(
+            reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
+        )
+
+    def test_refused_password_keeps_error_event(self):
+        """A source refusing a password writes nothing but keeps its error event"""
+
+        def refuse(sender, user, **_):
+            Event.new(EventAction.CONFIGURATION_ERROR, message="refused").set_user(user).save()
+            raise ValidationError("Failed to set password")
+
+        password_changed.connect(refuse, dispatch_uid="test_refuse")
+        self.addCleanup(password_changed.disconnect, dispatch_uid="test_refuse")
+
+        response = self.run_stage({"password": generate_key(), "name": "changed"}, self.user)
+
+        self.assertStageResponse(response, self.flow, component="ak-stage-access-denied")
+        user = User.objects.get(pk=self.user.pk)
+        self.assertTrue(user.check_password(self.user.username))
+        self.assertNotEqual(user.name, "changed")
+        self.assertTrue(
+            Event.objects.filter(
+                action=EventAction.CONFIGURATION_ERROR, context__message="refused"
+            ).exists()
+        )
+
+    def test_new_user_password_sends_no_signal(self):
+        """A new user's first password is stored without a password change signal"""
+        password = generate_key()
+        with patch.object(password_changed, "send") as send:
+            self.run_stage({"username": "new-user", "password": password})
+        send.assert_not_called()
+        self.assertTrue(User.objects.get(username="new-user").check_password(password))
+
     def test_user_update_complex(self):
         """Test update of existing user"""
         new_password = generate_key()
@@ -142,9 +199,7 @@ class TestUserWriteStage(FlowTestCase):
             "password": new_password,
             "attributes.foo": time,
         }
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.post(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
@@ -173,9 +228,7 @@ class TestUserWriteStage(FlowTestCase):
             "name": "Test User",
             "email": "test@goauthentik.io",
         }
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.post(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
@@ -217,9 +270,7 @@ class TestUserWriteStage(FlowTestCase):
             },
             "some_ignored_attribute": "bar",
         }
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.post(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
@@ -242,9 +293,7 @@ class TestUserWriteStage(FlowTestCase):
     def test_without_data(self):
         """Test without data results in error"""
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
@@ -263,14 +312,12 @@ class TestUserWriteStage(FlowTestCase):
     def test_blank_username(self):
         """Test with blank username results in error"""
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
-        session = self.client.session
         plan.context[PLAN_CONTEXT_PROMPT] = {
             "username": "",
             "attribute_some-custom-attribute": "test",
             "some_ignored_attribute": "bar",
         }
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
@@ -286,14 +333,12 @@ class TestUserWriteStage(FlowTestCase):
         """Test user in session and none in plan"""
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
         self.client.force_login(self.user)
-        session = self.client.session
         plan.context[PLAN_CONTEXT_PROMPT] = {
             "username": "foo",
             "attribute_some-custom-attribute": "test",
             "some_ignored_attribute": "bar",
         }
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
@@ -307,14 +352,12 @@ class TestUserWriteStage(FlowTestCase):
         self.stage.user_creation_mode = UserCreationMode.NEVER_CREATE
         self.stage.save()
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
-        session = self.client.session
         plan.context[PLAN_CONTEXT_PROMPT] = {
             "username": "foo",
             "attribute_some-custom-attribute": "test",
             "some_ignored_attribute": "bar",
         }
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
@@ -333,14 +376,12 @@ class TestUserWriteStage(FlowTestCase):
         """Test with duplicate data, should trigger error"""
         user = create_test_admin_user()
         plan = FlowPlan(flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()])
-        session = self.client.session
         plan.context[PLAN_CONTEXT_PROMPT] = {
             "username": user.username,
             "attribute_some-custom-attribute": "test",
             "some_ignored_attribute": "bar",
         }
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.get(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
@@ -367,9 +408,7 @@ class TestUserWriteStage(FlowTestCase):
             "id": "1dda9fb491dc01bd24d2423ba2f22ae561f56ddf2376b29a11c80281d21201f9",
             "pk": "also-not-an-int",
         }
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
 
         response = self.client.post(
             reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})

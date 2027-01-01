@@ -1,13 +1,11 @@
+import type { NamedEntityElementConstructor } from "#common/api/entities";
+
 import {
     defaultIconEditOptions,
     IconEditButton,
 } from "#elements/dialogs/components/IconEditButton";
 import { lookupElementConstructor } from "#elements/dialogs/directives";
-import type {
-    IconEditButtonOptions,
-    NamedEntityElementConstructor,
-    SplitIconName,
-} from "#elements/dialogs/shared";
+import type { IconEditButtonOptions, SplitIconName } from "#elements/dialogs/shared";
 import type { SlottedTemplateResult } from "#elements/types";
 
 /**
@@ -19,7 +17,7 @@ import type { SlottedTemplateResult } from "#elements/types";
  * @param itemName An optional name of the item to include in the button's aria-label and tooltip.
  * @param options { @param modalProps: Properties to pass to the custom element constructor when the
  *   factory is a constructor. @param dialogOptions: Initialization options for the modal dialog.
- *   @param iconName: The icon to show. }
+ * @param iconName: The icon to show. }
  * @see {@link IconEditButton} for the underlying button rendering logic.
  */
 export function IconEditButtonByTagName(

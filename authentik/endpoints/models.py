@@ -1,10 +1,10 @@
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from uuid import uuid4
 
 from django.core.cache import cache
 from django.db import models, transaction
-from django.db.models import OuterRef, Q, Subquery
+from django.db.models import Case, OuterRef, Q, Subquery, When
 from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
 from model_utils.managers import InheritanceManager
@@ -25,12 +25,18 @@ from authentik.lib.utils.time import timedelta_from_string, timedelta_string_val
 from authentik.policies.models import PolicyBinding, PolicyBindingModel
 from authentik.tasks.schedules.common import ScheduleSpec
 from authentik.tasks.schedules.models import ScheduledModel
-
-if TYPE_CHECKING:
-    from authentik.endpoints.controller import BaseController
+lazy from authentik.endpoints.api.device_access_group import DeviceAccessGroupSerializer
+lazy from authentik.endpoints.api.device_connections import DeviceConnectionSerializer
+lazy from authentik.endpoints.api.device_fact_snapshots import DeviceFactSnapshotSerializer
+lazy from authentik.endpoints.api.stages import EndpointStageSerializer
+lazy from authentik.endpoints.controller import BaseController, Capabilities, ConnectorSyncException
+lazy from authentik.endpoints.stage import EndpointStageView
+lazy from authentik.endpoints.tasks import endpoints_sync
 
 LOGGER = get_logger()
 DEVICE_FACTS_CACHE_TIMEOUT = 3600
+# Addresses which are never usable to reach a device from the outside
+LOCAL_ADDRESS_PREFIXES = ("127.", "::1", "169.254.", "fe80:")
 
 
 class Device(InternallyManagedMixin, ExpiringModel, AttributesMixin, PolicyBindingModel):
@@ -47,10 +53,21 @@ class Device(InternallyManagedMixin, ExpiringModel, AttributesMixin, PolicyBindi
     @transaction.atomic
     def get_or_create(identifier: str, name: str, defaults: dict[str, Any] | None = None) -> Device:
         defaults = defaults or {}
-        try:
-            return Device.objects.get(Q(identifier=identifier) | Q(name=name))
-        except Device.DoesNotExist:
-            return Device.objects.create(name=name, identifier=identifier, **defaults)
+        query = Q()
+        if identifier:
+            query |= Q(identifier=identifier)
+        if name:
+            query |= Q(name=name)
+        if query:
+            # Identifier and name can match different devices; the identifier match wins
+            device = (
+                Device.objects.filter(query)
+                .order_by(Case(When(identifier=identifier, then=0), default=1))
+                .first()
+            )
+            if device:
+                return device
+        return Device.objects.create(name=name, identifier=identifier, **defaults)
 
     @property
     def cache_key_facts(self):
@@ -80,6 +97,30 @@ class Device(InternallyManagedMixin, ExpiringModel, AttributesMixin, PolicyBindi
             MERGE_LIST_UNIQUE.merge(data, snapshot_data)
             last_updated = max(last_updated, snapshort_created)
         return DeviceFactSnapshot(data=data, created=last_updated)
+
+    @property
+    def facts_data(self) -> dict[str, Any]:
+        """Facts of this device, or an empty dict when there are none (yet)"""
+        try:
+            return self.cached_facts.data or {}
+        except KeyError, AttributeError:
+            return {}
+
+    @property
+    def address(self) -> str | None:
+        """Best-effort address to reach this device on, from its most recent facts.
+        The reported hostname is preferred over an interface address."""
+        network = self.facts_data.get("network") or {}
+        if hostname := network.get("hostname"):
+            return hostname
+        for interface in network.get("interfaces") or []:
+            for raw_address in interface.get("ip_addresses") or []:
+                # Interface addresses may carry a prefix length
+                address = raw_address.partition("/")[0]
+                if address.startswith(LOCAL_ADDRESS_PREFIXES):
+                    continue
+                return address
+        return None
 
     @property
     def primary_user_binding(self) -> DeviceUserBinding | None:
@@ -131,8 +172,6 @@ class DeviceConnection(InternallyManagedMixin, SerializerModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.endpoints.api.device_connections import DeviceConnectionSerializer
-
         return DeviceConnectionSerializer
 
     class Meta:
@@ -151,8 +190,6 @@ class DeviceFactSnapshot(InternallyManagedMixin, ExpiringModel, SerializerModel)
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.endpoints.api.device_fact_snapshots import DeviceFactSnapshotSerializer
-
         return DeviceFactSnapshotSerializer
 
     class Meta(ExpiringModel.Meta):
@@ -187,9 +224,6 @@ class Connector(ScheduledModel, SerializerModel):
 
     @property
     def schedule_specs(self) -> list[ScheduleSpec]:
-        from authentik.endpoints.controller import Capabilities, ConnectorSyncException
-        from authentik.endpoints.tasks import endpoints_sync
-
         try:
             if Capabilities.ENROLL_AUTOMATIC_API not in self.controller(self).capabilities():
                 return []
@@ -211,8 +245,6 @@ class DeviceAccessGroup(AttributesMixin, SerializerModel, PolicyBindingModel):
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.endpoints.api.device_access_group import DeviceAccessGroupSerializer
-
         return DeviceAccessGroupSerializer
 
     class Meta:
@@ -236,14 +268,10 @@ class EndpointStage(Stage):
 
     @property
     def view(self) -> type[StageView]:
-        from authentik.endpoints.stage import EndpointStageView
-
         return EndpointStageView
 
     @property
     def serializer(self) -> type[Serializer]:
-        from authentik.endpoints.api.stages import EndpointStageSerializer
-
         return EndpointStageSerializer
 
     @property

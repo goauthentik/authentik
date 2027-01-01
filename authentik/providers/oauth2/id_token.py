@@ -2,7 +2,7 @@
 
 from dataclasses import asdict, dataclass, field
 from hashlib import sha256
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from django.http import HttpRequest
 from django.utils import timezone
@@ -18,10 +18,10 @@ from authentik.common.oauth.constants import (
 from authentik.core.models import User, default_token_duration
 from authentik.events.signals import get_login_event
 from authentik.lib.generators import generate_id
+from authentik.lib.tracing import active_tracer
 from authentik.stages.password.stage import PLAN_CONTEXT_METHOD, PLAN_CONTEXT_METHOD_ARGS
-
-if TYPE_CHECKING:
-    from authentik.providers.oauth2.models import BaseGrantModel, OAuth2Provider
+lazy from authentik.providers.oauth2.models import BaseGrantModel, OAuth2Provider
+lazy from authentik.providers.oauth2.views.userinfo import UserInfoView
 
 
 def hash_session_key(session_key: str) -> str:
@@ -80,6 +80,7 @@ class IDToken:
     claims: dict[str, Any] = field(default_factory=dict)
 
     @staticmethod
+    @active_tracer().instrument()
     def new(
         provider: OAuth2Provider, token: BaseGrantModel, request: HttpRequest, **kwargs
     ) -> IDToken:
@@ -122,8 +123,6 @@ class IDToken:
 
         # Include (or not) user standard claims in the id_token.
         if provider.include_claims_in_id_token:
-            from authentik.providers.oauth2.views.userinfo import UserInfoView
-
             user_info = UserInfoView()
             user_info.request = request
             id_token.claims = user_info.get_claims(token.provider, token)
@@ -131,9 +130,14 @@ class IDToken:
         # RFC 8693 §4.1 delegation: `sub` above stays the subject (unchanged); `act`
         # records who is actually exercising the token (e.g. an Actor acting for a
         # human), when the token-exchange request presented an `actor_token`.
+        # A delegation chain the subject token already carried (passed in as `act`) is
+        # nested under the new actor, or kept as-is when there is no new actor.
         actor = getattr(token, "actor", None)
         if actor:
-            id_token.act = {"sub": id_token._resolve_sub(provider, actor)}
+            act = {"sub": id_token._resolve_sub(provider, actor)}
+            if id_token.act:
+                act["act"] = id_token.act
+            id_token.act = act
         return id_token
 
     def _resolve_sub(self, provider: OAuth2Provider, user: User) -> str:
@@ -151,6 +155,11 @@ class IDToken:
         if provider.sub_mode == SubModes.USER_UPN:
             return user.attributes.get("upn", user.uid)
         raise ValueError(f"Provider {provider} has invalid sub_mode selected: {provider.sub_mode}")
+
+    @property
+    def effective_sub(self) -> str | None:
+        """The `sub` as issued to the RP, which a scope mapping might have overridden"""
+        return self.claims.get("sub", self.sub)
 
     def to_dict(self) -> dict[str, Any]:
         """Convert dataclass to dict, and update with keys from `claims`"""

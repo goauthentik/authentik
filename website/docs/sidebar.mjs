@@ -75,6 +75,7 @@ const developerCategory = {
                 id: "developer-docs/docs/writing-documentation",
             },
             items: [
+                "developer-docs/docs/writing-integration-guides",
                 "developer-docs/docs/style-guide",
 
                 {

@@ -10,6 +10,9 @@ from authentik.flows.models import NotConfiguredAction, Stage
 from authentik.lib.models import SimpleThroughModel
 from authentik.lib.utils.time import timedelta_string_validator
 from authentik.stages.authenticator_webauthn.models import UserVerification, WebAuthnHint
+from authentik.stages.authenticator_webauthn.utils import validate_webauthn_origin
+lazy from authentik.stages.authenticator_validate.api import AuthenticatorValidateStageSerializer
+lazy from authentik.stages.authenticator_validate.stage import AuthenticatorValidateStageView
 
 
 class DeviceClasses(models.TextChoices):
@@ -86,6 +89,13 @@ class AuthenticatorValidateStage(Stage):
         default=list,
         blank=True,
     )
+    webauthn_additional_accepted_origins = ArrayField(
+        models.TextField(validators=[validate_webauthn_origin]),
+        default=list,
+        db_default=[],
+        blank=True,
+        help_text=_("Additional trusted origins for WebAuthn authentication. Matched exactly."),
+    )
     webauthn_allowed_device_types = models.ManyToManyField(
         "authentik_stages_authenticator_webauthn.WebAuthnDeviceType",
         blank=True,
@@ -99,14 +109,10 @@ class AuthenticatorValidateStage(Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.authenticator_validate.api import AuthenticatorValidateStageSerializer
-
         return AuthenticatorValidateStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.authenticator_validate.stage import AuthenticatorValidateStageView
-
         return AuthenticatorValidateStageView
 
     @property

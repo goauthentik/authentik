@@ -1,4 +1,4 @@
-import "#elements/Divider";
+import "#elements/ak-divider";
 import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";
 import PFEmptyState from "@patternfly/patternfly/components/EmptyState/empty-state.css";
 import PFProgressStepper from "@patternfly/patternfly/components/ProgressStepper/progress-stepper.css";
@@ -6,12 +6,12 @@ import PFTitle from "@patternfly/patternfly/components/Title/title.css";
 import PFBullseye from "@patternfly/patternfly/layouts/Bullseye/bullseye.css";
 
 import { aki } from "#common/api/client";
-import { EVENT_REFRESH } from "#common/constants";
 import { parseAPIResponseError } from "#common/errors/network";
+import { AKRefreshEvent } from "#common/events";
 
 import { showAPIErrorMessage } from "#elements/messages/MessageContainer";
+import { toAdminInterface } from "#elements/router/core/interfaces";
 import { SlottedTemplateResult } from "#elements/types";
-import { CustomEmitterElement } from "#elements/utils/eventEmitter";
 
 import { WizardNavigationEvent } from "#components/ak-wizard/events";
 import { type WizardButton } from "#components/ak-wizard/shared";
@@ -43,9 +43,8 @@ import {
 import { match, P } from "ts-pattern";
 
 import { msg } from "@lit/localize";
-import { css, html, nothing } from "lit";
+import { css, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
-import { classMap } from "lit/directives/class-map.js";
 
 const _submitStates = ["reviewing", "running", "submitted"] as const;
 
@@ -70,6 +69,40 @@ function isNotEmpty<T>(arr: T[] | undefined): arr is NonEmptyArray<T> {
     return Array.isArray(arr) && arr.length > 0;
 }
 
+// Providers that only work once they are assigned to an outpost.
+const outpostProviderModels: ReadonlySet<string> = new Set([
+    "proxyprovider",
+    "ldapprovider",
+    "radiusprovider",
+    "racprovider",
+]);
+
+type SubmitDisplay = "success" | "running" | "error";
+
+interface InfoPanel {
+    icon: string;
+    label: string;
+}
+
+const infoPanels = {
+    success: {
+        icon: "fa-check-circle pf-m-success",
+        label: msg("Your application has been saved", {
+            id: "application.wizard.submit.success.label",
+        }),
+    },
+    running: {
+        icon: "fas fa-spinner fa-spin pf-m-info",
+        label: msg("Saving application...", { id: "application.wizard.submit.running.label" }),
+    },
+    error: {
+        icon: "fa-times-circle pf-m-danger",
+        label: msg("authentik was unable to complete this process.", {
+            id: "application.wizard.submit.error.label",
+        }),
+    },
+} as const satisfies Record<SubmitDisplay, InfoPanel>;
+
 const cleanApplication = (app: Partial<ApplicationRequest>): ApplicationRequest => ({
     name: "",
     slug: "",
@@ -82,13 +115,14 @@ const cleanBinding = (binding: PolicyBinding): TransactionPolicyBindingRequest =
     user: binding.user,
     negate: binding.negate,
     enabled: binding.enabled,
+    dryRun: binding.dryRun,
     order: binding.order,
     timeout: binding.timeout,
     failureResult: binding.failureResult,
 });
 
 @customElement("ak-application-wizard-submit-step")
-export class ApplicationWizardSubmitStep extends CustomEmitterElement(ApplicationWizardStep) {
+export class ApplicationWizardSubmitStep extends ApplicationWizardStep {
     static styles = [
         ...ApplicationWizardStep.styles,
         PFBullseye,
@@ -108,6 +142,9 @@ export class ApplicationWizardSubmitStep extends CustomEmitterElement(Applicatio
 
     @state()
     protected state: SubmitStates = "reviewing";
+
+    @state()
+    protected createdProviderPk: number | null = null;
 
     async sendSAMLMetadataImport() {
         const providerData = this.wizard.provider as ProvidersSamlImportMetadataCreateRequest;
@@ -144,7 +181,8 @@ export class ApplicationWizardSubmitStep extends CustomEmitterElement(Applicatio
                 });
             }
 
-            this.dispatchCustomEvent(EVENT_REFRESH);
+            this.dispatchEvent(new AKRefreshEvent());
+            this.createdProviderPk = createdProvider.pk;
             this.state = "submitted";
         } catch (error) {
             const parsedError = await parseAPIResponseError(error);
@@ -212,8 +250,16 @@ export class ApplicationWizardSubmitStep extends CustomEmitterElement(Applicatio
             .coreTransactionalApplicationsUpdate({
                 transactionApplicationRequest: request,
             })
-            .then((_response: TransactionApplicationResponse) => {
-                this.dispatchCustomEvent(EVENT_REFRESH);
+            .then(async (_response: TransactionApplicationResponse) => {
+                this.dispatchEvent(new AKRefreshEvent());
+
+                // The transactional response doesn't include the provider, so look it up.
+                // Failing here only hides the link; the application is already saved.
+                const createdApp = await aki(CoreApi)
+                    .coreApplicationsRetrieve({ slug: request.app.slug })
+                    .catch(() => null);
+
+                this.createdProviderPk = createdApp?.provider ?? null;
                 this.state = "submitted";
             })
 
@@ -266,7 +312,7 @@ export class ApplicationWizardSubmitStep extends CustomEmitterElement(Applicatio
             })
             .otherwise(() => {
                 throw new Error(
-                    `Submit step received incoherent button/state combination: ${[button.kind, state]}`,
+                    `Submit step received incoherent button/state combination: ${button.kind}/${this.state}`,
                 );
             });
     }
@@ -290,20 +336,15 @@ export class ApplicationWizardSubmitStep extends CustomEmitterElement(Applicatio
             .exhaustive();
     }
 
-    renderInfo(
-        state: string,
-        label: string,
-        icons: string[],
-        extraInfo: SlottedTemplateResult = nothing,
-    ) {
-        const icon = classMap(icons.reduce((acc, icon) => ({ ...acc, [icon]: true }), {}));
+    renderInfo(display: SubmitDisplay, extraInfo: SlottedTemplateResult = null) {
+        const panel: InfoPanel = infoPanels[display];
 
-        return html`<div data-ouid-component-state=${this.state} class="ak-wizard-main-content">
+        return html`<div data-ouia-component-state=${display} class="ak-wizard-main-content">
             <div class="pf-l-bullseye">
                 <div class="pf-c-empty-state pf-m-lg">
                     <div class="pf-c-empty-state__content">
-                        <i class="fas ${icon} pf-c-empty-state__icon" aria-hidden="true"></i>
-                        <h1 data-ouia-commit-state=${state} class="pf-c-title pf-m-lg">${label}</h1>
+                        <i class="fas ${panel.icon} pf-c-empty-state__icon" aria-hidden="true"></i>
+                        <h1 class="pf-c-title pf-m-lg">${panel.label}</h1>
                         ${extraInfo}
                     </div>
                 </div>
@@ -311,10 +352,49 @@ export class ApplicationWizardSubmitStep extends CustomEmitterElement(Applicatio
         </div>`;
     }
 
+    renderNextSteps() {
+        const needsOutpost = outpostProviderModels.has(this.wizard.providerModel);
+
+        return html`${
+                needsOutpost
+                    ? html`<div class="pf-c-empty-state__body">
+                          ${msg(
+                              "This provider must be assigned to an outpost before users can access the application.",
+                              { id: "application.wizard.next-steps.outpost.description" },
+                          )}
+                      </div>`
+                    : null
+            }
+            <div class="pf-c-empty-state__primary">
+                ${
+                    typeof this.createdProviderPk === "number"
+                        ? html`<a
+                              class="pf-c-button pf-m-primary"
+                              href=${toAdminInterface(`core/providers/${this.createdProviderPk}`)}
+                              >${msg("View Provider", {
+                                  id: "application.wizard.next-steps.view-provider.label",
+                              })}</a
+                          >`
+                        : null
+                }
+                ${
+                    needsOutpost
+                        ? html`<a
+                              class="pf-c-button pf-m-secondary"
+                              href=${toAdminInterface("outpost/outposts")}
+                              >${msg("Go to Outposts", {
+                                  id: "application.wizard.next-steps.outposts.label",
+                              })}</a
+                          >`
+                        : null
+                }
+            </div>`;
+    }
+
     renderError() {
         const { errors } = this.wizard;
 
-        if (Object.keys(errors).length === 0) return nothing;
+        if (Object.keys(errors).length === 0) return null;
 
         return html` <ak-divider></ak-divider>
             ${match(errors)
@@ -416,7 +496,7 @@ export class ApplicationWizardSubmitStep extends CustomEmitterElement(Applicatio
                                           ${metaLaunchUrl}
                                       </dt>
                                   </div>`
-                                : nothing
+                                : null
                         }
                     </dl>
                 </fieldset>
@@ -441,27 +521,13 @@ export class ApplicationWizardSubmitStep extends CustomEmitterElement(Applicatio
             throw new Error("Submit step received uninitialized wizard context");
         }
 
-        // An empty object is truthy, an empty array is falsey. *WAT JavaScript*.
-        const keys = Object.keys(this.wizard.errors);
-
-        return match([this.state, keys])
-            .with(["submitted", P._], () =>
-                this.renderInfo("success", msg("Your application has been saved"), [
-                    "fa-check-circle",
-                    "pf-m-success",
-                ]),
-            )
-            .with(["running", P._], () =>
-                this.renderInfo("running", msg("Saving application..."), ["fa-cogs", "pf-m-info"]),
-            )
-            .with(["reviewing", []], () => this.renderReview(app, provider))
-            .with(["reviewing", [P.any, ...P.array()]], () =>
-                this.renderInfo(
-                    "error",
-                    msg("authentik was unable to complete this process."),
-                    ["fa-times-circle", "pf-m-danger"],
-                    this.renderError(),
-                ),
+        return match(this.state)
+            .with("submitted", () => this.renderInfo("success", this.renderNextSteps()))
+            .with("running", () => this.renderInfo("running"))
+            .with("reviewing", () =>
+                Object.keys(this.wizard.errors).length > 0
+                    ? this.renderInfo("error", this.renderError())
+                    : this.renderReview(app, provider),
             )
             .exhaustive();
     }

@@ -4,8 +4,6 @@ sidebar_label: Snipe-IT
 support_level: community
 ---
 
-import SAMLProvider20265Warning from "../../\_saml-provider-2026-5-warning.mdx";
-
 ## What is Snipe-IT?
 
 > A free open source IT asset/license management system.
@@ -33,7 +31,7 @@ If SAML login is enabled and you need to use Snipe-IT's local login form, open `
 
 ## authentik configuration
 
-To support the integration of Snipe-IT with authentik, you need an LDAP application/provider pair, an LDAP bind service account, an LDAP outpost, and a SAML application/provider pair. LDAP sync creates the Snipe-IT users, and SAML authenticates those users.
+To support the integration of Snipe-IT with authentik, you need an LDAP [application/provider pair](/docs/add-secure-apps/applications/manage_apps/#create-an-application-and-provider-pair), an LDAP bind service account, an LDAP [outpost](/docs/add-secure-apps/outposts/), and a SAML application/provider pair. LDAP sync creates the Snipe-IT users, and SAML authenticates those users.
 
 ### Create an LDAP application and provider
 
@@ -76,8 +74,6 @@ If you configured bindings on the LDAP application, ensure that `snipeit-user` i
 3. Click **Create**.
 
 ### Create a SAML application and provider
-
-<SAMLProvider20265Warning />
 
 1. Navigate to **Applications** > **Applications** and click **New Application** to open the application wizard.
     - **Application**: provide a descriptive name, an optional group for the type of application, the policy engine mode, and optional UI settings.

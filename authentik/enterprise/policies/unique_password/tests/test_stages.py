@@ -9,15 +9,14 @@ from authentik.enterprise.policies.unique_password.models import (
 from authentik.flows.markers import StageMarker
 from authentik.flows.models import FlowStageBinding
 from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER, FlowPlan
-from authentik.flows.tests import FlowTestCase
-from authentik.flows.views.executor import SESSION_KEY_PLAN
+from authentik.flows.tests import APIFlowTestCase
 from authentik.lib.generators import generate_key
 from authentik.policies.models import PolicyBinding, PolicyBindingModel
 from authentik.stages.prompt.stage import PLAN_CONTEXT_PROMPT
 from authentik.stages.user_write.models import UserWriteStage
 
 
-class TestUserWriteStage(FlowTestCase):
+class TestUserWriteStage(APIFlowTestCase):
     """Write tests"""
 
     def setUp(self):
@@ -53,9 +52,7 @@ class TestUserWriteStage(FlowTestCase):
             "username": test_user.username,
             "password": new_password,
         }
-        session = self.client.session
-        session[SESSION_KEY_PLAN] = plan
-        session.save()
+        self.set_flow_plan(plan)
         # Password history should be recorded
         user_password_history_qs = UserPasswordHistory.objects.filter(user=test_user)
         self.assertTrue(user_password_history_qs.exists(), "Password history should be recorded")

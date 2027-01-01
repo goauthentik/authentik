@@ -1,11 +1,13 @@
 """dummy stage models"""
 
 from django.db import models
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _
 from django.views import View
 from rest_framework.serializers import BaseSerializer
 
 from authentik.flows.models import Stage
+lazy from authentik.stages.dummy.api import DummyStageSerializer
+lazy from authentik.stages.dummy.stage import DummyStageView
 
 
 class DummyStage(Stage):
@@ -17,14 +19,10 @@ class DummyStage(Stage):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.dummy.api import DummyStageSerializer
-
         return DummyStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.dummy.stage import DummyStageView
-
         return DummyStageView
 
     @property

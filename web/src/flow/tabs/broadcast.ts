@@ -1,3 +1,5 @@
+import type { PersistenceKey } from "#common/storage/shared";
+
 import { AKMultiTabEvent, AKMultiTabExitEvent } from "#flow/tabs/events";
 import { BroadcastMessage, BroadcastMessageType } from "#flow/tabs/messages";
 import { TabID } from "#flow/tabs/TabID";
@@ -8,21 +10,31 @@ import { match } from "ts-pattern";
 
 export class Broadcast extends BroadcastChannel implements Disposable {
     public static readonly ChannelName = "authentik";
-    public static readonly SessionStorageKey = "authentik_tab_resume_id";
+    public static readonly SessionStorageKey = "ak:tab_resume_id" satisfies PersistenceKey;
 
     public static readonly shared = new Broadcast();
 
     protected discoveredTabIDs = new Set<string>();
     protected shouldSuppressExit = false;
 
+    /**
+     * How long to wait on another tab's source sign-in before another tab may start one.
+     */
+    public static readonly SignInWaitMS = 5 * 60 * 1000;
+
+    /**
+     * When another tab left to sign in through a source, in milliseconds since the epoch.
+     */
+    protected signInStartedAt: number | null = null;
+
     protected logger: Logger;
-    protected storageKey: string;
+    protected storageKey: PersistenceKey;
 
     //#region Lifecycle
 
     constructor(
         channelName: string = Broadcast.ChannelName,
-        storageKey: string = Broadcast.SessionStorageKey,
+        storageKey: PersistenceKey = Broadcast.SessionStorageKey,
     ) {
         super(channelName);
 
@@ -61,10 +73,15 @@ export class Broadcast extends BroadcastChannel implements Disposable {
                 this.dispatchMessage({
                     type: BroadcastMessageType.DiscoverReply,
                     sender: TabID.shared.current,
+                    signInStartedAt: this.signInStartedAt,
                 });
             })
-            .with({ type: BroadcastMessageType.DiscoverReply }, ({ sender }) => {
+            .with({ type: BroadcastMessageType.DiscoverReply }, ({ sender, signInStartedAt }) => {
                 this.discoveredTabIDs.add(sender);
+                this.recordSignIn(signInStartedAt);
+            })
+            .with({ type: BroadcastMessageType.SignInStarted }, ({ startedAt }) => {
+                this.recordSignIn(startedAt);
             })
             .with({ type: BroadcastMessageType.Exit }, ({ sender, resumeID }) => {
                 window.dispatchEvent(new AKMultiTabExitEvent(sender, resumeID));
@@ -73,6 +90,8 @@ export class Broadcast extends BroadcastChannel implements Disposable {
                 if (target !== TabID.shared.current) {
                     return;
                 }
+
+                this.signInStartedAt = null;
 
                 if (typeof resumeID === "string") {
                     sessionStorage.setItem(this.storageKey, resumeID);
@@ -104,7 +123,7 @@ export class Broadcast extends BroadcastChannel implements Disposable {
     /**
      * Sends a message to all other tabs to discover their tab IDs.
      *
-     * @returns A promise that resolves with a set of discovered tab IDs.
+     * @returns A promise that resolves with a snapshot of the discovered tab IDs.
      */
     public async discoverTabs(): Promise<Set<string>> {
         this.discoveredTabIDs.clear();
@@ -118,7 +137,10 @@ export class Broadcast extends BroadcastChannel implements Disposable {
             setTimeout(r, 20);
         });
 
-        return this.discoveredTabIDs;
+        // Return a copy. The leader iterates an earlier result while `waitForTabExit` discovers
+        // again. Clearing and re-adding the entries of a `Set` during `for...of` visits them again,
+        // so returning the live set made the leader resume a lingering follower forever.
+        return new Set(this.discoveredTabIDs);
     }
 
     /**
@@ -133,6 +155,43 @@ export class Broadcast extends BroadcastChannel implements Disposable {
             sender: TabID.shared.current,
             target: tabID,
             resumeID,
+        });
+    }
+
+    protected recordSignIn(startedAt: number | null | undefined): void {
+        if (typeof startedAt !== "number") {
+            return;
+        }
+
+        this.signInStartedAt = Math.max(this.signInStartedAt ?? 0, startedAt);
+    }
+
+    /**
+     * How long this tab should keep waiting on another tab's source sign-in, in milliseconds.
+     * Zero once none is pending, or once the pending one has gone stale.
+     */
+    public signInWaitRemaining(): number {
+        if (this.signInStartedAt === null) {
+            return 0;
+        }
+
+        return Math.max(0, this.signInStartedAt + Broadcast.SignInWaitMS - Date.now());
+    }
+
+    /**
+     * Sends a message to all other tabs to notify them that this tab is leaving to sign in.
+     */
+    public announceSignIn(): void {
+        const startedAt = Date.now();
+
+        // BroadcastChannel does not deliver messages back to the sender, so record it locally too.
+        // If another tab runs discovery while this tab is still navigating away, it sees the sign-in.
+        this.recordSignIn(startedAt);
+
+        this.dispatchMessage({
+            type: BroadcastMessageType.SignInStarted,
+            sender: TabID.shared.current,
+            startedAt,
         });
     }
 
@@ -163,6 +222,10 @@ export class Broadcast extends BroadcastChannel implements Disposable {
      */
     public suppressNextExit(): void {
         this.shouldSuppressExit = true;
+    }
+
+    public allowNextExit(): void {
+        this.shouldSuppressExit = false;
     }
 
     //#endregion

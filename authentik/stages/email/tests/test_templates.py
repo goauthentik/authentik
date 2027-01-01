@@ -17,8 +17,7 @@ from authentik.events.models import Event, EventAction
 from authentik.flows.markers import StageMarker
 from authentik.flows.models import FlowDesignation, FlowStageBinding
 from authentik.flows.planner import PLAN_CONTEXT_PENDING_USER, FlowPlan
-from authentik.flows.tests import FlowTestCase
-from authentik.flows.views.executor import SESSION_KEY_PLAN
+from authentik.flows.tests import APIFlowTestCase
 from authentik.stages.email.models import EmailStage, get_template_choices
 from authentik.stages.email.utils import TemplateEmailMessage
 
@@ -30,7 +29,7 @@ def get_templates_setting(temp_dir: str) -> dict[str, Any]:
     return templates_setting
 
 
-class TestEmailStageTemplates(FlowTestCase):
+class TestEmailStageTemplates(APIFlowTestCase):
     """Email tests"""
 
     def setUp(self) -> None:
@@ -68,9 +67,7 @@ class TestEmailStageTemplates(FlowTestCase):
                 flow_pk=self.flow.pk.hex, bindings=[self.binding], markers=[StageMarker()]
             )
             plan.context[PLAN_CONTEXT_PENDING_USER] = self.user
-            session = self.client.session
-            session[SESSION_KEY_PLAN] = plan
-            session.save()
+            self.set_flow_plan(plan)
 
             url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": self.flow.slug})
             with patch(

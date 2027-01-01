@@ -5,14 +5,21 @@ from uuid import uuid4
 from django.contrib.auth import get_user_model
 from django.db import models
 from django.utils.translation import gettext_lazy as _
-from google.oauth2.service_account import Credentials
 from rest_framework.serializers import BaseSerializer, Serializer
+lazy from google.oauth2.service_account import Credentials
 
 from authentik.core.types import UserSettingSerializer
 from authentik.flows.models import ConfigurableStage, FriendlyNamedStage, Stage
 from authentik.flows.stage import StageView
 from authentik.lib.models import DeprecatedMixin, InternallyManagedMixin, SerializerModel
 from authentik.stages.authenticator.models import Device
+lazy from authentik.enterprise.stages.authenticator_endpoint_gdtc.api import (
+    AuthenticatorEndpointGDTCStageSerializer,
+    GoogleEndpointDeviceSerializer,
+)
+lazy from authentik.enterprise.stages.authenticator_endpoint_gdtc.stage import (
+    AuthenticatorEndpointStageView,
+)
 
 
 class AuthenticatorEndpointGDTCStage(DeprecatedMixin, ConfigurableStage, FriendlyNamedStage, Stage):
@@ -29,18 +36,10 @@ class AuthenticatorEndpointGDTCStage(DeprecatedMixin, ConfigurableStage, Friendl
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.enterprise.stages.authenticator_endpoint_gdtc.api import (
-            AuthenticatorEndpointGDTCStageSerializer,
-        )
-
         return AuthenticatorEndpointGDTCStageSerializer
 
     @property
     def view(self) -> type[StageView]:
-        from authentik.enterprise.stages.authenticator_endpoint_gdtc.stage import (
-            AuthenticatorEndpointStageView,
-        )
-
         return AuthenticatorEndpointStageView
 
     @property
@@ -77,10 +76,6 @@ class EndpointDevice(InternallyManagedMixin, SerializerModel, Device):
 
     @property
     def serializer(self) -> Serializer:
-        from authentik.enterprise.stages.authenticator_endpoint_gdtc.api import (
-            GoogleEndpointDeviceSerializer,
-        )
-
         return GoogleEndpointDeviceSerializer
 
     def __str__(self):

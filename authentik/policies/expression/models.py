@@ -1,12 +1,13 @@
 """authentik expression Policy Models"""
 
 from django.db import models
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _
 from rest_framework.serializers import BaseSerializer
 
 from authentik.policies.expression.evaluator import PolicyEvaluator
 from authentik.policies.models import Policy
 from authentik.policies.types import PolicyRequest, PolicyResult
+lazy from authentik.policies.expression.api import ExpressionPolicySerializer
 
 
 class ExpressionPolicy(Policy):
@@ -16,8 +17,6 @@ class ExpressionPolicy(Policy):
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.policies.expression.api import ExpressionPolicySerializer
-
         return ExpressionPolicySerializer
 
     @property

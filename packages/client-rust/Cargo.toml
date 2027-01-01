@@ -13,15 +13,16 @@ publish = false
 [dependencies]
 aws-lc-rs.workspace = true
 chrono.workspace = true
-serde.workspace = true
-serde_with.workspace = true
+percent-encoding.workspace = true
+reqwest-middleware.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
 serde_json.workspace = true
 serde_repr.workspace = true
+serde_with.workspace = true
+serde.workspace = true
 url.workspace = true
 uuid.workspace = true
-reqwest.workspace = true
-reqwest-middleware.workspace = true
-rustls.workspace = true
 
 [lints.rust]
 non_snake_case = "allow"

@@ -55,7 +55,7 @@ class Migration(migrations.Migration):
                     "token_expiry",
                     models.TextField(
                         default="minutes=30",
-                        help_text="Time the token sent is valid (Format: hours=3,minutes=17,seconds=300).",
+                        help_text="Time the token sent is valid (Format: hours=3;minutes=17;seconds=300).",
                         validators=[authentik.lib.utils.time.timedelta_string_validator],
                     ),
                 ),

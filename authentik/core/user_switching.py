@@ -8,12 +8,18 @@ from django.http.request import HttpRequest
 from django.utils import timezone
 from jwt import PyJWTError, decode, encode
 
-from authentik.core.models import AuthenticatedSession, UserSwitchingSession
+from authentik.core.models import AuthenticatedSession, UserSwitchingSession, UserTypes
 from authentik.lib.generators import generate_id
 from authentik.lib.utils.crypto import get_cookie_signing_key
 from authentik.policies.types import PolicyRequest
+lazy from authentik.flows.planner import (
+    PLAN_CONTEXT_PENDING_USER,
+    PLAN_CONTEXT_USER_SWITCH_TARGET_SESSION,
+)
 
 TOKEN_LENGTH = 32
+# Set while the browser runs "Add user", so a source login started from that flow adds a user.
+SESSION_KEY_ADD_USER = "authentik/core/user_switching/add_user"
 
 _SIGNING_HASH = get_cookie_signing_key()
 
@@ -97,11 +103,12 @@ def reconcile_session(request: HttpRequest) -> None:
 
 
 def live_sessions(token: str) -> QuerySet:
-    """Return active users' unexpired logins for a browser token."""
+    """Return active internal users' unexpired logins for a browser token."""
     return AuthenticatedSession.objects.filter(
         user_switching_session_id=token,
         session__expires__gt=timezone.now(),
         user__is_active=True,
+        user__type=UserTypes.INTERNAL,
     )
 
 
@@ -115,11 +122,6 @@ def target_sessions(request: HttpRequest, user_id: int, session_key: str) -> Que
 
 def is_user_switch_target_recent(request: PolicyRequest, max_age: timedelta) -> bool:
     """Return whether a policy is evaluating a live, recently used switch target."""
-    from authentik.flows.planner import (
-        PLAN_CONTEXT_PENDING_USER,
-        PLAN_CONTEXT_USER_SWITCH_TARGET_SESSION,
-    )
-
     user = request.context.get(PLAN_CONTEXT_PENDING_USER)
     session_key = request.context.get(PLAN_CONTEXT_USER_SWITCH_TARGET_SESSION)
     if not request.http_request or not user or not session_key:

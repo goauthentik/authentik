@@ -7,7 +7,7 @@ from django.conf import settings
 from django.core.mail.backends.base import BaseEmailBackend
 from django.core.mail.backends.smtp import EmailBackend
 from django.db import models
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _
 from django.views import View
 from rest_framework.serializers import BaseSerializer
 from structlog.stdlib import get_logger
@@ -15,6 +15,8 @@ from structlog.stdlib import get_logger
 from authentik.flows.models import Stage
 from authentik.lib.config import CONFIG
 from authentik.lib.utils.time import timedelta_string_validator
+lazy from authentik.stages.email.api import EmailStageSerializer
+lazy from authentik.stages.email.stage import EmailStageView
 
 EMAIL_RECOVERY_MAX_ATTEMPTS = 5
 
@@ -103,21 +105,17 @@ class EmailStage(Stage):
     token_expiry = models.TextField(
         default="minutes=30",
         validators=[timedelta_string_validator],
-        help_text=_("Time the token sent is valid (Format: hours=3,minutes=17,seconds=300)."),
+        help_text=_("Time the token sent is valid (Format: hours=3;minutes=17;seconds=300)."),
     )
     subject = models.TextField(default="authentik")
     template = models.TextField(default=EmailTemplates.PASSWORD_RESET)
 
     @property
     def serializer(self) -> type[BaseSerializer]:
-        from authentik.stages.email.api import EmailStageSerializer
-
         return EmailStageSerializer
 
     @property
     def view(self) -> type[View]:
-        from authentik.stages.email.stage import EmailStageView
-
         return EmailStageView
 
     @property

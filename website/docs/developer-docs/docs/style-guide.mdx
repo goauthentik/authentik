@@ -70,6 +70,14 @@ Try to write procedural (How To) docs generically enough that it does not endors
 - Avoid abbreviations unless they are well-known and widely recognized (e.g., SSO, MFA, RBAC).
 - If an acronym is used less frequently, spell out its full meaning when first mentioned on the page, followed by the acronym in parentheses. In some cases the acronym can come first, followed by the full term in parentheses.
 
+### Sources and providers
+
+[Sources](../../users-sources/sources/index.mdx) and [providers](../../add-secure-apps/providers/index.mdx) are easy to mix up, for two reasons. The same protocol often exists as both: there's an OAuth source and an OAuth2 provider, and the same goes for SAML, LDAP, and SCIM. And the external systems that sources connect to are called identity providers, even though authentik configures them as sources. For how the two differ, see [Sources and providers](../../core/concepts.mdx#sources-and-providers).
+
+- State the direction of a login, for example "log in to authentik with GitHub" or "log in to Grafana with authentik".
+- Call an external system that is connected as a source an "external identity provider", an "identity provider (IdP)", or the name of the service, never a bare "provider".
+- When a protocol exists as both a source and a provider, name the one you mean, for example "LDAP source" or "LDAP provider".
+
 ### Trademarks and legal terms
 
 - Respect third-party trademarks. Use the correct symbols (™, ®) where applicable (e.g., "GitHub®", "Okta™") in the _first_ instance of the name.
@@ -417,6 +425,7 @@ When documenting errors, follow this structure:
     - For more complex diagrams, you can use tools like [Draw.io](https://draw.io). Ensure high contrast and text descriptions.
 - **authentik icons**:
     - For authentik icons in integration guides, reference assets from the user's own self-hosted instance to avoid external calls, for example: `https://authentik.company/static/dist/assets/icons/icon.svg`
+    - For third-party service icons shown in the integrations directory, see [Add an integration icon](./writing-integration-guides.mdx#add-an-integration-icon).
 
 ---
 
@@ -431,7 +440,7 @@ When documenting errors, follow this structure:
     authentik_version: "2025.4" # Semantic version when feature was introduced (Optional)
     authentik_preview: true # For preview features (Optional)
     authentik_enterprise: true # For enterprise features (Optional)
-    support_level: "authentik" # For integrations: Support level: "authentik" (tested by team) or "community" (community maintained)
+    support_level: "community" # For integrations: "community", "vendor", "authentik", or "deprecated"
     ---
     ```
 

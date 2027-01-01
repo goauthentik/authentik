@@ -1,13 +1,13 @@
 import "#elements/EmptyState";
 import "chartjs-adapter-date-fns";
-import { EVENT_REFRESH } from "#common/constants";
 import { APIError, parseAPIResponseError, pluckErrorDetail } from "#common/errors/network";
+import { AKRefreshEvent } from "#common/events";
 import { formatElapsedTime } from "#common/temporal";
-import { ThemeChangeEvent } from "#common/theme";
 
 import { AKElement } from "#elements/Base";
-
-import { UiThemeEnum } from "@goauthentik/api";
+import Styles from "#elements/charts/Chart.css";
+import { listen } from "#elements/decorators/listen";
+import { SlottedTemplateResult } from "#elements/types";
 
 import {
     ArcElement,
@@ -17,6 +17,7 @@ import {
     ChartConfiguration,
     ChartData,
     ChartOptions,
+    ChartType,
     DoughnutController,
     Filler,
     Legend,
@@ -32,100 +33,152 @@ import {
 } from "chart.js";
 
 import { msg } from "@lit/localize";
-import { css, CSSResult, html, nothing, TemplateResult } from "lit";
+import { CSSResult, html, PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
+import { createRef, ref } from "lit/directives/ref.js";
 
 Chart.register(Legend, Tooltip);
 Chart.register(LineController, BarController, DoughnutController);
 Chart.register(ArcElement, BarElement, PointElement, LineElement);
 Chart.register(TimeScale, TimeSeriesScale, LinearScale, Filler);
 
-export const FONT_COLOR_DARK_MODE = "#fafafa";
-export const FONT_COLOR_LIGHT_MODE = "#151515";
-
 export abstract class AKChart<T> extends AKElement {
-    public role = "figure";
+    public static override styles: CSSResult[] = [Styles];
 
-    abstract apiRequest(): Promise<T>;
-    abstract getChartData(data: T): ChartData;
+    public override role = "figure";
+
+    /**
+     * Make an API request to fetch the raw data for the chart.
+     */
+    protected abstract apiRequest(): Promise<T>;
+
+    /**
+     * Get the chart data for the given raw data.
+     *
+     * @param data The raw data returned from the API.
+     *
+     * @returns The chart data formatted for Chart.js
+     */
+    protected abstract getChartData(data: T): ChartData;
 
     @state()
-    chart?: Chart;
+    protected chart: Chart | null = null;
 
     @state()
-    error?: APIError;
+    protected error: APIError | null = null;
 
-    @property()
-    centerText?: string;
+    @property({ type: String })
+    public chartType: ChartType = "bar";
 
-    fontColor = FONT_COLOR_LIGHT_MODE;
+    protected canvasRef = createRef<HTMLCanvasElement>();
 
-    static styles: CSSResult[] = [
-        css`
-            .container {
-                height: 100%;
-                width: 100%;
+    // #region Event Listeners
 
-                display: flex;
-                justify-content: center;
-                align-items: center;
-                position: relative;
-            }
-            .container > span {
-                position: absolute;
-                font-size: 2.5rem;
-            }
-            canvas {
-                width: 100px;
-                height: 100px;
-                z-index: 1;
-                cursor: crosshair;
-            }
-        `,
-    ];
+    @listen(AKRefreshEvent)
+    protected refreshHandler(): Promise<void> {
+        this.error = null;
 
-    connectedCallback(): void {
-        super.connectedCallback();
-        window.addEventListener("resize", this.resizeHandler);
-        this.addEventListener(EVENT_REFRESH, this.refreshHandler);
+        return this.apiRequest()
+            .then((data: T) => {
+                if (!this.chart) return;
 
-        this.addEventListener(ThemeChangeEvent.eventName, ((ev: CustomEvent<UiThemeEnum>) => {
-            if (ev.detail === UiThemeEnum.Light) {
-                this.fontColor = FONT_COLOR_LIGHT_MODE;
-            } else {
-                this.fontColor = FONT_COLOR_DARK_MODE;
-            }
-
-            this.chart?.update();
-        }) as EventListener);
+                this.chart.data = this.getChartData(data);
+                this.chart.update();
+            })
+            .catch(async (error: unknown) => {
+                this.error = await parseAPIResponseError(error);
+            });
     }
 
-    disconnectedCallback(): void {
-        super.disconnectedCallback();
-        window.removeEventListener("resize", this.resizeHandler);
-        this.removeEventListener(EVENT_REFRESH, this.refreshHandler);
-    }
-
-    refreshHandler(): void {
-        this.apiRequest().then((r: T) => {
-            if (!this.chart) return;
-            this.chart.data = this.getChartData(r);
-            this.chart.update();
-        });
-    }
-
-    resizeHandler(): void {
+    @listen("resize", { target: window })
+    protected resizeHandler(): void {
         if (!this.chart) {
             return;
         }
 
-        this.chart.resize();
+        return this.chart.resize();
     }
 
-    firstUpdated(): void {
-        this.apiRequest()
-            .then((r) => {
-                const canvas = this.shadowRoot?.querySelector<HTMLCanvasElement>("canvas");
+    // #endregion
+
+    // #region Chart Configuration
+
+    protected getPlugins(): Plugin[] {
+        return [];
+    }
+
+    protected timeTickCallback = (
+        _tickValue: string | number,
+        index: number,
+        ticks: Tick[],
+    ): string => {
+        const valueStamp = ticks[index];
+
+        return formatElapsedTime(new Date(valueStamp.value));
+    };
+
+    /**
+     * Read the current theme's text color from this element's computed style.
+     */
+    protected getTextColor(): string {
+        return getComputedStyle(this).getPropertyValue("--pf-global--Color--100").trim();
+    }
+
+    /**
+     * Read the current theme's tick color from this element's computed style.
+     */
+    protected getTickColor(): string {
+        return getComputedStyle(this).getPropertyValue("--pf-global--Color--200").trim();
+    }
+
+    protected getOptions(): ChartOptions {
+        const textColor = this.getTextColor();
+        const tickColor = this.getTickColor();
+
+        return {
+            maintainAspectRatio: false,
+            responsive: true,
+            color: textColor,
+            scales: {
+                x: {
+                    type: "timeseries",
+                    display: true,
+                    ticks: {
+                        callback: this.timeTickCallback,
+                        autoSkip: true,
+                        maxTicksLimit: 8,
+                        maxRotation: 0,
+                        color: tickColor,
+                    },
+                    stacked: true,
+                    grid: {
+                        display: false,
+                    },
+                    offset: true,
+                },
+                y: {
+                    type: "linear",
+                    display: true,
+                    stacked: true,
+                    ticks: {
+                        color: tickColor,
+                    },
+                    grid: {
+                        display: false,
+                    },
+                },
+            },
+        };
+    }
+
+    // #endregion
+
+    // #region Lifecycle
+
+    protected initialize(): Promise<void> {
+        return this.apiRequest()
+            .then((data) => {
+                const canvas = this.canvasRef.value;
 
                 if (!canvas) {
                     console.warn("Failed to get canvas element");
@@ -141,7 +194,7 @@ export abstract class AKChart<T> extends AKElement {
                     return;
                 }
 
-                this.chart = this.configureChart(r, ctx);
+                this.chart = this.createChart(data, ctx);
             })
             .catch(async (error: unknown) => {
                 const parsedError = await parseAPIResponseError(error);
@@ -149,84 +202,60 @@ export abstract class AKChart<T> extends AKElement {
             });
     }
 
-    getChartType(): string {
-        return "bar";
-    }
-
-    getPlugins(): Plugin[] {
-        return [];
-    }
-
-    timeTickCallback(_tickValue: string | number, index: number, ticks: Tick[]): string {
-        const valueStamp = ticks[index];
-
-        return formatElapsedTime(new Date(valueStamp.value));
-    }
-
-    getOptions(): ChartOptions {
-        return {
-            maintainAspectRatio: false,
-            responsive: true,
-            scales: {
-                x: {
-                    type: "timeseries",
-                    display: true,
-                    ticks: {
-                        callback: (tickValue: string | number, index: number, ticks: Tick[]) => {
-                            return this.timeTickCallback(tickValue, index, ticks);
-                        },
-                        autoSkip: true,
-                        maxTicksLimit: 8,
-                    },
-                    stacked: true,
-                    grid: {
-                        color: "rgba(0, 0, 0, 0)",
-                    },
-                    offset: true,
-                },
-                y: {
-                    type: "linear",
-                    display: true,
-                    stacked: true,
-                    grid: {
-                        color: "rgba(0, 0, 0, 0)",
-                    },
-                },
-            },
-        } as ChartOptions;
-    }
-
-    configureChart(data: T, ctx: CanvasRenderingContext2D): Chart {
-        const config = {
-            type: this.getChartType(),
+    protected createChart(data: T, ctx: CanvasRenderingContext2D): Chart {
+        const config: ChartConfiguration = {
+            type: this.chartType,
             data: this.getChartData(data),
             options: this.getOptions(),
             plugins: this.getPlugins(),
         };
 
-        return new Chart(ctx, config as ChartConfiguration);
+        return new Chart(ctx, config);
     }
 
-    render(): TemplateResult {
-        return html`
-            <div class="container">
-                ${
-                    this.error
-                        ? html`
-                              <ak-empty-state icon="fa-times"
-                                  ><span>${msg("Failed to fetch data.")}</span>
-                                  <p slot="body">${pluckErrorDetail(this.error)}</p>
-                              </ak-empty-state>
-                          `
-                        : html`${this.chart ? nothing : html`<ak-empty-state loading></ak-empty-state>`}`
-                }
-                ${this.centerText ? html` <span>${this.centerText}</span> ` : nothing}
-                <canvas
-                    role="img"
-                    aria-label=${msg("Chart")}
-                    style="${!this.chart ? "display: none;" : ""}"
-                ></canvas>
-            </div>
-        `;
+    protected override firstUpdated(): void {
+        this.initialize();
     }
+
+    protected override updated(changedProperties: PropertyValues<this>): void {
+        super.updated(changedProperties);
+
+        if (this.chart && changedProperties.has("activeTheme")) {
+            this.chart.options = this.getOptions();
+            this.chart.update();
+        }
+    }
+
+    // #endregion
+
+    // #region Rendering
+
+    protected renderPreamble() {
+        if (this.error) {
+            return html`<ak-empty-state icon="fa-times"
+                ><span>${msg("Failed to fetch data.")}</span>
+                <p slot="body">${pluckErrorDetail(this.error)}</p>
+            </ak-empty-state>`;
+        }
+
+        if (!this.chart) {
+            return html`<ak-empty-state loading></ak-empty-state>`;
+        }
+
+        return null;
+    }
+
+    protected override render(): SlottedTemplateResult {
+        return html`<div class="canvas-container">
+            ${this.renderPreamble()}
+            <canvas
+                ${ref(this.canvasRef)}
+                role="img"
+                aria-label=${msg("Chart")}
+                style="${!this.chart ? "display: none;" : ""}"
+            ></canvas>
+        </div>`;
+    }
+
+    // #endregion
 }

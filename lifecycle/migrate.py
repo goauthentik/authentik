@@ -10,6 +10,7 @@ from typing import Any
 from packaging.version import Version
 from psycopg import Connection, Cursor, connect
 from structlog.stdlib import get_logger
+lazy from django.core.management import execute_from_command_line
 
 from authentik import authentik_version, authentik_version_family_previous
 from authentik.lib.config import CONFIG, django_db_config, postgresql_direct_connection_kwargs
@@ -153,17 +154,8 @@ def run_migrations():
                     LOGGER.info("Migration finished applying", migration=migration_path.name)
         LOGGER.info("applying django migrations")
         environ.setdefault("DJANGO_SETTINGS_MODULE", "authentik.root.settings")
-        try:
-            from django.core.management import execute_from_command_line
-        except ImportError as exc:
-            raise ImportError(
-                "Couldn't import Django. Are you sure it's installed and "
-                "available on your PYTHONPATH environment variable? Did you "
-                "forget to activate a virtual environment?"
-            ) from exc
-        execute_from_command_line(["", "migrate_schemas"])
-        if CONFIG.get_bool("tenants.enabled", False):
-            execute_from_command_line(["", "migrate_schemas", "--schema", "template", "--tenant"])
+
+        execute_from_command_line(["", "migrate"])
         # Run django system checks for all databases
         check_args = ["", "check"]
         for label in django_db_config(CONFIG).keys():

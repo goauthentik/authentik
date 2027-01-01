@@ -1,0 +1,4 @@
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+
+export const CERTIFICATE_EXPIRY_WARNING_INTERVAL = 30 * DAY;
