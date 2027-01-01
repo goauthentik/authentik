@@ -8643,7 +8643,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sba0b0ee7c8b8f04a">
   <source>Outgoing syncs will be triggered immediately for each object that is updated. This can create many background tasks and is therefore not recommended</source>
-  <target>Utgående synkroniseringar utlöses omedelbart för varje objekt som uppdateras. Det kan skapa många bakgrundsjobb och rekommenderas därför inte.</target>
+  <target>Utgående synkroniseringar utlöses omedelbart för varje objekt som uppdateras. Det kan skapa många bakgrundsuppgifter och rekommenderas därför inte.</target>
 </trans-unit>
 <trans-unit id="sd3dfc2a1c3647e77">
   <source>Deferred until end</source>
@@ -8655,7 +8655,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s0c476074a4fc4d95">
   <source>Outgoing sync trigger mode</source>
-  <target>Utlösarläge för utgående synkronisering</target>
+  <target>Läge för utlösning av utgående synkronisering</target>
 </trans-unit>
 <trans-unit id="s4bb6f209647072f4">
   <source>Successfully connected source</source>
@@ -8663,7 +8663,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sf3ad0b5ebe730780">
   <source>Failed to connect source: <x id="0" equiv-text="${pluckErrorDetail(parsedError)}"/></source>
-  <target>Kunde inte ansluta källa: <x id="0" equiv-text="${pluckErrorDetail(parsedError)}"/></target>
+  <target>Det gick inte att ansluta källan: <x id="0" equiv-text="${pluckErrorDetail(parsedError)}"/></target>
 </trans-unit>
 <trans-unit id="sed44880a52f72a08">
   <source>Passkey settings</source>
@@ -8783,19 +8783,19 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s6cbf6cd401ea3336">
   <source>Type a connector name...</source>
-  <target>Ange ett anslutningsnamn ...</target>
+  <target>Ange ett anslutningsnamn …</target>
 </trans-unit>
 <trans-unit id="s04be2edfb0d2218a">
   <source>Type a name for the token...</source>
-  <target>Ange ett namn för token ...</target>
+  <target>Ange ett namn för tokenen …</target>
 </trans-unit>
 <trans-unit id="s5a7055a44dc83b1e">
   <source>Type a unique identifier...</source>
-  <target>Ange en unik identifierare ...</target>
+  <target>Ange en unik identifierare …</target>
 </trans-unit>
 <trans-unit id="sdfe787aeeebbfbf1">
   <source>Type a token description...</source>
-  <target>Ange en tokenbeskrivning ...</target>
+  <target>Ange en beskrivning för tokenen …</target>
 </trans-unit>
 <trans-unit id="sd7c52e2ce408c542">
   <source>Integrations synced in the last 12 hours.</source>
