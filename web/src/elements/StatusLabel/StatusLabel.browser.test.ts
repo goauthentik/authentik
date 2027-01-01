@@ -136,7 +136,7 @@ describe("ak-status-label gray", () => {
     it("keeps its own gray fill, which ak-label does not define", async () => {
         const label = await mount(
             html`<ak-status-label type="neutral"></ak-status-label>`,
-            "--pf-global--palette--black-100: rgb(1, 2, 3)",
+            "--ak-c-label--m-gray--BackgroundColor: rgb(1, 2, 3)",
         );
 
         const fill = label.shadowRoot!.querySelector<HTMLElement>('[part="label"]')!;
