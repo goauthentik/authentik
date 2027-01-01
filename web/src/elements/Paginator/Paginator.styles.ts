@@ -1,6 +1,12 @@
 import { css } from "lit";
 
 export const styles = css`
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+
     :host {
         display: inline-block;
         padding-inline-start: var(--ak-c-pagination--PaddingLeft);
@@ -33,10 +39,15 @@ export const styles = css`
 
     [part~="paginator-button"] {
         border: none;
+        margin: 0;
+        font-family: inherit;
+        font-size: 100%;
+        line-height: var(--pf-global--LineHeight--md);
         color: var(--ak-c-pagination--indicator--Color);
         background-color: inherit;
         padding-inline-start: 0;
         padding-inline-end: 0;
+        cursor: pointer;
     }
 
     [part~="paginator-button"]:hover {
@@ -56,6 +67,7 @@ export const styles = css`
 
     [part~="paginator-button"]:disabled {
         border: none;
+        cursor: default;
         --ak-c-pagination--indicator--Color: var(--ak-c-pagination--indicator--disabled--Color);
     }
 
@@ -76,6 +88,11 @@ export const styles = css`
 
     [part="page-select-control"] {
         width: calc(var(--ak-c-pagination__page-select--form-control--width) + 2em);
+        margin: 0;
+        font-family: inherit;
+        font-size: 100%;
+        line-height: var(--pf-global--LineHeight--md);
+        color: var(--pf-global--Color--100);
     }
 
     :host([disabled]) {

@@ -3,13 +3,12 @@ import { type TreeViewItem } from "./types";
 
 import { EVENT_REFRESH } from "#common/constants";
 
-import { AKElement } from "#elements/Base";
 import { updateSearchParams } from "#elements/router/core/search-params";
 import { SlottedTemplateResult } from "#elements/types";
 import { ifPresent } from "#elements/utils/attributes";
 
 import { msg, str } from "@lit/localize";
-import { html } from "lit";
+import { html, LitElement } from "lit";
 import { property } from "lit/decorators.js";
 import { styleMap } from "lit/directives/style-map.js";
 
@@ -20,7 +19,7 @@ import { styleMap } from "lit/directives/style-map.js";
  * Renders into its own light DOM so that, nested inside the tree's shadow root, it is styled by
  * the tree's stylesheet and its parts are exposed as the tree's parts.
  */
-export class TreeViewNode extends AKElement {
+export class TreeViewNode extends LitElement {
     @property({ attribute: false })
     public item: TreeViewItem | null = null;
 

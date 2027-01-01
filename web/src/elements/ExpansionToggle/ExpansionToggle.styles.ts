@@ -49,6 +49,7 @@ export const styles = css`
         margin-block-start: var(--ak-c-expansion-toggle--MarginTop);
         color: var(--ak-c-expansion-toggle--Color);
         border: none;
+        cursor: pointer;
     }
 
     [part="icon-container"] {

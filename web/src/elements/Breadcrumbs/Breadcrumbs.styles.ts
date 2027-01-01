@@ -18,6 +18,12 @@ export const styles = css`
         gap: var(--ak-c-breadcrumb__item--Gap);
     }
 
+    [part="list"] {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
     [part="item"] {
         display: flex;
         align-items: baseline;
