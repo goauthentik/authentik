@@ -4435,7 +4435,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s37b8d48b9416fc25">
   <source>When selected, encrypted assertions will be decrypted using this keypair.</source>
-  <target>När detta väljs dekrypteras krypterade intyg med det här nyckelparet.</target>
+  <target>När alternativet är valt dekrypteras krypterade intyg med det här nyckelparet.</target>
 </trans-unit>
 <trans-unit id="s924a87f37bc0201e">
   <source>SAML Attribute mapping</source>
@@ -4685,7 +4685,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s59bf194136d0d13a">
   <source>Used to login using a flow executor</source>
-  <target>Används för att logga in via en flödeskörning</target>
+  <target>Används för inloggning via en flödeskörning</target>
 </trans-unit>
 <trans-unit id="s78fd8c03f8c967f3">
   <source>Tokens</source>
@@ -4809,7 +4809,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s5d4669050d36a5ab">
   <source>Select a recovery flow...</source>
-  <target>Välj ett återställningsflöde ...</target>
+  <target>Välj ett återställningsflöde …</target>
 </trans-unit>
 <trans-unit id="s836aa192b30c21da">
   <source>Unenrollment flow</source>
@@ -4817,7 +4817,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s796ab9d9a9131241">
   <source>Select an unenrollment flow...</source>
-  <target>Välj ett avregistreringsflöde ...</target>
+  <target>Välj ett avregistreringsflöde …</target>
 </trans-unit>
 <trans-unit id="s081d3c4b47a6ff83">
   <source>If set, users are able to unenroll themselves using this flow. If no flow is set, option is not shown.</source>
