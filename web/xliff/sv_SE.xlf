@@ -7258,7 +7258,7 @@ Docker-demon, <x id="2" equiv-text="&lt;code&gt;"/>ssh://<x id="3" equiv-text="&
 </trans-unit>
 <trans-unit id="s653f257c9c2d4dc5">
   <source>The email address, md5 hashed</source>
-  <target>E-postadressen, MD5-hashad</target>
+  <target>E-postadressen, hashad med MD5</target>
 </trans-unit>
 <trans-unit id="s9c9183cd80916b4f">
   <source>The user&apos;s UPN, if set (otherwise an empty string)</source>
@@ -7316,7 +7316,7 @@ används i stället en genererad profilbild.</target>
 </trans-unit>
 <trans-unit id="s2536ac8d32d2e63f">
   <source>Duration after which events will be deleted from the database.</source>
-  <target>Tid efter vilken händelser tas bort från databasen.</target>
+  <target>Tid innan händelser tas bort från databasen.</target>
 </trans-unit>
 <trans-unit id="h3ac79dc5cc553329">
   <source>When using an external logging solution for archiving, this can be
@@ -7386,11 +7386,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="se5c9ffc025fdf61d">
   <source>Default token length</source>
-  <target>Standardlängd på token</target>
+  <target>Standardlängd för token</target>
 </trans-unit>
 <trans-unit id="sa6b2c110466d1754">
   <source>Default length of generated tokens</source>
-  <target>Standardlängd på genererade token</target>
+  <target>Standardlängd för genererade token</target>
 </trans-unit>
 <trans-unit id="s2de7890b100c4f4c">
   <source>Flags</source>
@@ -7438,11 +7438,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sfae395b94a5a0040">
   <source>Blueprint</source>
-  <target>Ritning</target>
+  <target>Konfigurationsmall</target>
 </trans-unit>
 <trans-unit id="s7e1342d37124b65b">
   <source>Configure the blueprint context, used for templating.</source>
-  <target>Konfigurera ritningskontexten som används för mallhantering.</target>
+  <target>Konfigurera mallens kontext, som används vid mallhantering.</target>
 </trans-unit>
 <trans-unit id="s6ec8c9d11310300a">
   <source>Orphaned</source>
@@ -7450,7 +7450,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="saab79cd956ee56a9">
   <source>Blueprints</source>
-  <target>Ritningar</target>
+  <target>Konfigurationsmallar</target>
 </trans-unit>
 <trans-unit id="s6835db03209b4f94">
   <source>Automate and template configuration within authentik.</source>
