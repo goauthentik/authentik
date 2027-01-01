@@ -3983,7 +3983,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s2386539a0bd62fab">
   <source>Sync connection settings</source>
-  <target>Inställningar för synkroniseringsanslutning</target>
+  <target>Inställningar för synkroniseringsanslutningen</target>
 </trans-unit>
 <trans-unit id="s3cc2b33d2a8000d3">
   <source>KAdmin type</source>
@@ -4099,7 +4099,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s42b57339ad2f3ac7">
   <source>Delete Not Found Objects</source>
-  <target>Ta bort objekt som inte hittas</target>
+  <target>Ta bort objekt som saknas</target>
 </trans-unit>
 <trans-unit id="se3b26b762110bda0">
   <source>Delete authentik users and groups which were previously supplied by this source, but are now missing from it.</source>
@@ -4267,7 +4267,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s3926da5b20cdf3b6">
   <source>URL used to request the initial token. This URL is only required for OAuth 1.</source>
-  <target>URL som används för att begära det första tokenet. Denna URL krävs endast för OAuth 1.</target>
+  <target>URL som används för att begära den första tokenen. Den här URL:en krävs bara för OAuth 1.</target>
 </trans-unit>
 <trans-unit id="s199b55513a739f43">
   <source>OIDC Well-known URL</source>
