@@ -167,7 +167,3 @@ export class TreeViewNode extends LitElement {
         </li> `;
     }
 }
-
-//#endregion
-
-//#region Tree View

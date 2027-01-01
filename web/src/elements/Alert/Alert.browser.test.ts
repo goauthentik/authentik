@@ -66,6 +66,15 @@ describe("ak-alert", () => {
         expect(alert.hasAttribute("plain")).toBe(true);
     });
 
+    it("omits boolean attributes when akAlert receives false", async () => {
+        const alert = await mount(akAlert({ inline: false, plain: false }, "Default"));
+
+        expect(alert.hasAttribute("inline")).toBe(false);
+        expect(alert.hasAttribute("plain")).toBe(false);
+        expect(alert.inline).toBeFalsy();
+        expect(alert.plain).toBeFalsy();
+    });
+
     it("keeps the container part that callers style through ::part()", async () => {
         const alert = await mount(html`<ak-alert></ak-alert>`);
 
