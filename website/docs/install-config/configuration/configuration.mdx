@@ -842,6 +842,12 @@ Page size for LDAP synchronization. Controls the number of objects created in a 
 
 Defaults to `50`.
 
+### `AUTHENTIK_LDAP__SYNC_CONCURRENCY`
+
+Number of pages of users and of groups that the LDAP provider outpost fetches at the same time when it loads the directory in `Cached` search mode. With the default of `1`, the outpost fetches one page after the other. A higher value shortens the time the outpost needs to start and to refresh on a large directory, and puts more concurrent load on the authentik server.
+
+Defaults to `1`.
+
 ### `AUTHENTIK_LDAP__TLS__CIPHERS`
 
 Allows configuration of TLS Ciphers for LDAP connections used by LDAP sources. Setting applies to all sources.
