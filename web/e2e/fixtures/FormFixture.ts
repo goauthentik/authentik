@@ -170,7 +170,9 @@ export class FormFixture extends PageFixture {
         const group = parent.getByRole("radiogroup", { name: groupName });
 
         await expect(group, `Field "${groupName}" should be visible`).toBeVisible();
-        const control = parent.getByRole("radio", { name: fieldName });
+        // Scope to the group, so an option elsewhere on the page whose name contains
+        // `fieldName` (e.g. "Required for public clients" vs. "Public") doesn't match.
+        const control = group.getByRole("radio", { name: fieldName });
 
         await control.setChecked(true);
     };

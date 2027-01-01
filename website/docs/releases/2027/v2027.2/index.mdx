@@ -24,6 +24,12 @@ Google Workspace and Entra ID providers now choose users and groups the same way
 
 authentik 2027.2 deletes the tenant tables that 2026.11 kept after removing [multi-tenancy](https://version-2026-8.goauthentik.io/sys-mgmt/tenancy/). To avoid accidental data loss, upgrading to 2027.2 stops while `AUTHENTIK_TENANTS__ACKNOWLEDGE_REMOVAL` is set. [Extract the remaining tenants](../../../sys-mgmt/tenant-extraction.mdx), then remove the setting to continue.
 
+### New OAuth2 providers require PKCE for public clients
+
+OAuth2 providers have new **PKCE** and **Allow plain PKCE** settings. Newly created providers require public clients to send a PKCE code challenge, and accept only the `S256` method. Their discovery document advertises only `S256` in `code_challenge_methods_supported`.
+
+Existing providers keep their previous behavior: PKCE is optional and `plain` is allowed. The new defaults apply to providers created after the upgrade, including providers created by blueprints, Terraform, or the API that don't set these fields. A public client that sends no code challenge, or uses `plain`, receives an `invalid_request` error from these providers. To keep such a client working, set **PKCE** to **Optional** or enable **Allow plain PKCE** on its provider. For more details, refer to the [OAuth2 provider documentation](../../../add-secure-apps/providers/oauth2/index.mdx#pkce).
+
 ## New features and improvements
 
 ## Upgrading
