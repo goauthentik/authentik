@@ -104,7 +104,7 @@ class OAuthCallback(OAuthClientMixin, View):
 
     def get_error_redirect(self, source: OAuthSource, reason: str) -> str:
         "Return url to redirect on login failure."
-        return settings.LOGIN_URL
+        return cast(str, settings.LOGIN_URL)
 
     def get_user_id(self, info: dict[str, Any]) -> str | None:
         """Return unique identifier from the profile info."""

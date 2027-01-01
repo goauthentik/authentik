@@ -139,7 +139,7 @@ class RequestProcessor:
 
         saml_request = deflate_and_base64_encode(etree.tostring(auth_n_request).decode())
 
-        response_dict = {
+        response_dict: dict[str, str] = {
             "SAMLRequest": saml_request,
         }
 

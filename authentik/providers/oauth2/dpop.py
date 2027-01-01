@@ -4,7 +4,7 @@ import hashlib
 import re
 import time
 from hmac import compare_digest
-from typing import Any
+from typing import Any, cast
 from urllib.parse import urlparse
 
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
@@ -166,7 +166,7 @@ class DPoPValidator:
     def _get_and_validate_alg(self, header: dict[str, Any]) -> str:
         """Extract and validate the alg header."""
         alg = header.get("alg")
-        if not alg:
+        if not isinstance(alg, str) or not alg:
             raise DPoPError("Missing alg in DPoP header")
         if alg not in DPOP_SUPPORTED_ALGS:
             raise DPoPError(f"Unsupported DPoP algorithm: {alg}")
@@ -213,7 +213,7 @@ class DPoPValidator:
             raise DPoPError("DPoP proof iat outside acceptable clock skew")
 
         jti = payload.get("jti")
-        if not jti:
+        if not isinstance(jti, str) or not jti:
             raise DPoPError("DPoP proof missing jti claim")
 
         return jti
@@ -260,6 +260,9 @@ class DPoPValidator:
         AKP key's algorithm, so `_verify_signature` can reuse it instead of
         re-parsing the same key.
         """
+        # Looked up in sets below, which raises for unhashable values such as lists
+        if any(not isinstance(jwk.get(member, ""), str) for member in ("kty", "crv", "alg")):
+            raise DPoPError("Malformed JWK in DPoP header")
         kty = jwk.get("kty")
         if kty not in DPOP_SUPPORTED_KTYS:
             raise DPoPError(f"Unsupported JWK kty for DPoP: {kty}")
@@ -271,7 +274,10 @@ class DPoPValidator:
 
         key = None
         if kty == "RSA":
-            key = PyJWK.from_dict(jwk).key
+            try:
+                key = PyJWK.from_dict(jwk).key
+            except (PyJWTError, TypeError, ValueError) as exc:
+                raise DPoPError("Invalid RSA JWK") from exc
             if isinstance(key, RSAPublicKey) and key.key_size < DPOP_RSA_MIN_KEY_SIZE:
                 raise DPoPError("RSA key too small for DPoP (minimum 2048 bits)")
             if isinstance(key, RSAPublicKey) and key.key_size > DPOP_RSA_MAX_KEY_SIZE:
@@ -289,7 +295,7 @@ class DPoPValidator:
                 # Malformed key, or ML-DSA unavailable in this OpenSSL configuration (FIPS)
                 raise DPoPError(f"Invalid AKP JWK: {exc}") from exc
 
-        return key
+        return cast(PublicKeyTypes | None, key)
 
     def _htu_matches(self, proof_htu: str, expected_htu: str) -> bool:
         """Compare htu values ignoring query string and fragment"""

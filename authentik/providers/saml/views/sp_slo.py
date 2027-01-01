@@ -60,7 +60,7 @@ def _get_redirect_url(request: HttpRequest, relay_state: str = "") -> str:
     incoming relay_state doesn't match the stored value."""
     stored_relay_state = ""
     if plan := FlowExecution(request).plan:
-        stored_relay_state = plan.context.get(PLAN_CONTEXT_SAML_RELAY_STATE, "")
+        stored_relay_state = cast(str, plan.context.get(PLAN_CONTEXT_SAML_RELAY_STATE, ""))
 
     if relay_state and relay_state != stored_relay_state:
         LOGGER.warning(

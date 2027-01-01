@@ -62,7 +62,7 @@ class PasswordLockoutBase:
     def _count_locked(self, context: dict[str, Any]) -> bool:
         """Show the lockout message only after this flow reaches its attempt limit."""
         key = f"{PLAN_CONTEXT_LOCKED_ATTEMPTS}/{self.password_stage.pk}"
-        attempts = context.get(key, 0) + 1
+        attempts: int = context.get(key, 0) + 1
         context[key] = attempts
         threshold = (
             self.password_stage.failed_attempts_before_lockout

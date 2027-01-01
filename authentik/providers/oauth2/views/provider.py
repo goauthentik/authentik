@@ -145,7 +145,7 @@ class ProviderInfoView(View):
         """Same as self.get_claims but cached to avoid re-evaluating property-mappings"""
         key = claims_cache_key(provider)
         ttl_seconds = 60 * 60
-        claims = cache.get(key)
+        claims: list[str] | None = cache.get(key)
         if not claims:
             claims = self.get_claims(provider)
             cache.set(key, claims, ttl_seconds)
@@ -153,7 +153,7 @@ class ProviderInfoView(View):
 
     def get_claims(self, provider: OAuth2Provider) -> list[str]:
         """Get a list of supported claims based on configured scope mappings"""
-        default_claims = [
+        default_claims: list[str] = [
             "sub",
             "iss",
             "aud",

@@ -147,4 +147,5 @@ class OAuthDeviceCodeStage(ChallengeStageView):
         )
 
     def challenge_valid(self, response: ChallengeResponse) -> HttpResponse:
-        return response.validated_data["code"]
+        # Replaced with a response by OAuthDeviceCodeChallengeResponse.validate_code()
+        return cast(HttpResponse, response.validated_data["code"])

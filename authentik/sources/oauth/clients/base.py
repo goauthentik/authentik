@@ -56,7 +56,7 @@ class BaseOAuthClient:
         """Get request parameters for redirect url."""
         raise NotImplementedError("Defined in a sub-class")  # pragma: no cover
 
-    def get_redirect_url(self, parameters=None):
+    def get_redirect_url(self, parameters: dict[str, Any] | None = None) -> str:
         """Build authentication redirect url."""
         authorization_url = self.source.source_type.authorization_url or ""
         if self.source.source_type.urls_customizable and self.source.authorization_url:

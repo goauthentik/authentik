@@ -36,7 +36,7 @@ class OAuthRedirect(OAuthClientMixin, RedirectView):
     def _try_login_hint_extract(self) -> dict[str, str]:
         """Check if we're running in a flow and if we have a pending user, use that
         as login_hint"""
-        params = {}
+        params: dict[str, str] = {}
         plan = FlowExecution(self.request).plan
         if not plan:
             return params

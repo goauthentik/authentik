@@ -500,6 +500,27 @@ class TestDPoPValidator(TestCase):
             self.validator.validate(proof, expected_htm="POST", expected_htu=self.htu)
         self.assertIn("algorithm", str(cm.exception).lower())
 
+    def test_malformed_header_rejected(self):
+        """Test rejection when header members have the wrong JSON type or are missing"""
+        rsa_jwk = {"kty": "RSA", "e": "AQAB"}
+        for header in (
+            {"alg": ["ES256"], "jwk": self.builder.jwk},
+            {"alg": "ES256", "jwk": {**self.builder.jwk, "kty": ["EC"]}},
+            {"alg": "ES256", "jwk": {**self.builder.jwk, "crv": ["P-256"]}},
+            {"alg": "ML-DSA-44", "jwk": {"kty": "AKP", "alg": ["ML-DSA-44"], "pub": "a"}},
+            {"alg": "RS256", "jwk": rsa_jwk},
+            {"alg": "RS256", "jwk": {**rsa_jwk, "n": 1}},
+        ):
+            with self.subTest(header=header):
+                proof = _craft_jwt(
+                    {},
+                    self.builder.private_key,
+                    algorithm="ES256",
+                    headers={"typ": "dpop+jwt", **header},
+                )
+                with self.assertRaises(DPoPError):
+                    self.validator.validate(proof, expected_htm="POST", expected_htu=self.htu)
+
     def test_alg_jwk_mismatch_rejected(self):
         """Test rejection when alg doesn't match JWK key type"""
         payload = {

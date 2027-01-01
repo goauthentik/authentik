@@ -28,9 +28,10 @@ class DeviceClasses(models.TextChoices):
 
     @staticmethod
     def from_model_label(model_label: str) -> DeviceClasses:
-        return getattr(
+        device_class: DeviceClasses = getattr(
             DeviceClasses, model_label.rsplit(".", maxsplit=1)[-1][: -len("device")].upper()
         )
+        return device_class
 
 
 def default_device_classes() -> list[str]:

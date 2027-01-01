@@ -1,5 +1,7 @@
 """Fetch Service Provider metadata from a URL"""
 
+from typing import cast
+
 from django.utils.translation import gettext as _
 from requests import RequestException
 
@@ -23,7 +25,7 @@ def fetch_metadata(url: str) -> str:
         response.raise_for_status()
         body = b""
         for chunk in response.iter_content(chunk_size=64 * 1024):
-            body += chunk
+            body += cast(bytes, chunk)
             if len(body) > METADATA_MAX_SIZE:
                 raise MetadataFetchError(_("Metadata exceeds the maximum size."))
     except RequestException as exc:

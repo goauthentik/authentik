@@ -231,6 +231,8 @@ include = ["authentik", "packages", "tests", "scripts", "lifecycle"]
 [tool.ty.rules]
 # Off by default in ty; `mypy --strict` rejected bare generics like `list` and `dict`
 missing-type-argument = "error"
+# Same for returning `Any` from a function annotated with a concrete type
+unsound-return = "error"
 
 [[tool.ty.overrides]]
 # Not yet type-checked, remove entries as they are cleaned up

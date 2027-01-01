@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from contextlib import contextmanager
 from functools import wraps
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 # Set by lifecycle/gunicorn.conf.py before the app is preloaded, to tell
 # AuthentikCoreConfig.ready() to defer setup_post_fork() to gunicorn's post_fork hook
@@ -72,10 +72,12 @@ class Tracer:
     def start_span(self, op: str, name: str | None = None):
         yield NoOpSpan()
 
-    def instrument(self, arg_annotate: list[str] | None = None):
+    def instrument[F: Callable[..., Any]](
+        self, arg_annotate: list[str] | None = None
+    ) -> Callable[[F], F]:
         """Decorator to trace a function"""
 
-        def wrapper_outer(func: Callable):
+        def wrapper_outer(func: F) -> F:
 
             @wraps(func)
             def wrapper(*args, **kwargs) -> Any:
@@ -85,6 +87,6 @@ class Tracer:
                             span.set_data(arg, kwargs.get(arg))
                     return func(*args, **kwargs)
 
-            return wrapper
+            return cast(F, wrapper)
 
         return wrapper_outer

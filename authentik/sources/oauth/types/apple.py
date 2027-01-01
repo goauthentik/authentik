@@ -1,7 +1,7 @@
 """Apple OAuth Views"""
 
 from time import time
-from typing import Any
+from typing import Any, cast
 
 from django.http.request import HttpRequest
 from django.urls.base import reverse
@@ -92,7 +92,7 @@ class AppleOAuth2Callback(OAuthCallback):
     client_class = AppleOAuthClient
 
     def get_user_id(self, info: dict[str, Any]) -> str | None:
-        return info["sub"]
+        return cast(str | None, info["sub"])
 
 
 @registry.register()
