@@ -7,7 +7,7 @@
 # Marc Schmitt, 2025
 # Teffen Ellis, 2026
 # Johan Davidsson, 2026
-# Daniel Nylander <po@danielnylander.se>, 2026
+# Daniel Nylander <po@danielnylander.se>, 2027
 # 
 #, fuzzy
 msgid ""
@@ -16,7 +16,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-31 00:09+0000\n"
 "PO-Revision-Date: 2025-12-01 19:09+0000\n"
-"Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
+"Last-Translator: Daniel Nylander <po@danielnylander.se>, 2027\n"
 "Language-Team: Swedish (Sweden) (https://app.transifex.com/authentik/teams/119923/sv_SE/)\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -116,11 +116,15 @@ msgstr ""
 
 #: authentik/admin/models.py
 msgid "Reputation cannot decrease lower than this value. Zero or negative."
-msgstr "Anseendet kan inte sjunka under detta värde. Noll eller negativt."
+msgstr ""
+"Anseendet kan inte sjunka under det här värdet. Ange noll eller ett negativt"
+" tal."
 
 #: authentik/admin/models.py
 msgid "Reputation cannot increase higher than this value. Zero or positive."
-msgstr "Anseendet kan inte stiga över detta värde. Noll eller positivt."
+msgstr ""
+"Anseendet kan inte stiga över det här värdet. Ange noll eller ett positivt "
+"tal."
 
 #: authentik/admin/models.py
 msgid "The option configures the footer links on the flow executor pages."
@@ -148,7 +152,7 @@ msgstr ""
 
 #: authentik/admin/models.py
 msgid "Default token duration"
-msgstr "Standardvaraktighet för token"
+msgstr "Standardgiltighetstid för token"
 
 #: authentik/admin/models.py
 msgid "Default token length"
@@ -348,7 +352,7 @@ msgstr "Baserat på användar-ID"
 
 #: authentik/common/oauth/constants.py
 msgid "Based on user UUID"
-msgstr "Baserat på användar-UUID"
+msgstr "Baserat på användarens UUID"
 
 #: authentik/common/oauth/constants.py
 msgid "Based on the username"
@@ -374,11 +378,12 @@ msgstr "Kan inte avkoda SAML-förfrågan."
 
 #: authentik/common/saml/exceptions.py
 msgid "Verification Certificate configured, but request is not signed."
-msgstr "Verifieringscertifikat är konfigurerat, men begäran är inte signerad."
+msgstr ""
+"Ett verifieringscertifikat har konfigurerats, men begäran är inte signerad."
 
 #: authentik/common/saml/exceptions.py
 msgid "Failed to verify signature"
-msgstr "Misslyckades med att verifiera signaturen."
+msgstr "Det gick inte att verifiera signaturen"
 
 #: authentik/common/saml/exceptions.py
 msgid ""
