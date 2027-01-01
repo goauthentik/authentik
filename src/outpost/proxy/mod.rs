@@ -1,4 +1,7 @@
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::Arc,
+};
 
 use ak_axum::router::wrap_router;
 use ak_client::{apis::outposts_api::outposts_proxy_list, models::ProxyMode};
@@ -190,9 +193,13 @@ impl Outpost for ProxyOutpost {
         let session_id = event.session_id;
         debug!(session_id, "ending sessions");
         let matches_session = move |claims: &claims::Claims| claims.sid == session_id;
+        // All applications use the same session storage, so log a repeated error only once.
+        let mut logged = HashSet::new();
         for app in self.apps.load_full().values() {
-            if let Err(err) = app.session_store.logout(&matches_session).await {
-                warn!(?err, provider = app.provider.name, "failed to end session");
+            if let Err(err) = app.session_store.logout(&matches_session).await
+                && logged.insert(format!("{err:#}"))
+            {
+                warn!(?err, "failed to end session");
             }
         }
         Ok(())
