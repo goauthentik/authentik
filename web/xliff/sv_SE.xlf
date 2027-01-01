@@ -12949,7 +12949,7 @@ till <x id="2" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&
 </trans-unit>
 <trans-unit id="s851e009e07a9814d">
   <source>Managed tokens cannot be edited.</source>
-  <target>Hanterade tokens kan inte redigeras.</target>
+  <target>Hanterade token kan inte redigeras.</target>
 </trans-unit>
 <trans-unit id="providers.user-deletion.suspend.description">
   <source>User is suspended, and connection to user in authentik is removed.</source>
@@ -12961,7 +12961,7 @@ till <x id="2" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&
 </trans-unit>
 <trans-unit id="s5165aba292574c6a">
   <source>Hostname/IP to connect to. Optionally specify the port. Devices which are enrolled through a connector report this themselves.</source>
-  <target>Värdnamn/IP-adress att ansluta till. Ange port om du vill. Enheter som är registrerade via en anslutning rapporterar detta själva.</target>
+  <target>Värdnamn eller IP-adress att ansluta till. Port kan anges. Enheter som registreras via en anslutning rapporterar detta själva.</target>
 </trans-unit>
 <trans-unit id="s777c12b4aa251689">
   <source>Local IP</source>
