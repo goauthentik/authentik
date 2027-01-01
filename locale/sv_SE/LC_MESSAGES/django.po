@@ -6461,7 +6461,7 @@ msgstr ""
 
 #: authentik/stages/prompt/models.py
 msgid "Fixed choice field rendered as a group of radio buttons."
-msgstr "Fält med fasta val som visas som en grupp alternativknappar."
+msgstr "Fält med fasta val som visas som en grupp med alternativknappar."
 
 #: authentik/stages/prompt/models.py
 msgid "Fixed choice field rendered as a dropdown."
@@ -6513,9 +6513,9 @@ msgid ""
 "When creating a fixed choice field, enable interpreting as expression and "
 "return a list to return multiple choices."
 msgstr ""
-"Ange vid behov en kort ledtext som beskriver det förväntade "
-"inmatningsvärdet. När ett fast valfält skapas kan tolkning som uttryck "
-"aktiveras och en lista returneras för flera val."
+"Ange vid behov en kort ledtext som beskriver det förväntade värdet. För ett "
+"fält med fasta val kan du aktivera tolkning som uttryck och returnera en "
+"lista med flera val."
 
 #: authentik/stages/prompt/models.py
 msgid ""
