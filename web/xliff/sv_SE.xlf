@@ -11151,7 +11151,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s7abbf11fd03b3c12">
   <source>Bind existing group/user</source>
-  <target>Bind befintlig grupp/användare</target>
+  <target>Bind befintlig grupp eller användare</target>
 </trans-unit>
 <trans-unit id="s33bfd42437266a1f">
   <source>Leave empty to skip certificate validation, or select a certificate/keypair containing the LDAP server CA chain to validate the remote certificate.</source>
@@ -11187,7 +11187,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s0003d0e3fcdacabc">
   <source>Cross-platform: a roaming authenticator, such as a YubiKey or Google Titan</source>
-  <target>Plattformsoberoende: en flyttbar autentiserare, till exempel en YubiKey eller Google Titan-nyckel</target>
+  <target>Plattformsöverskridande: en extern autentiserare, till exempel en YubiKey eller Google Titan-nyckel</target>
 </trans-unit>
 <trans-unit id="sc157c7dcb3d1b096">
   <source>Controls the authenticatorAttachment parameter sent to the browser during WebAuthn registration. If Hints are configured and this is left as &apos;No preference&apos;, a value is inferred from the selected hints for backward compatibility with older browsers.</source>
@@ -11223,7 +11223,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sc1358130ac327120">
   <source>If enabled, the stage will jump to the next stage when no invitation is given. If disabled, the flow will be cancelled without a valid invitation.</source>
-  <target>När det är aktiverat hoppar steget till nästa steg om ingen inbjudan anges. När det är inaktiverat avbryts flödet utan en giltig inbjudan.</target>
+  <target>När det är aktiverat går steget vidare till nästa steg om ingen inbjudan anges. När det är inaktiverat avbryts flödet om en giltig inbjudan saknas.</target>
 </trans-unit>
 <trans-unit id="s00febd85a4889bb1">
   <source>Redirect the user to a static URL or another flow, optionally with all gathered context.</source>
@@ -11251,7 +11251,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s2be14ff0704995c7">
   <source>Throttling settings</source>
-  <target>Inställningar för begränsning</target>
+  <target>Begränsningsinställningar</target>
 </trans-unit>
 <trans-unit id="s05b71dc850552880">
   <source>Email OTP throttling factor</source>
@@ -11307,7 +11307,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sde2c41117de5db9d">
   <source>(Re-)authenticate</source>
-  <target>Autentisera på nytt</target>
+  <target>Autentisera eller autentisera på nytt</target>
 </trans-unit>
 <trans-unit id="s13c4adf0d185f12e">
   <source>OAuth Callback URL</source>
@@ -11343,7 +11343,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s92c038a5e1dade49">
   <source>Application Dashboard</source>
-  <target>Programskärm</target>
+  <target>Programöversikt</target>
 </trans-unit>
 <trans-unit id="s633e3919f46a8cd3">
   <source>View details of role &quot;<x id="0" equiv-text="${item.name}"/>&quot;</source>
