@@ -5345,7 +5345,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s5c5f240cbb6d0bae">
   <source>When a user with the selected Role creates an object, the Initial Permissions will be applied to that object.</source>
-  <target>När en användare med den valda rollen skapar ett objekt tillämpas de ursprungliga behörigheterna på objektet.</target>
+  <target>När en användare med den valda rollen skapar ett objekt tillämpas de inledande behörigheterna på objektet.</target>
 </trans-unit>
 <trans-unit id="s93f04537efda1b24">
   <source>Available Permissions</source>
@@ -5357,7 +5357,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s0ea71d53764d781c">
   <source>Permissions to grant when a new object is created.</source>
-  <target>Behörigheter att ge när ett nytt objekt skapas.</target>
+  <target>Behörigheter som ska tilldelas när ett nytt objekt skapas.</target>
 </trans-unit>
 <trans-unit id="s891cd64acabf23bf">
   <source>Initial Permissions</source>
@@ -5385,7 +5385,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s0433d667ea6eec1a">
   <source>The name of an invitation must be a slug: only lower case letters, numbers, and the hyphen are permitted here.</source>
-  <target>Namnet på en inbjudan måste vara en slug: endast gemener, siffror och bindestreck tillåts.</target>
+  <target>Namnet på en inbjudan måste vara en URL-identifierare med endast gemener, siffror och bindestreck.</target>
 </trans-unit>
 <trans-unit id="sfcebd18506f1e535">
   <source>Flow</source>
@@ -5529,7 +5529,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s4d53f4b7ff33bedd">
   <source>Unique name of this field, used for selecting fields in prompt stages.</source>
-  <target>Unikt namn för detta fält, som används för att välja fält i frågesteget.</target>
+  <target>Unikt namn på fältet som används för att välja fält i inmatningssteg.</target>
 </trans-unit>
 <trans-unit id="s3b58f8d2155ae90c">
   <source>Field Key</source>
