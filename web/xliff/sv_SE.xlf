@@ -10410,11 +10410,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s1ead555caa1a2006">
   <source>UID Start Number</source>
-  <target>Startnummer för UID</target>
+  <target>Startvärde för UID</target>
 </trans-unit>
 <trans-unit id="s1756bb69542d9db4">
   <source>GID Start Number</source>
-  <target>Startnummer för GID</target>
+  <target>Startvärde för GID</target>
 </trans-unit>
 <trans-unit id="s8d85c6a707771cb6">
   <source>Authorization Flow</source>
