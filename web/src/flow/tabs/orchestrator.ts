@@ -34,6 +34,7 @@ import { ConsoleLogger } from "#logger/browser";
  * Name of the cross-tab Web Lock that elects a single resume leader.
  */
 const TabLockName = "ak:tab_locked" satisfies PersistenceKey;
+const FlowTabPrefix = "ak:flow_tab:" satisfies PersistenceKey;
 
 /**
  * Name of the cross-tab Web Lock that elects a single tab to start a source sign-in.
@@ -47,6 +48,22 @@ const TAB_EXIT_TIMEOUT_MS = 3000;
 const TAB_EXIT_MAX_WAIT_MS = 15000;
 // Grace period after an exit event before resolving, to let the follower's navigation settle.
 const TAB_EXIT_SETTLE_MS = 100;
+
+// A busy tab can miss the discovery window. Keep its ID visible to the leader even
+// while its event loop is blocked. The browser also releases the lock on navigation.
+export function registerFlowTab(signal: AbortSignal) {
+    if (!multiTabCoordinationEnabled()) {
+        return;
+    }
+
+    const { promise, resolve } = Promise.withResolvers<void>();
+
+    signal.addEventListener("abort", () => resolve(), { once: true });
+
+    navigator.locks
+        .request(FlowTabPrefix + TabID.shared.current, () => promise)
+        .catch((error) => logger.warn("Failed to register flow tab", error));
+}
 
 export function multiTabOrchestrateLeave() {
     Broadcast.shared.dispatchExit();
@@ -162,6 +179,20 @@ export async function multiTabOrchestrateResume() {
         logger.debug("Acquired tab lock, orchestrating resume");
 
         const tabs = await Broadcast.shared.discoverTabs();
+
+        try {
+            const { held } = await navigator.locks.query();
+
+            for (const { name } of held ?? []) {
+                if (name?.startsWith(FlowTabPrefix)) {
+                    tabs.add(name.slice(FlowTabPrefix.length));
+                }
+            }
+
+            tabs.delete(TabID.shared.current);
+        } catch (error: unknown) {
+            logger.warn("Failed to list flow tabs, using discovery replies", error);
+        }
 
         logger.debug("Got list of tabs", tabs);
 
