@@ -99,32 +99,10 @@ export function formatElapsedTime(d1: Date, d2: Date = new Date()): string {
 export function dateTimeLocal(input: Date | number = new Date()): string {
     input = typeof input === "number" ? new Date(input) : input;
 
-    const tzOffset = new Date().getTimezoneOffset() * 60_000; //offset in milliseconds
+    const tzOffset = input.getTimezoneOffset() * 60_000; // offset in milliseconds
     const localISOTime = new Date(input.getTime() - tzOffset).toISOString().slice(0, -1);
 
     const [datePart, timePart] = localISOTime.split(":");
 
     return [datePart, timePart].join(":");
-}
-
-/**
- * Convert a Date object to UTC.
- *
- * @remarks
- *
- *   Sigh...so our API is UTC/can take TZ info in the ISO format as it should.
- *   datetime-local fields (which is almost the only date-time input we use)
- *   can return its value as a UTC timestamp...however the generated API client
- *   _requires_ a Date object, only to then convert it to an ISO string anyways
- *   JS Dates don't include timezone info in the ISO string, so that just sends
- *   the local time as UTC...which is wrong.
- *   Instead we have to do this, convert the given date to a UTC timestamp,
- *   then subtract the timezone offset to create an "invalid" date (correct time&date)
- *   but it still "thinks" it's in local TZ.
- */
-export function dateToUTC(input: Date): Date {
-    const timestamp = input.getTime();
-    const offset = -1 * (new Date().getTimezoneOffset() * 60_000);
-
-    return new Date(timestamp - offset);
 }
