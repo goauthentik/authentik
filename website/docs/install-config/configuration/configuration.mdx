@@ -902,6 +902,17 @@ Defaults to 50.
 
 Configure the path under which authentik is served. For example to access authentik under `https://my.domain/authentik/`, set this to `/authentik/`. Value _must_ contain both a leading and trailing slash.
 
+:::info
+All authentik routes, including `.well-known` endpoints, are mounted under `AUTHENTIK_WEB__PATH`. When you serve authentik under a non-root subpath such as `/authentik/`, origin-anchored well-known endpoints are served under that prefix instead of at the domain root:
+
+- `/.well-known/webfinger`
+- `/.well-known/change-password`
+- `/.well-known/passkey-endpoints`
+- `/.well-known/apple-app-site-association`
+
+Configure your reverse proxy to forward requests for these paths from `/.well-known/<name>` to `<AUTHENTIK_WEB__PATH>.well-known/<name>` so clients can discover them at the domain root.
+:::
+
 Defaults to `/`.
 
 ### `AUTHENTIK_WEB__BASE_URL`:ak-version[2026.8]

@@ -121,3 +121,11 @@ The available device-type entries are populated from the [FIDO Alliance Metadata
 If you select specific device types, newly added metadata entries are not allowed automatically. Review this allowlist after authentik upgrades if your compliance policy should include newly recognized authenticators.
 
 authentik also includes the special device-type `authentik: Unknown devices`. Select it only when you want to allow authenticators that return an AAGUID that is not present in authentik's device-type metadata. Authenticators that do not return an AAGUID cannot satisfy a device-type restriction.
+
+### Passkey endpoints discovery
+
+authentik serves the [W3C passkey endpoints](https://www.w3.org/TR/passkey-endpoints-1/) discovery document at `https://authentik.company/.well-known/passkey-endpoints` (where `authentik.company` is the hostname of your authentik instance). The document is anonymous, returns `200 OK` with `application/json` directly without redirecting, and advertises `enroll` and `manage` URLs pointing to the user settings credentials page (`/if/user/settings/credentials`) on the current brand's host.
+
+Passkey providers and password managers that support this standard can use it to send users directly to their credentials page to enroll or manage passkeys.
+
+If authentik runs under a non-root subpath, see [`AUTHENTIK_WEB__PATH`](../../../../install-config/configuration/configuration.mdx#authentik_web__path) for forwarding `/.well-known/passkey-endpoints` at your reverse proxy.
