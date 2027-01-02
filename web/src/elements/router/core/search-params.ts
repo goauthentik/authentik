@@ -32,11 +32,18 @@ export function getSearchParam<T>(key: string, fallback: T): T {
 
 /**
  * Merge `partial` into the current search parameters and write via
- * `history.replaceState`. Keys set to null/false/""/undefined are dropped.
+ * `history.replaceState`. Keys in `partial` set to null/false/""/undefined are dropped.
  */
 export function updateSearchParams(partial: RouteParameterRecord): void {
     const url = new URL(window.location.href);
-    const merged = { ...searchParamsToRecord(url.searchParams), ...partial };
+    // Existing values stay strings, since a parsed `false` would be dropped when serialized.
+    const current: RouteParameterRecord = {};
+
+    for (const key of url.searchParams.keys()) {
+        current[key] = url.searchParams.getAll(key);
+    }
+
+    const merged = { ...current, ...partial };
 
     url.search = recordToSearchParams(merged).toString();
 

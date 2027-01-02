@@ -50,6 +50,10 @@ class ControlledTable extends StaticTable<Row> {
         return html`<button>New Row</button>`;
     }
 
+    public readEndpointConfig() {
+        return this.defaultEndpointConfig();
+    }
+
     protected override async apiEndpoint(): Promise<PaginatedResponse<Row, object>> {
         const { search } = this;
 
@@ -211,5 +215,69 @@ describe("Table fetch ordering", () => {
 
         expect(table.data?.results.map((row) => row.name)).toEqual(["barney"]);
         expect(table.requests, "Only one follow-up request is sent").toHaveLength(2);
+    });
+});
+
+describe("Table search parameter", () => {
+    const initialURL = window.location.href;
+
+    afterEach(() => {
+        history.replaceState(null, "", initialURL);
+    });
+
+    async function createSearchTable(query: string): Promise<ControlledTable> {
+        const url = new URL(initialURL);
+        url.searchParams.set("q", query);
+        history.replaceState(null, "", url);
+
+        const table = document.createElement("ak-test-controlled-table");
+        table.searchParam = "q";
+        table.items = [];
+        document.body.append(table);
+
+        await vi.waitFor(() => expect(table.requests).toHaveLength(1));
+
+        return table;
+    }
+
+    const readQuery = () => new URLSearchParams(window.location.search).get("q");
+
+    it.each(["0", "false", "42", "true", "007", "alpha"])(
+        "restores %j from the URL as text",
+        async (query) => {
+            const table = await createSearchTable(query);
+
+            expect(table.search).toBe(query);
+            await expect(table.readEndpointConfig()).resolves.toMatchObject({ search: query });
+            expect(table.formatEmptyStateMessage()).toContain(`"${query}"`);
+            expect(readQuery()).toBe(query);
+        },
+    );
+
+    it.each(["0", "false", "42", "true", "007", "alpha"])(
+        "keeps %j in the URL when the page changes",
+        async (query) => {
+            const table = await createSearchTable(query);
+
+            table.page = 2;
+            await table.updateComplete;
+
+            expect(readQuery()).toBe(query);
+        },
+    );
+
+    it("keeps unrelated parameters in the URL when the page changes", async () => {
+        const table = await createSearchTable("alpha");
+        const url = new URL(window.location.href);
+        url.search += "&enabled=false&tag=1&tag=false";
+        history.replaceState(null, "", url);
+
+        table.page = 2;
+        await table.updateComplete;
+
+        const params = new URLSearchParams(window.location.search);
+
+        expect(params.get("enabled")).toBe("false");
+        expect(params.getAll("tag")).toEqual(["1", "false"]);
     });
 });
