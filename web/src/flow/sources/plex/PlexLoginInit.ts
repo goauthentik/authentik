@@ -47,6 +47,9 @@ export class PlexLoginInit extends BaseStage<
                 .sourcesPlexRedeemTokenCreate({
                     plexTokenRedeemRequest: {
                         plexToken: token,
+                        // This tab's own flow query, so a sign-in started in another tab
+                        // can't replace this tab's `next`.
+                        query: window.location.search.substring(1),
                     },
                     slug: this.challenge?.slug || "",
                 })
