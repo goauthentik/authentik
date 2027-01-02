@@ -6,7 +6,7 @@ sidebar_label: "RAC (Remote Access Control) Provider"
 
 The RAC provider allows users to access remote Windows, macOS, and Linux machines via [RDP](https://en.wikipedia.org/wiki/Remote_Desktop_Protocol)/[SSH](https://en.wikipedia.org/wiki/Secure_Shell)/[VNC](https://en.wikipedia.org/wiki/Virtual_Network_Computing). Just like other providers in authentik, the RAC provider is associated with an application that appears on a user's **Application Dashboard** page.
 
-For instructions on creating a RAC provider, refer to the [Create a Remote Access Control (RAC) provider](./create-rac-provider.mdx) documentation. Alternatively, watch our ["Remote Access Control (RAC) in authentik" video on YouTube](https://www.youtube.com/watch?v=9wahIBRV6Ts).
+For instructions on creating a RAC provider, refer to the [Create a Remote Access Control (RAC) provider](./create-rac-provider.mdx) documentation.
 
 ## RAC components
 
@@ -37,21 +37,23 @@ After connecting to the remote machine, the outpost sends a message back to the 
 
 Unlike other providers, where an application-provider pair is created for each resource you wish to access, RAC works differently. RAC uses a single application connected to one RAC provider, and that provider connects to the [devices](../../../endpoint-devices/index.mdx) in your authentik instance.
 
-A device is the same object that connectors such as the authentik agent enroll and report facts for, so a machine only has to exist in authentik once.
+A device is the same object that connectors such as the authentik Agent enroll and report facts for, so a machine only has to exist in authentik once.
 
-A device that is enrolled through a connector is reached on the address it reports: its hostname, or its first non-local interface address. Which protocols it accepts is taken from its facts too: the authentik agent reports the RDP certificate fingerprint and the SSH host keys of its device, and a device is offered for the protocols it has those for. A device that reports neither is offered for both RDP and SSH, and the user picks when launching it.
+A device that is enrolled through a connector is reached on the address it reports: its hostname, or its first non-local interface address. Which protocols it accepts is taken from its facts too: the authentik Agent reports the RDP certificate fingerprint and the SSH host keys of its device, and a device is offered for the protocols it has those for. A device that reports neither is offered for both RDP and SSH, and the user picks when launching it. VNC is only available for devices with a connection override that sets it.
 
-A device that is not enrolled, such as a server, has no facts to take any of this from, so it is added with a **connection override** instead. The override sets the host and the single protocol for that one device, and takes precedence over what a device reports. The provider's connection limit applies either way.
+A device that is not enrolled, such as a server, has no facts to take any of this from, so it is [added manually](../../../endpoint-devices/manage-devices.mdx#add-a-device-manually) with a **connection override** instead. The override sets the host and the single protocol for that one device, and takes precedence over what a device reports. The provider's connection limit applies either way.
 
-To connect to a device, users must have access to the application that the RAC provider is using, and pass the policies bound to the device. Because policies are bound to the device itself, a device's reported facts can gate remote access; see [Restricting access with device compliance](#restricting-access-with-device-compliance). A provider can additionally be limited to a single device access group.
+To connect to a device, users must have access to the application that the RAC provider is using, and pass the policies bound to the device. Because policies are bound to the device itself, a device's reported facts can gate remote access; see [Restricting access with device compliance](#restricting-access-with-device-compliance). A provider can additionally be limited to a single [device access group](../../../endpoint-devices/authentik-agent/device-authentication/device-access-groups.mdx).
+
+Each device is launched with a URL that includes the application, the device, and the protocol: `/application/rac/<application_slug>/<device_uuid>/<protocol>/`.
 
 :::info
 Connection credentials belong in a [RAC property mapping](#rac-property-mappings) or the [credentials prompt](./rac_credentials_prompt.mdx), not in a connection override.
 :::
 
-### Signing in with the authentik agent
+### Signing in with the authentik Agent
 
-A device that is enrolled through the authentik agent is signed into as the authentik user who launched the connection, without any credentials being configured for it.
+A device that is enrolled through the authentik Agent is signed into as the authentik user who launched the connection, without any credentials being configured for it.
 
 authentik issues a short-lived token for the device and the user, the RAC outpost turns it into an SSH certificate carrying that token, and the agent on the device validates the token with authentik before accepting the login. The certificate is bound to the device's SSH host key, so it cannot be used to log in anywhere else.
 
@@ -59,7 +61,7 @@ This applies to SSH connections to devices which report SSH host keys. [RAC prop
 
 ### Restricting access with device compliance
 
-Devices that are enrolled through a connector report facts about themselves, such as their operating system version or whether their disks are encrypted. Binding an [expression policy](../../../customize/policies/types/expression/index.mdx) to a device, or to a device access group, lets you require those facts before a connection is authorized:
+Devices that are enrolled through a connector report facts about themselves, such as their operating system version or whether their disks are encrypted. Binding an [expression policy](../../../customize/policies/types/expression/index.mdx) to a device lets you require those facts before a connection is authorized:
 
 ```python
 facts = request.obj.cached_facts.data
@@ -89,9 +91,9 @@ The connection also ends when the user's authentik session expires or the user l
 
 A connection authorization is separate from the login session on the remote operating system. Deleting the authorization prevents reuse through authentik; it does not itself log the user out of the remote operating system or terminate applications running there. Whether a remote session survives a disconnected RAC connection depends on the protocol and the remote machine's session policies.
 
-## RAC Property Mappings
+## RAC property mappings
 
-You can create RAC property mappings via **Customization** > **Property Mappings**.
+You can create RAC property mappings via **Customization** > **Property Mappings**. RAC property mappings are assigned to the RAC provider and apply to every device that is accessed through it. The expression of a mapping receives the `device` that is being connected to, so it can [return different settings for each device](./create-rac-provider.mdx#use-different-settings-for-each-device).
 
 RAC property mappings allow you to configure the following settings:
 
@@ -116,7 +118,7 @@ RAC connection settings can be set via several methods and are all merged togeth
 1. Default settings
 2. RAC Provider settings
 3. The device's address and port
-4. The certificate for devices managed by the authentik agent
+4. The certificate for devices managed by the authentik Agent
 5. RAC Provider property mapping settings, which receive the device they are evaluated for
 6. The `connection_settings` object in the flow plan
 
