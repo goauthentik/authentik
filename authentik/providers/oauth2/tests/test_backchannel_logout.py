@@ -383,6 +383,30 @@ class TestBackChannelLogoutSessionDeleted(BackChannelLogoutSessionTestCase):
 
         self._assert_logout_token_sent(mock_session)
 
+    @patch("authentik.providers.oauth2.tasks.get_http_session")
+    def test_session_deleted_offline_access_token_kept(self, mock_get_session):
+        """Deleting a session keeps access tokens granted with offline_access,
+        detached from the session, and removes the other access tokens"""
+        mock_session = self._mock_http(mock_get_session)
+        offline_token = AccessToken.objects.create(
+            provider=self.provider,
+            user=self.user,
+            session=self.auth_session,
+            token=generate_id(),
+            auth_time=timezone.now(),
+            _scope="openid offline_access",
+            _id_token=self.token._id_token,
+        )
+
+        self.session.delete()
+
+        self._assert_logout_token_sent(mock_session)
+        offline_token.refresh_from_db()
+        self.assertIsNone(offline_token.session)
+        self.assertFalse(
+            AccessToken.objects.including_expired().filter(pk=self.token.pk).exists()
+        )
+
     def _redeem_code(self, session: AuthenticatedSession | None, scope: str = "") -> dict:
         """Redeem an authorization code issued for `session`"""
         header = b64encode(
