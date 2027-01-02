@@ -12457,7 +12457,7 @@ När det är inaktiverat gäller värdet totalt för alla granskargrupper.</targ
 </trans-unit>
 <trans-unit id="sf1d3d13eaff0f517">
   <source>Enable automatic discovery of remote resources.</source>
-  <target>Aktivera automatisk upptäckt av fjärrresurser.</target>
+  <target>Aktivera automatisk upptäckt av resurser på annan plats.</target>
 </trans-unit>
 <trans-unit id="s9d1116ec684cc9dc">
   <source>Scope mappings applied to dynamically registered clients. When not selected, scope mappings of the parent provider are used.</source>
