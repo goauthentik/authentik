@@ -210,11 +210,13 @@ class BaseEvaluator:
         policy = Policy.objects.filter(name=name).select_subclasses().first()
         if not policy:
             raise ValueError(f"Policy '{name}' not found.")
-        user = self._context.get("user", get_anonymous_user())
-        req = PolicyRequest(user)
         if "request" in self._context:
             current_req: PolicyRequest = self._context["request"]
             req = current_req.deepcopy()
+        elif "user" in self._context:
+            req = PolicyRequest(self._context["user"])
+        else:
+            req = PolicyRequest(get_anonymous_user())
         req.context.update(kwargs)
         # The binding is unsaved and gets a new primary key on every call, so a cached
         # result could never be read back
