@@ -90,7 +90,11 @@ class ExportMixin:
         contain a URL to download
         """
 
-        s = DataExportSerializer(data={"query_params": request.query_params.dict()})
+        query_params = {
+            key: values[0] if len(values) == 1 else values
+            for key, values in request.query_params.lists()
+        }
+        s = DataExportSerializer(data={"query_params": query_params})
         s.is_valid(raise_exception=True)
         export = s.save(
             requested_by=request.user,

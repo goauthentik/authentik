@@ -1,9 +1,11 @@
 import csv
 import io
+from urllib.parse import urlencode
 from uuid import uuid4
 
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
+from django.http import QueryDict
 from django.utils.translation import gettext_lazy as _
 from rest_framework.serializers import Serializer
 from rest_framework.viewsets import ModelViewSet
@@ -92,7 +94,8 @@ class DataExport(SerializerModel):
         return get_file_manager(FileUsage.REPORTS).file_url(self.file)
 
     def _get_request(self) -> MockRequest:
-        return MockRequest(user=self.requested_by, query_params=self.query_params)
+        query_params = QueryDict(urlencode(self.query_params, doseq=True))
+        return MockRequest(user=self.requested_by, query_params=query_params)
 
     def get_queryset(self) -> models.QuerySet:
         request = self._get_request()
