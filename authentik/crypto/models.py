@@ -22,7 +22,11 @@ from cryptography.hazmat.primitives.asymmetric.mldsa import (
 )
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
 from cryptography.hazmat.primitives.asymmetric.types import PrivateKeyTypes, PublicKeyTypes
-from cryptography.hazmat.primitives.serialization import load_pem_private_key
+from cryptography.hazmat.primitives.serialization import (
+    Encoding,
+    PublicFormat,
+    load_pem_private_key,
+)
 from cryptography.x509 import Certificate, load_pem_x509_certificate
 from django.db import models
 from django.utils.translation import gettext_lazy as _
@@ -68,6 +72,24 @@ def _load_public_key(key_data: str) -> PublicKeyTypes:
         backend=default_backend(),
         unsafe_skip_rsa_key_validation=True,
     ).public_key()
+
+
+def _normalize_private_key(key_data: str) -> str:
+    """Normalize a PEM private key before loading it."""
+    return "\n".join(line.strip() for line in key_data.split("\n"))
+
+
+def certificate_matches_private_key(certificate_data: str, key_data: str) -> bool:
+    """Check whether a PEM certificate and private key belong together."""
+    certificate_key = _load_certificate(certificate_data).public_key()
+    private_key = _load_public_key(_normalize_private_key(key_data))
+    return certificate_key.public_bytes(
+        encoding=Encoding.DER,
+        format=PublicFormat.SubjectPublicKeyInfo,
+    ) == private_key.public_bytes(
+        encoding=Encoding.DER,
+        format=PublicFormat.SubjectPublicKeyInfo,
+    )
 
 
 def format_cert(raw_pam: str) -> str:

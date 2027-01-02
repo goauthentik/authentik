@@ -21,6 +21,7 @@ from watchdog.events import (
 )
 from watchdog.observers import Observer
 
+from authentik.crypto.api import CertificateKeyPairSerializer
 from authentik.crypto.models import CertificateKeyPair
 from authentik.lib.config import CONFIG
 from authentik.tasks.middleware import CurrentTask, with_database_connection
@@ -113,12 +114,10 @@ class CertificateEventHandler(FileSystemEventHandler):
         self.run_tasks()
 
 
-@actor(description=_("Discover, import and update certificates from the filesystem."))
-def certificate_discovery():
-    self = CurrentTask.get_task()
+def _load_discovered_files() -> tuple[dict[str, str], dict[str, str]]:
+    """Scan cert_discovery_dir and return validated certificates and private keys."""
     certs = {}
     private_keys = {}
-    discovered = 0
     for file in glob(CONFIG.get("cert_discovery_dir") + "/**", recursive=True):
         path = Path(file)
         if not path.exists() or path.is_dir():
@@ -141,9 +140,16 @@ def certificate_discovery():
                     private_keys[cert_name] = ensure_private_key_valid(body)
                 else:
                     certs[cert_name] = ensure_certificate_valid(body)
-            discovered += 1
         except (OSError, ValueError) as exc:
             LOGGER.warning("Failed to open file or invalid format", exc=exc, file=path)
+    return certs, private_keys
+
+
+@actor(description=_("Discover, import and update certificates from the filesystem."))
+def certificate_discovery():
+    self = CurrentTask.get_task()
+    certs, private_keys = _load_discovered_files()
+    imported = 0
     for name, cert_data in certs.items():
         # First, try to find by filename-based managed field
         cert = CertificateKeyPair.objects.filter(managed=MANAGED_DISCOVERED % name).first()
@@ -173,7 +179,21 @@ def certificate_discovery():
                 managed=MANAGED_DISCOVERED % name,
             )
 
-        # Update certificate data if changed
+        data = {"name": name, "certificate_data": cert_data}
+        if name in private_keys:
+            data["key_data"] = private_keys[name]
+        elif cert.key_data:
+            data["key_data"] = cert.key_data
+
+        serializer = CertificateKeyPairSerializer(instance=cert, data=data, partial=True)
+        if not serializer.is_valid():
+            self.warning(
+                "Skipping invalid certificate",
+                name=name,
+                errors=dict(serializer.errors),
+            )
+            continue
+
         dirty = False
         if cert.certificate_data != cert_data:
             cert.certificate_data = cert_data
@@ -184,4 +204,5 @@ def certificate_discovery():
                 dirty = True
         if dirty:
             cert.save()
-    self.info(f"Successfully imported {discovered} files.")
+            imported += 1
+    self.info(f"Successfully imported {imported} certificates.")
