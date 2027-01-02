@@ -39,6 +39,9 @@ export default /** @type {import("@docusaurus/types").Config} */ (
 
             url: DocusaurusURL.Integrations,
 
+            // Serves the source icons the web UI uses at `/sources/<name>/{light,dark}.svg`.
+            staticDirectories: [packageStaticDirectory, resolve(__dirname, "../../web/authentik")],
+
             markdown: {
                 /**
                  * Guides (`<category>/<slug>/index.mdx`) open with their own header and

@@ -1,4 +1,11 @@
-import { EMPTY_FILTERS, Filters, Integration, matches, useIntegrations } from "./data.ts";
+import {
+    EMPTY_FILTERS,
+    Filters,
+    Integration,
+    matches,
+    useIntegrations,
+    useSources,
+} from "./data.ts";
 import { IntegrationsContribute } from "./IntegrationsContribute/index.tsx";
 import { IntegrationsEmptyState } from "./IntegrationsEmptyState/index.tsx";
 import { IntegrationsFilterBar } from "./IntegrationsFilterBar/index.tsx";
@@ -86,12 +93,29 @@ const Grid: React.FC<{ integrations: readonly Integration[]; scope: string }> = 
  */
 export type IntegrationItem = [folder: string, label: string];
 
+/** Source guides from the Topics site, sorted in with the integration categories. */
+const SOURCE_CATEGORIES: readonly IntegrationItem[] = [
+    ["social-logins", "Social Logins"],
+    ["directory-sync", "Directory Sync"],
+];
+
 export interface IntegrationsDirectoryProps {
     categories: readonly IntegrationItem[];
 }
 
-export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ categories }) => {
-    const integrations = useIntegrations();
+export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({
+    categories: guideCategories,
+}) => {
+    const guides = useIntegrations();
+    const sources = useSources();
+    const integrations = useMemo(() => [...guides, ...sources], [guides, sources]);
+    const categories = useMemo(
+        () =>
+            [...guideCategories, ...SOURCE_CATEGORIES].sort(([, a], [, b]) =>
+                a.localeCompare(b, "en", { sensitivity: "base" }),
+            ),
+        [guideCategories],
+    );
     const [filters, setFilters] = useFilters();
 
     const query = useDeferredValue(filters.query);
@@ -136,7 +160,7 @@ export const IntegrationsDirectory: React.FC<IntegrationsDirectoryProps> = ({ ca
                     />
                 </div>
                 <IntegrationsHub
-                    integrations={integrations}
+                    integrations={guides}
                     matching={matching}
                     filterKey={`${active.category}|${active.query}`}
                 />
