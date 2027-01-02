@@ -247,7 +247,11 @@ class OAuthAuthorizationParams:
             )
 
         if self.grant_type not in self.provider.grant_types:
-            LOGGER.warning("Invalid grant_type for provider", grant_type=self.grant_type)
+            LOGGER.warning(
+                "Invalid grant_type for provider",
+                grant_type=self.grant_type,
+                provider=self.provider.name,
+            )
             raise AuthorizeError(
                 redirect_uri=self.redirect_uri,
                 error="invalid_request",
