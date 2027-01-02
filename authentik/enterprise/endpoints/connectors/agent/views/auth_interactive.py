@@ -1,12 +1,10 @@
-from hashlib import sha256
-from hmac import compare_digest
-
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseBadRequest, QueryDict
 
 from authentik.common.oauth.constants import QS_LOGIN_HINT
 from authentik.endpoints.connectors.agent.auth import (
     agent_auth_issue_token,
     check_device_policies,
+    validate_device_token,
 )
 from authentik.endpoints.connectors.agent.models import AgentConnector, DeviceAuthenticationToken
 from authentik.endpoints.connectors.agent.stage import PLAN_CONTEXT_DEVICE_AUTH_TOKEN
@@ -53,12 +51,7 @@ class AgentInteractiveAuth(EnterprisePolicyAccessView):
         }
 
     def get(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
-        device_token_hash = request.headers.get("X-Authentik-Platform-Auth-DTH")
-        if not device_token_hash:
-            return HttpResponseBadRequest("Invalid device token")
-        if not compare_digest(
-            device_token_hash, sha256(self.auth_token.device_token.key.encode()).hexdigest()
-        ):
+        if not validate_device_token(request, self.auth_token):
             return HttpResponseBadRequest("Invalid device token")
         if not self.connector.authorization_flow:
             return HttpResponseBadRequest("No authorization flow configured")

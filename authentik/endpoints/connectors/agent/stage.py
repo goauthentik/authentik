@@ -10,6 +10,13 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.fields import CharField, IntegerField
 
 from authentik.crypto.models import CertificateKeyPair
+from authentik.endpoints.connectors.agent.auth import (
+    CACHE_KEY_ENDPOINT_TOKEN_JTI,
+    ENDPOINT_TOKEN_MAX_LIFETIME,
+    HEADER_DTH,
+    HEADER_DTH_V2,
+    validate_device_token,
+)
 from authentik.endpoints.connectors.agent.models import DeviceAuthenticationToken, DeviceToken
 from authentik.endpoints.models import Device, EndpointStage, StageMode
 from authentik.flows.challenge import (
@@ -22,12 +29,7 @@ from authentik.lib.generators import generate_id
 from authentik.lib.utils.time import timedelta_from_string
 from authentik.providers.oauth2.models import JWTAlgorithms
 
-CACHE_KEY_ENDPOINT_TOKEN_JTI = "goauthentik.io/endpoints/connectors/agent/jti/%s"
-
 COOKIE_ENDPOINT_TOKEN = "authentik_platform_endpoint"
-
-ENDPOINT_TOKEN_MAX_LIFETIME = 300
-
 
 PLAN_CONTEXT_AGENT_ENDPOINT_CHALLENGE = "goauthentik.io/endpoints/connectors/agent/challenge"
 PLAN_CONTEXT_DEVICE_AUTH_TOKEN = "goauthentik.io/endpoints/device_auth_token"  # nosec
@@ -112,12 +114,9 @@ class AuthenticatorEndpointStageView(ChallengeStageView):
         auth_token: DeviceAuthenticationToken = self.executor.plan.context.get(
             PLAN_CONTEXT_DEVICE_AUTH_TOKEN
         )
-        device_token_hash = self.request.headers.get("X-Authentik-Platform-Auth-DTH")
-        if not device_token_hash:
+        if HEADER_DTH not in self.request.headers and HEADER_DTH_V2 not in self.request.headers:
             return None
-        if not compare_digest(
-            device_token_hash, sha256(auth_token.device_token.key.encode()).hexdigest()
-        ):
+        if not validate_device_token(self.request, auth_token):
             return self.executor.stage_invalid("Invalid device token")
         self.logger.debug("Setting device based on DTH header")
         self.executor.plan.context[PLAN_CONTEXT_DEVICE] = auth_token.device

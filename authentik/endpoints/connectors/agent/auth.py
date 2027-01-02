@@ -1,6 +1,9 @@
 from datetime import datetime
+from hashlib import sha256
+from hmac import compare_digest
 from typing import Any
 
+from django.core.cache import cache
 from django.db.models import Model, Q
 from django.http import HttpRequest
 from django.utils.timezone import now
@@ -15,7 +18,12 @@ from authentik.core.middleware import CTX_AUTH_VIA
 from authentik.core.models import User
 from authentik.crypto.apps import MANAGED_KEY
 from authentik.crypto.models import CertificateKeyPair
-from authentik.endpoints.connectors.agent.models import AgentConnector, DeviceToken, EnrollmentToken
+from authentik.endpoints.connectors.agent.models import (
+    AgentConnector,
+    DeviceAuthenticationToken,
+    DeviceToken,
+    EnrollmentToken,
+)
 from authentik.endpoints.models import Device
 from authentik.lib.tracing import active_tracer
 from authentik.lib.utils.time import timedelta_from_string
@@ -25,6 +33,10 @@ from authentik.providers.oauth2.models import AccessToken, JWTAlgorithms, OAuth2
 
 LOGGER = get_logger()
 PLATFORM_ISSUER = "goauthentik.io/platform"
+HEADER_DTH = "X-Authentik-Platform-Auth-DTH"
+HEADER_DTH_V2 = "X-Authentik-Platform-Auth-DTH-V2"
+CACHE_KEY_ENDPOINT_TOKEN_JTI = "goauthentik.io/endpoints/connectors/agent/jti/%s"
+ENDPOINT_TOKEN_MAX_LIFETIME = 300
 
 
 class DeviceUser(VirtualUser):
@@ -174,3 +186,41 @@ def check_pbm_policies(pbm: PolicyBindingModel, user: User, request: HttpRequest
     result = policy_engine.result
     LOGGER.debug("PolicyAccessView user_has_access", user=user.username, result=result, pbm=pbm.pk)
     return result
+
+
+def validate_device_token(request: HttpRequest, auth_token: DeviceAuthenticationToken) -> bool:
+    """Validate the DTHv2 header, or the DTH header if no DTHv2 was sent, against `auth_token`.
+    A DTHv2 is bound to the interactive auth transaction (`auth_token`) that first presents it."""
+    if device_token_hash_v2 := request.headers.get(HEADER_DTH_V2):
+        try:
+            claims = decode(
+                device_token_hash_v2,
+                auth_token.device_token.key,
+                algorithms=["HS512"],
+                issuer=auth_token.device.identifier,
+                audience="goauthentik.io/platform/endpoint",
+                options={"require": ["exp", "iat", "jti"]},
+            )
+        except PyJWTError as exc:
+            LOGGER.debug("Failed to decode DTHv2", exc=exc)
+            return False
+        if int(claims["exp"]) - int(claims["iat"]) > ENDPOINT_TOKEN_MAX_LIFETIME:
+            LOGGER.debug("DTHv2 lifetime too long")
+            return False
+        key = (
+            CACHE_KEY_ENDPOINT_TOKEN_JTI
+            % sha256(f"{auth_token.device.pk}:{claims['jti']}".encode()).hexdigest()
+        )
+        transaction = str(auth_token.identifier)
+        # First use binds the token to this transaction, any other transaction is a replay
+        if cache.add(key, transaction, timeout=ENDPOINT_TOKEN_MAX_LIFETIME):
+            return True
+        if cache.get(key) != transaction:
+            LOGGER.warning("DTHv2 replayed")
+            return False
+        return True
+    if device_token_hash := request.headers.get(HEADER_DTH):
+        return compare_digest(
+            device_token_hash, sha256(auth_token.device_token.key.encode()).hexdigest()
+        )
+    return False
