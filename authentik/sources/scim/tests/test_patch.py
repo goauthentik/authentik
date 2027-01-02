@@ -7,6 +7,7 @@ from authentik.providers.scim.clients.schema import PatchOp, PatchOperation
 from authentik.sources.scim.constants import SCIM_URN_USER_ENTERPRISE
 from authentik.sources.scim.patch.parser import SCIMPathParser
 from authentik.sources.scim.patch.processor import SCIMPatchProcessor
+from authentik.sources.scim.views.v2.exceptions import SCIMNoTargetError
 
 
 class TestSCIMPatchProcessor(APITestCase):
@@ -643,6 +644,42 @@ class TestSCIMPatchProcessor(APITestCase):
 
         # Should not create attribute or raise error
         self.assertNotIn("phones", data_copy)
+
+    def test_filtered_replace_no_match_raises_no_target_and_is_atomic(self):
+        """Filtered replace with no matching target raises
+        SCIMNoTargetError without partial update"""
+        user = {
+            "userName": "demo",
+            "displayName": "Alex",
+            "emails": [{"type": "work", "value": "a@example.com"}],
+        }
+        original = deepcopy(user)
+
+        ops = [
+            {"op": "replace", "path": "displayName", "value": "Sam"},
+            {
+                "op": "replace",
+                "path": 'emails[type eq "home"].value',
+                "value": "b@example.com",
+            },
+        ]
+        with self.assertRaises(SCIMNoTargetError) as ctx:
+            self.processor.apply_patches(user, ops)
+        self.assertEqual(ctx.exception.status_code, 400)
+        self.assertEqual(ctx.exception.detail["scimType"], "noTarget")
+        self.assertEqual(user, original)
+
+    def test_filtered_replace_nonexistent_attribute_adds(self):
+        """Filtered replace targeting a missing array attribute is treated as add"""
+        ops = [
+            {
+                "op": "replace",
+                "path": 'phones[type eq "mobile"].value',
+                "value": "+1-555-0100",
+            }
+        ]
+        result = self.processor.apply_patches(self.sample_data, ops)
+        self.assertEqual(result["phones"], [{"type": "mobile", "value": "+1-555-0100"}])
 
     # Test filter matching methods
     def test_matches_filter_no_filter(self):

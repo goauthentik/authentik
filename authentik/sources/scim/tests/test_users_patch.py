@@ -330,7 +330,7 @@ class TestSCIMUsersPatch(APITestCase):
                 "active": True,
                 "addresses": [
                     {
-                        "primary": "true",
+                        "primary": True,
                         "formatted": "BLJMCNXHYLZK",
                         "streetAddress": "7801 Jacobs Fork",
                         "locality": "HZJBJWFAKXDD",
@@ -340,10 +340,10 @@ class TestSCIMUsersPatch(APITestCase):
                     }
                 ],
                 "displayName": "KEFXCHKHAFOT",
-                "emails": [{"primary": "true", "value": "scot@zemlak.uk"}],
-                "entitlements": [{"primary": "true", "value": "FTTUXWYDAAQC"}],
+                "emails": [{"primary": True, "value": "scot@zemlak.uk"}],
+                "entitlements": [{"primary": True, "value": "FTTUXWYDAAQC"}],
                 "externalId": "448d2786-7bf6-4e03-a4ef-64cbaf162fa7",
-                "ims": [{"primary": "true", "value": "IGWZUUMCMKXS", "display": "PJVGMMKYYHRU"}],
+                "ims": [{"primary": True, "value": "IGWZUUMCMKXS", "display": "PJVGMMKYYHRU"}],
                 "locale": "PJNYJHWJILTI",
                 "name": {
                     "formatted": "Ladarius",
@@ -355,12 +355,12 @@ class TestSCIMUsersPatch(APITestCase):
                 },
                 "nickName": "HTPKOXMWZKHL",
                 "phoneNumbers": [
-                    {"primary": "true", "value": "50-608-7660", "display": "50-608-7660"}
+                    {"primary": True, "value": "50-608-7660", "display": "50-608-7660"}
                 ],
-                "photos": [{"primary": "true", "display": "KCONLNLSYTBP"}],
+                "photos": [{"primary": True, "display": "KCONLNLSYTBP"}],
                 "preferredLanguage": "wae",
                 "profileUrl": "HPSEOIPXMGOH",
-                "roles": [{"primary": "true", "value": "TLGYITOIZGKP"}],
+                "roles": [{"primary": True, "value": "TLGYITOIZGKP"}],
                 "schemas": [
                     "urn:ietf:params:scim:schemas:core:2.0:User",
                     SCIM_URN_USER_ENTERPRISE,
@@ -377,7 +377,7 @@ class TestSCIMUsersPatch(APITestCase):
                 },
                 "userName": "imelda.auer@kshlerin.co.uk",
                 "userType": "PZFXORVSUAPU",
-                "x509Certificates": [{"primary": "true", "value": "KOVKWGIVVEHH"}],
+                "x509Certificates": [{"primary": True, "value": "KOVKWGIVVEHH"}],
             },
         )
         updated = SCIMPatchProcessor().apply_patches(connection.attributes, req["Operations"])
@@ -387,20 +387,20 @@ class TestSCIMUsersPatch(APITestCase):
                 "active": True,
                 "addresses": [
                     {
-                        "primary": "true",
-                        "formatted": "BLJMCNXHYLZK",
-                        "streetAddress": "7801 Jacobs Fork",
-                        "locality": "HZJBJWFAKXDD",
-                        "region": "GJXCXPMIIKWK",
-                        "postalCode": "pv82 8ua",
-                        "country": "India",
+                        "primary": True,
+                        "formatted": "TMINZQAJQDCL",
+                        "streetAddress": "081 Wisoky Key",
+                        "locality": "DPFASBZRPMDP",
+                        "region": "WHSTJSPIPTCF",
+                        "postalCode": "ko28 1qa",
+                        "country": "Taiwan",
                     }
                 ],
                 "displayName": "DPRLIJSFQMTL",
-                "emails": [{"primary": "true", "value": "scot@zemlak.uk"}],
-                "entitlements": [{"primary": "true", "value": "FTTUXWYDAAQC"}],
+                "emails": [{"primary": True, "value": "dandre_kling@wintheiser.info"}],
+                "entitlements": [{"primary": True, "value": "NGBJMUYZVVBX"}],
                 "externalId": "7faaefb0-0774-4d8e-8f6d-863c361bc72c",
-                "ims": [{"primary": "true", "value": "IGWZUUMCMKXS", "display": "PJVGMMKYYHRU"}],
+                "ims": [{"primary": True, "value": "GXSGJKWGHVVS", "display": "IMCHDKUQIPYB"}],
                 "locale": "JLOJHLPWZODG",
                 "name": {
                     "formatted": "Dell",
@@ -412,12 +412,12 @@ class TestSCIMUsersPatch(APITestCase):
                 },
                 "nickName": "BKSPMIRMFBTI",
                 "phoneNumbers": [
-                    {"primary": "true", "value": "50-608-7660", "display": "50-608-7660"}
+                    {"primary": True, "value": "72-634-1548", "display": "72-634-1548"}
                 ],
-                "photos": [{"primary": "true", "display": "KCONLNLSYTBP"}],
+                "photos": [{"primary": True, "display": "TWAWLHHSUNIV"}],
                 "preferredLanguage": "as-IN",
                 "profileUrl": "HPSEOIPXMGOH",
-                "roles": [{"primary": "true", "value": "TLGYITOIZGKP"}],
+                "roles": [{"primary": True, "value": "XEELVFMMWCVM"}],
                 "schemas": [
                     "urn:ietf:params:scim:schemas:core:2.0:User",
                     SCIM_URN_USER_ENTERPRISE,
@@ -434,7 +434,7 @@ class TestSCIMUsersPatch(APITestCase):
                 },
                 "userName": "imelda.auer@kshlerin.co.uk",
                 "userType": "ZGJMYZRUORZE",
-                "x509Certificates": [{"primary": "true", "value": "KOVKWGIVVEHH"}],
+                "x509Certificates": [{"primary": True, "value": "UYISMEDOXUZY"}],
             },
         )
 
