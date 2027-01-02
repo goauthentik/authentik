@@ -15,6 +15,8 @@ All of these variables can be set to values, but you can also use a URI-like for
 - `env://<name>` Loads the value from the environment variable `<name>`. Fallback can be optionally set like `env://<name>?<default>`
 - `file://<name>` Loads the value from the file `<name>`. Fallback can be optionally set like `file://<name>?<default>`
 
+Files that are referenced with `file://` must be readable by the user that authentik runs as. For details and examples, see [Load secrets from files](../secrets-from-files.mdx).
+
 ## Set your environment variables
 
 import TabItem from "@theme/TabItem";
