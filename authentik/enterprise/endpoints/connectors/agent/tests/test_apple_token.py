@@ -1,10 +1,12 @@
 from base64 import b64encode, urlsafe_b64encode
+from datetime import timedelta
 from json import loads
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from django.test import TestCase
 from django.urls import reverse
+from django.utils.timezone import now
 from jwcrypto.jwe import JWE
 from jwcrypto.jwk import JWK
 from jwt import encode
@@ -74,6 +76,8 @@ class TestAppleToken(TestCase):
 
     @reconcile_app("authentik_crypto")
     def test_token(self):
+        self.connector.auth_session_duration = "hours=8"
+        self.connector.save()
         nonce = generate_id()
         AppleNonce.objects.create(
             device_token=self.device_token,
@@ -124,6 +128,11 @@ class TestAppleToken(TestCase):
         auth_token = DeviceAuthenticationToken.objects.get(token=body["refresh_token"])
         self.assertEqual(auth_token.user, self.user)
         self.assertEqual(auth_token.device, self.device)
+        # Refresh token lives as long as the connector's auth session, not the default token
+        # duration
+        expected = timedelta(hours=8).total_seconds()
+        self.assertAlmostEqual(body["refresh_token_expires_in"], expected, delta=5)
+        self.assertAlmostEqual((auth_token.expires - now()).total_seconds(), expected, delta=5)
         event = Event.objects.filter(
             action=EventAction.LOGIN,
             app="authentik.endpoints.connectors.agent",

@@ -233,6 +233,7 @@ class TokenView(View):
             device_token=self.nonce.device_token,
             # Identifies the user in key requests, which only the device signs
             token=generate_id(64),
+            expires=self.now + timedelta_from_string(self.connector.auth_session_duration),
         )
         body = {
             "refresh_token": auth_token.token,
