@@ -1,6 +1,7 @@
 """User API Views"""
 
 from datetime import timedelta
+from functools import cached_property
 from typing import Any
 
 from django.contrib.auth import update_session_auth_hash
@@ -198,6 +199,15 @@ class UserSerializer(
             return True
         return str(request.query_params.get("include_roles", "true")).lower() == "true"
 
+    # Built once per serializer instead of once per serialized user
+    @cached_property
+    def _groups_obj_serializer(self) -> ListSerializer:
+        return PartialGroupSerializer(many=True)
+
+    @cached_property
+    def _roles_obj_serializer(self) -> ListSerializer:
+        return RoleSerializer(many=True)
+
     @extend_schema_field(BooleanField)
     def get_is_superuser(self, instance: User) -> bool:
         """Use annotation if available to avoid N+1 query"""
@@ -210,13 +220,13 @@ class UserSerializer(
     def get_groups_obj(self, instance: User) -> list[PartialGroupSerializer] | None:
         if not self._should_include_groups:
             return None
-        return PartialGroupSerializer(instance.groups, many=True).data
+        return self._groups_obj_serializer.to_representation(instance.groups)
 
     @extend_schema_field(RoleSerializer(many=True))
     def get_roles_obj(self, instance: User) -> list[RoleSerializer] | None:
         if not self._should_include_roles:
             return None
-        return RoleSerializer(instance.roles, many=True).data
+        return self._roles_obj_serializer.to_representation(instance.roles)
 
     def __init__(self, *args, **kwargs):
         """Setting password and permissions directly is allowed only in blueprints."""
