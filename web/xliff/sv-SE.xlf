@@ -68,7 +68,7 @@
 </trans-unit>
 <trans-unit id="s1298e361e40ee1c5">
   <source>Stop impersonation</source>
-  <target>Avsluta personifiering</target>
+  <target>Avsluta inloggningen som annan användare</target>
 </trans-unit>
 <trans-unit id="saae1c70e168b45b4">
   <source>Admin</source>
@@ -288,7 +288,7 @@
 </trans-unit>
 <trans-unit id="sf45a0d2f00bcc6ff">
   <source>no tabs defined</source>
-  <target>inga flikar definierade</target>
+  <target>Inga flikar definierade</target>
 </trans-unit>
 <trans-unit id="s355b21b89ce5d9c5">
   <source>Details</source>
@@ -344,7 +344,7 @@
 </trans-unit>
 <trans-unit id="s7e537ad68d7c16e1">
   <source>User was written to</source>
-  <target>Användaren skrevs till</target>
+  <target>Användaruppgifter skrevs till</target>
 </trans-unit>
 <trans-unit id="sa0e0bdd7e244416b">
   <source>Suspicious request</source>
@@ -360,7 +360,7 @@
 </trans-unit>
 <trans-unit id="s92ca679592a36b35">
   <source>Secret was rotated</source>
-  <target>Hemligheten roterades</target>
+  <target>Hemligheten byttes</target>
 </trans-unit>
 <trans-unit id="s8a1d9403ca90989b">
   <source>Invitation used</source>
@@ -376,11 +376,11 @@
 </trans-unit>
 <trans-unit id="sb1c91762ae3a9bee">
   <source>Impersonation started</source>
-  <target>Personifieringen startades</target>
+  <target>Inloggning som annan användare inleddes</target>
 </trans-unit>
 <trans-unit id="s9c73bd29b279d26b">
   <source>Impersonation ended</source>
-  <target>Personifieringen avslutades</target>
+  <target>Inloggning som annan användare avslutades</target>
 </trans-unit>
 <trans-unit id="s1cd264012278c047">
   <source>Flow execution</source>
@@ -492,11 +492,11 @@
 </trans-unit>
 <trans-unit id="s1a635369edaf4dc3">
   <source>Service account</source>
-  <target>Tjänstkonto</target>
+  <target>Tjänstekonto</target>
 </trans-unit>
 <trans-unit id="sff930bf2834e2201">
   <source>Service account (internal)</source>
-  <target>Tjänstkonto (internt)</target>
+  <target>Tjänstekonto (internt)</target>
 </trans-unit>
 <trans-unit id="s08df8d0a773a3ea0">
   <source>Remove item</source>
@@ -616,11 +616,11 @@
 </trans-unit>
 <trans-unit id="s113c05ef9996ca4b">
   <source>Embedded outpost is not configured correctly.</source>
-  <target>Inbäddad utpost är inte korrekt konfigurerad.</target>
+  <target>Den inbäddade utposten är felaktigt konfigurerad.</target>
 </trans-unit>
 <trans-unit id="seb5ba88f21937c98">
   <source>Check outposts.</source>
-  <target>Kontrollera utposter.</target>
+  <target>Kontrollera utposterna.</target>
 </trans-unit>
 <trans-unit id="sd0bc94e11935ee5a">
   <source>HTTPS is not detected correctly</source>
@@ -652,7 +652,7 @@
 </trans-unit>
 <trans-unit id="s713d147e1761d0f0">
   <source>Up-to-date!</source>
-  <target>Aktuell!</target>
+  <target>Uppdaterad!</target>
 </trans-unit>
 <trans-unit id="s00bcaadd620a11f8">
   <source>Latest version unknown</source>
@@ -660,15 +660,15 @@
 </trans-unit>
 <trans-unit id="s0a63a8be0b2b422c">
   <source>Workers</source>
-  <target>Arbetare</target>
+  <target>Arbetarprocesser</target>
 </trans-unit>
 <trans-unit id="s341ab68d4130de20">
   <source>No workers connected. Background tasks will not run.</source>
-  <target>Inga arbetare är anslutna. Bakgrundsuppgifter körs inte.</target>
+  <target>Inga arbetsprocesser är anslutna. Bakgrundsuppgifter körs inte.</target>
 </trans-unit>
 <trans-unit id="s82cced87e15e0665">
   <source>Worker with incorrect version connected.</source>
-  <target>En arbetare med fel version är ansluten.</target>
+  <target>En arbetsprocess med fel version är ansluten.</target>
 </trans-unit>
 <trans-unit id="s98327528f00365a7">
   <source>Failed to fetch data.</source>
@@ -884,11 +884,11 @@
 </trans-unit>
 <trans-unit id="sfd81bd296e2f7585">
   <source>Submit action</source>
-  <target>Skicka åtgärd</target>
+  <target>Skicka</target>
 </trans-unit>
 <trans-unit id="s5baec8151f4a4433">
   <source>Cancel action</source>
-  <target>Avbryt åtgärd</target>
+  <target>Avbryt</target>
 </trans-unit>
 <trans-unit id="sbcdf61483337948a">
   <source>Successfully updated schedule.</source>
@@ -1008,7 +1008,7 @@
 </trans-unit>
 <trans-unit id="sbe9a51f29a4a2c5b">
   <source>Successful</source>
-  <target>Lyckades</target>
+  <target>Lyckat</target>
 </trans-unit>
 <trans-unit id="s5f343a43e7ea9f91">
   <source>Error</source>
@@ -1028,7 +1028,7 @@
 </trans-unit>
 <trans-unit id="s2139d19009989a19">
   <source>Successful tasks</source>
-  <target>Lyckade uppgifter</target>
+  <target>Uppgifter som lyckats</target>
 </trans-unit>
 <trans-unit id="s0787cd9eab5aa6e3">
   <source>Error tasks</source>
@@ -1056,7 +1056,7 @@
 </trans-unit>
 <trans-unit id="sad3e3c8146fc920f">
   <source>Status</source>
-  <target>Tillstånd</target>
+  <target>Status</target>
 </trans-unit>
 <trans-unit id="s8af61807443f32a4">
   <source>Actions</source>
@@ -1076,7 +1076,7 @@
 </trans-unit>
 <trans-unit id="s8ff646d0515aab2a">
   <source>Retry task</source>
-  <target>Försök uppgiften igen</target>
+  <target>Försök köra uppgiften igen</target>
 </trans-unit>
 <trans-unit id="s9b8dccb514a0e34c">
   <source>Schedule</source>
@@ -1160,7 +1160,7 @@
 </trans-unit>
 <trans-unit id="s317f3ab0da3d068a">
   <source>Not a valid slug</source>
-  <target>Ogiltig slug</target>
+  <target>Ogiltig URL-identifierare</target>
 </trans-unit>
 <trans-unit id="s0268ce9f2abb84de">
   <source>Configure the Application</source>
@@ -1196,7 +1196,7 @@
 </trans-unit>
 <trans-unit id="s0639662111324466">
   <source>Policy engine mode</source>
-  <target>Läge för policyhanteraren</target>
+  <target>Läge för policyutvärderingsmotorn</target>
 </trans-unit>
 <trans-unit id="se2b29e6cfe59414c">
   <source>UI Settings</source>
@@ -1384,7 +1384,7 @@
 </trans-unit>
 <trans-unit id="sb9834316ffd4ae3e">
   <source>Stacked</source>
-  <target>Staplad</target>
+  <target>Staplat</target>
 </trans-unit>
 <trans-unit id="s12146091b2b539a3">
   <source>Content left</source>
@@ -1460,7 +1460,7 @@
 </trans-unit>
 <trans-unit id="s9065fcccd837a679">
   <source>Cached querying</source>
-  <target>Cachelagrade frågor</target>
+  <target>Cachelagrade sökningar</target>
 </trans-unit>
 <trans-unit id="s30d0d0e6c626a234">
   <source>The outpost holds all users and groups in-memory and will refresh every 5 Minutes</source>
@@ -1468,15 +1468,15 @@
 </trans-unit>
 <trans-unit id="sffc14b8200a9f938">
   <source>Direct querying</source>
-  <target>Direkta frågor</target>
+  <target>Direkta sökningar</target>
 </trans-unit>
 <trans-unit id="sdce4680288083fe3">
   <source>Always returns the latest data, but slower than cached querying</source>
-  <target>Returnerar alltid de senaste uppgifterna, men är långsammare än cachelagrade frågor.</target>
+  <target>Returnerar alltid de senaste uppgifterna, men är långsammare än cachelagrade sökningar.</target>
 </trans-unit>
 <trans-unit id="s1889ba2eaeec2f1e">
   <source>When enabled, code-based multi-factor authentication can be used by appending a semicolon and the TOTP code to the password. This should only be enabled if all users that will bind to this provider have a TOTP device configured, as otherwise a password may incorrectly be rejected if it contains a semicolon.</source>
-  <target>När funktionen är aktiverad kan kodbaserad flerfaktorsautentisering användas genom att lägga till ett semikolon och TOTP-koden efter lösenordet. Aktivera endast detta om alla användare som ska bindas till leverantören har en TOTP-enhet konfigurerad, annars kan ett lösenord som innehåller ett semikolon felaktigt avvisas.</target>
+  <target>När funktionen är aktiverad kan kodbaserad flerfaktorsautentisering användas genom att lägga till ett semikolon och TOTP-koden efter lösenordet. Aktivera bara funktionen om alla användare som ska använda leverantören har konfigurerat en TOTP-enhet. Annars kan ett lösenord som innehåller ett semikolon felaktigt avvisas.</target>
 </trans-unit>
 <trans-unit id="s4647b2c92638d6fd">
   <source>The certificate for the above configured Base DN. As a fallback, the provider uses a self-signed certificate.</source>
@@ -1524,7 +1524,7 @@
 </trans-unit>
 <trans-unit id="s6773ec2a233bbf41">
   <source>Flow used for unbinding users.</source>
-  <target>Flöde som används för att ta bort användarbindningar.</target>
+  <target>Flöde som används för att koppla bort användare.</target>
 </trans-unit>
 <trans-unit id="sfe388f0313f52da2">
   <source>Protocol settings</source>
@@ -1584,7 +1584,7 @@
 </trans-unit>
 <trans-unit id="sa3056b3252b4b52c">
   <source>Back-channel</source>
-  <target>Backchannel</target>
+  <target>Bakkanal</target>
 </trans-unit>
 <trans-unit id="saa3d821fc889a636">
   <source>Server-to-server logout notifications</source>
@@ -1592,7 +1592,7 @@
 </trans-unit>
 <trans-unit id="s9f448d01a0354e8e">
   <source>Front-channel</source>
-  <target>Frontchannel</target>
+  <target>Frontkanal</target>
 </trans-unit>
 <trans-unit id="s83ba71823baf9a51">
   <source>Browser iframe logout notifications</source>
@@ -1676,7 +1676,7 @@
 </trans-unit>
 <trans-unit id="s2e527acc2a73da87">
   <source>The logout method determines how the logout URI is called — back-channel (server-to-server) or front-channel (browser iframe).</source>
-  <target>Utloggningsmetoden avgör hur utloggnings-URI:n anropas — bakkanal (server till server) eller framkanal (iframe i webbläsaren).</target>
+  <target>Utloggningsmetoden avgör hur utloggnings-URI:n anropas – bakkanal (server till server) eller frontkanal (iframe i webbläsaren).</target>
 </trans-unit>
 <trans-unit id="s55787f4dfcdce52b">
   <source>Signing Key</source>
@@ -1944,7 +1944,7 @@
 </trans-unit>
 <trans-unit id="sd539548ca4c71619">
   <source>Additional scopes</source>
-  <target>Ytterligare omfattningar</target>
+  <target>Ytterligare omfång</target>
 </trans-unit>
 <trans-unit id="s8f12575f694e85a2">
   <source>Additional scope mappings, which are passed to the proxy.</source>
@@ -2032,7 +2032,7 @@
 </trans-unit>
 <trans-unit id="sd8f220c999726151">
   <source>Redirect</source>
-  <target>Omdirigera</target>
+  <target>Omdirigering</target>
 </trans-unit>
 <trans-unit id="sb357ea19a722d827">
   <source>Post</source>
@@ -2172,7 +2172,7 @@
 </trans-unit>
 <trans-unit id="s2af5754090898640">
   <source>Assertion valid not on or after</source>
-  <target>Intyg giltigt före</target>
+  <target>Intyget gäller fram till</target>
 </trans-unit>
 <trans-unit id="s43c1f927936f0a02">
   <source>Assertion not valid on or after current time + this value.</source>
@@ -2180,7 +2180,7 @@
 </trans-unit>
 <trans-unit id="sad8550b8731518d8">
   <source>Session valid not on or after</source>
-  <target>Session giltig före</target>
+  <target>Sessionen gäller fram till</target>
 </trans-unit>
 <trans-unit id="s0dd00fbaba08748a">
   <source>Session not valid on or after current time + this value.</source>
@@ -2188,11 +2188,11 @@
 </trans-unit>
 <trans-unit id="scb58b8a60cad8762">
   <source>Default relay state</source>
-  <target>Standardvärde för vidarebefordringsstatus</target>
+  <target>Standardvärde för relay state</target>
 </trans-unit>
 <trans-unit id="s6827a456c9dfc6ee">
   <source>When using IDP-initiated logins, the relay state will be set to this value.</source>
-  <target>Vid IDP-initierade inloggningar ställs vidarebefordringsstatus in till detta värde.</target>
+  <target>Vid IdP-initierade inloggningar får relay state detta värde.</target>
 </trans-unit>
 <trans-unit id="s9839619155ed2cf6">
   <source>Default NameID Policy</source>
@@ -2224,7 +2224,7 @@
 </trans-unit>
 <trans-unit id="s2a0f60e74b478804">
   <source>Digest algorithm</source>
-  <target>Sammandragsalgoritm</target>
+  <target>Kontrollsummealgoritm</target>
 </trans-unit>
 <trans-unit id="s693d975d38ff0214">
   <source>Signature algorithm</source>
@@ -2320,11 +2320,11 @@
 </trans-unit>
 <trans-unit id="s4d3933feb8dc7cee">
   <source>Enable dry-run mode</source>
-  <target>Aktivera testkörningsläge</target>
+  <target>Aktivera provkörningsläge</target>
 </trans-unit>
 <trans-unit id="s8c9ca09b5eeb5ae9">
   <source>When enabled, mutating requests will be dropped and logged instead.</source>
-  <target>När alternativet är aktiverat ignoreras och loggas ändrande begäranden i stället.</target>
+  <target>När alternativet är aktiverat släpps ändringsbegäranden och loggas i stället.</target>
 </trans-unit>
 <trans-unit id="sc0d0890fbd46ef62">
   <source>Exclude service accounts</source>
@@ -2508,7 +2508,7 @@
 </trans-unit>
 <trans-unit id="sc668815044e218c2">
   <source>Delegated Subject</source>
-  <target>Delegerat ämne</target>
+  <target>Delegerad identitet</target>
 </trans-unit>
 <trans-unit id="s2e707072d5a9615d">
   <source>Email address of the user the actions of authentik will be delegated to.</source>
@@ -2532,7 +2532,7 @@
 </trans-unit>
 <trans-unit id="s3906cd4a102867a3">
   <source>Suspend</source>
-  <target>Stäng av</target>
+  <target>Stäng av kontot tillfälligt</target>
 </trans-unit>
 <trans-unit id="s4acb0250d735c2a9">
   <source>Do Nothing</source>
@@ -2572,11 +2572,11 @@
 </trans-unit>
 <trans-unit id="s25c2392ffcb78df2">
   <source>Tenant ID</source>
-  <target>Klientorganisations-id</target>
+  <target>Klientorganisations-ID</target>
 </trans-unit>
 <trans-unit id="s89e4e698cdb1187f">
   <source>ID of the tenant accounts will be synced into.</source>
-  <target>ID för klientorganisationen som konton synkroniseras till.</target>
+  <target>ID för klientorganisationen som kontona synkroniseras till.</target>
 </trans-unit>
 <trans-unit id="s56bc67239b9255a2">
   <source>Delete authorization on disconnect</source>
@@ -2616,7 +2616,7 @@
 </trans-unit>
 <trans-unit id="sa6c0ba4910c7ad7f">
   <source>Assigned to application (backchannel) </source>
-  <target>Tilldelad till program (backchannel) </target>
+  <target>Tilldelad till program (bakkanal) </target>
 </trans-unit>
 <trans-unit id="s0fb31bb136cc353a">
   <source>Provider not assigned to any application.</source>
@@ -2624,7 +2624,7 @@
 </trans-unit>
 <trans-unit id="s3b579c4bb6b447ae">
   <source>Successfully triggered sync.</source>
-  <target>Synkronisering utlöstes.</target>
+  <target>Synkroniseringen startades.</target>
 </trans-unit>
 <trans-unit id="s5deac600e329de1b">
   <source>Log messages</source>
@@ -2632,11 +2632,11 @@
 </trans-unit>
 <trans-unit id="sc4bf1a365af696eb">
   <source>Override dry-run mode</source>
-  <target>Åsidosätt testkörningsläge</target>
+  <target>Åsidosätt provkörningsläge</target>
 </trans-unit>
 <trans-unit id="s94a5233931be4110">
   <source>When enabled, this sync will still execute mutating requests regardless of the dry-run mode in the provider.</source>
-  <target>När alternativet är aktiverat utför synkroniseringen ändrande begäranden oavsett leverantörens testkörningsläge.</target>
+  <target>När alternativet är aktiverat skickar synkroniseringen även ändringsbegäranden oavsett leverantörens provkörningsläge.</target>
 </trans-unit>
 <trans-unit id="s05073d2537b45d1a">
   <source>Sync</source>
@@ -2692,11 +2692,11 @@
 </trans-unit>
 <trans-unit id="s2f0f6691de0b0388">
   <source>Warning: Provider is not assigned to an application as backchannel provider.</source>
-  <target>Varning: Leverantören är inte tilldelad ett program som backchannel-leverantör.</target>
+  <target>Varning: Leverantören är inte tilldelad något program som bakkanalsleverantör.</target>
 </trans-unit>
 <trans-unit id="sc2473aae093ce256">
   <source>Dry-run</source>
-  <target>Testkörning</target>
+  <target>Provkörning</target>
 </trans-unit>
 <trans-unit id="sd520a4089006ca93">
   <source>Update Google Workspace Provider</source>
@@ -2728,11 +2728,11 @@
 </trans-unit>
 <trans-unit id="sc92ea8fbf9ba06a7">
   <source>Backchannel Providers</source>
-  <target>Backchannel-leverantörer</target>
+  <target>Bakkanalsleverantörer</target>
 </trans-unit>
 <trans-unit id="s4c6534a118f52fdd">
   <source>Select backchannel providers which augment the functionality of the main provider.</source>
-  <target>Välj backchannel-leverantörer som utökar huvudleverantörens funktionalitet.</target>
+  <target>Välj bakkanalsleverantörer som utökar huvudleverantörens funktioner.</target>
 </trans-unit>
 <trans-unit id="s19409e8712ddd369">
   <source>Add provider</source>
@@ -2784,7 +2784,7 @@
 </trans-unit>
 <trans-unit id="s28f270859c5f4d51">
   <source>The Host IP of the docker host</source>
-  <target>Värd-IP:t för Docker-värden</target>
+  <target>Docker-värdens IP-adress</target>
 </trans-unit>
 <trans-unit id="sb7794c2910b1a9ec">
   <source>Bind DN</source>
@@ -2932,7 +2932,7 @@
 </trans-unit>
 <trans-unit id="s1ec022562e3d515b">
   <source>Search for users by username or display name...</source>
-  <target>Sök efter användare efter användarnamn eller visningsnamn …</target>
+  <target>Sök efter användare med användarnamn eller visningsnamn …</target>
 </trans-unit>
 <trans-unit id="s65f6a2f5e2b848e1">
   <source>Search Users</source>
@@ -3048,7 +3048,7 @@
 </trans-unit>
 <trans-unit id="sda4e78c19f5b6f35">
   <source>The policy takes a random time to execute. This controls the minimum time it will take.</source>
-  <target>Policyn tar slumpmässigt lång tid att köra. Detta styr den kortaste tiden körningen kan ta.</target>
+  <target>Policyns körtid varierar. Detta anger den kortaste möjliga tiden.</target>
 </trans-unit>
 <trans-unit id="s1d30ff9ba938e68d">
   <source>Wait (max)</source>
@@ -3064,7 +3064,7 @@
 </trans-unit>
 <trans-unit id="s5a15a8f39c699273">
   <source>Match events created by selected application. When left empty, all applications are matched.</source>
-  <target>Matcha händelser som skapats av den valda applikationen. Om fältet lämnas tomt matchas alla applikationer.</target>
+  <target>Matcha händelser som skapats av det valda programmet. Om fältet lämnas tomt matchas alla program.</target>
 </trans-unit>
 <trans-unit id="s3ba9b8aeb686d9f7">
   <source>Match events created by selected model. When left empty, all models are matched.</source>
@@ -3192,7 +3192,7 @@
 </trans-unit>
 <trans-unit id="sb3651834cca86735">
   <source>Minimum amount of Symbols Characters</source>
-  <target>Minsta antal symboltecken</target>
+  <target>Minsta antal symboler</target>
 </trans-unit>
 <trans-unit id="sc2f116c0ea77d58a">
   <source>Error message</source>
@@ -3200,7 +3200,7 @@
 </trans-unit>
 <trans-unit id="s21d0e290c51a8ef9">
   <source>Symbol charset</source>
-  <target>Symbolteckenuppsättning</target>
+  <target>Uppsättning symboltecken</target>
 </trans-unit>
 <trans-unit id="s545d99afa61e4095">
   <source>Characters which are considered as symbols.</source>
@@ -3240,7 +3240,7 @@
 </trans-unit>
 <trans-unit id="se8a81c75b6e30a33">
   <source>Field key to check, field keys defined in Prompt stages are available.</source>
-  <target>Fältnyckel att kontrollera. Fältnycklar som definieras i frågesteg är tillgängliga.</target>
+  <target>Fältnyckel att kontrollera. De fältnycklar som definieras i inmatningsstegen kan användas.</target>
 </trans-unit>
 <trans-unit id="s2f8c4cf12350a36c">
   <source>Check static rules</source>
@@ -3269,8 +3269,7 @@
 <trans-unit id="scf4afecb0f1e69b2">
   <source>Invalid login attempts will decrease the score for the client's IP, and the
 username they are attempting to login as, by one.</source>
-  <target>Ogiltiga inloggningsförsök minskar poängen för klientens IP-adress och
-användarnamnet som försöket gäller med ett steg.</target>
+  <target>Ogiltiga inloggningsförsök minskar poängen för klientens IP-adress och användarnamnet som försöket gäller med ett steg.</target>
 </trans-unit>
 <trans-unit id="s8323a9af28e10502">
   <source>The policy passes when the reputation score is below the threshold, and
@@ -3336,7 +3335,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s237e9858014b1205">
   <source>Type an optional display name...</source>
-  <target>Ange ett valfritt visningsnamn ...</target>
+  <target>Ange ett valfritt visningsnamn …</target>
 </trans-unit>
 <trans-unit id="sc82cf82ad6cb26cc">
   <source>The user's display name.</source>
@@ -3348,7 +3347,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="se3a34af2a05c5c98">
   <source>Internal Service account</source>
-  <target>Internt tjänstkonto</target>
+  <target>Internt tjänstekonto</target>
 </trans-unit>
 <trans-unit id="s755bfddac3729eaa">
   <source>Managed by authentik and cannot be assigned manually.</source>
@@ -3360,7 +3359,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s9fd0516c9193c73e">
   <source>Type an optional email address...</source>
-  <target>Ange en valfri e-postadress ...</target>
+  <target>Ange en valfri e-postadress …</target>
 </trans-unit>
 <trans-unit id="s4c5000e84bc2189a">
   <source>Whether this user is active and allowed to authenticate. Setting this to inactive can be used to temporarily disable a user without deleting their account.</source>
@@ -3408,7 +3407,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s8465a2caa2d9ea5d">
   <source>Endpoints</source>
-  <target>Ändpunkter</target>
+  <target>Slutpunkter</target>
 </trans-unit>
 <trans-unit id="s09b671b120443043">
   <source>Update Radius Provider</source>
@@ -3484,7 +3483,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s66f572bec2bde9c4">
   <source>External applications that use <x id="0" equiv-text="${this.brandingTitle}"/> as an identity provider via protocols like OAuth2 and SAML. All applications are shown here, even ones you cannot access.</source>
-  <target>Externa applikationer som använder <x id="0" equiv-text="${this.brandingTitle}"/> som identitetsleverantör via protokoll som OAuth2 och SAML. Alla applikationer visas här, även de du inte har åtkomst till.</target>
+  <target>Externa program som använder <x id="0" equiv-text="${this.brandingTitle}"/> som identitetsleverantör via protokoll som OAuth2 och SAML. Alla program visas här, även de du inte har åtkomst till.</target>
 </trans-unit>
 <trans-unit id="sb564f81eb057342e">
   <source>Application Icon</source>
@@ -3560,11 +3559,11 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s05849efeac672dc7">
   <source>No app entitlements created.</source>
-  <target>Inga applikationsbehörigheter har skapats.</target>
+  <target>Inga programbehörigheter har skapats.</target>
 </trans-unit>
 <trans-unit id="sab4db6a3bd6abc1e">
   <source>This application does currently not have any application entitlements defined.</source>
-  <target>Den här applikationen har för närvarande inga definierade applikationsbehörigheter.</target>
+  <target>Det här programmet har för närvarande inga definierade programbehörigheter.</target>
 </trans-unit>
 <trans-unit id="sf0bd204ce3fea1de">
   <source>Create Entitlement</source>
@@ -3576,7 +3575,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="sb6fcdabf769208a1">
   <source>Failed to fetch application "<x id="0" equiv-text="${this.applicationSlug}"/>".</source>
-  <target>Kunde inte hämta applikationen "<x id="0" equiv-text="${this.applicationSlug}"/>".</target>
+  <target>Det gick inte att hämta programmet ”<x id="0" equiv-text="${this.applicationSlug}"/>”.</target>
 </trans-unit>
 <trans-unit id="sd71081c23d1cd38b">
   <source>Check access</source>
@@ -3644,7 +3643,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="sf96a86df0756bc7b">
   <source>Afterwards, select the enrollment token you want to use:</source>
-  <target>Välj sedan den registreringstoken som du vill använda:</target>
+  <target>Välj sedan den registreringstoken du vill använda:</target>
 </trans-unit>
 <trans-unit id="s12f523a52b843ea2">
   <source>macOS</source>
@@ -3788,7 +3787,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s1d3f07bfba32fc84">
   <source>Certificate used for signing device compliance challenges.</source>
-  <target>Certifikat som används för att signera utmaningar vid kontroll av enheters efterlevnad.</target>
+  <target>Certifikat som används för att signera utmaningar vid kontroll av enheternas efterlevnad.</target>
 </trans-unit>
 <trans-unit id="sb85ffe141d7c229d">
   <source>Session duration</source>
@@ -3808,7 +3807,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s3f009bda38b93134">
   <source>Interval how frequently the agent tries to update its config.</source>
-  <target>Intervall för hur ofta agenten försöker uppdatera sin konfiguration.</target>
+  <target>Hur ofta agenten försöker uppdatera sin konfiguration.</target>
 </trans-unit>
 <trans-unit id="seb040746311faa64">
   <source>Unix settings</source>
@@ -3868,7 +3867,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s3a38fceae14534dd">
   <source>Device access groups</source>
-  <target>Enhetsåtkomstgrupper</target>
+  <target>Åtkomstgrupper för enheter</target>
 </trans-unit>
 <trans-unit id="sbe0fb540e9dee187">
   <source>Create groups of devices to manage access.</source>
@@ -3936,7 +3935,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="sd80b0b8aeae3abe3">
   <source>User password writeback</source>
-  <target>Tillbakaskrivning av användarlösenord</target>
+  <target>Återskrivning av användarlösenord</target>
 </trans-unit>
 <trans-unit id="sf52ff57fd136cc2f">
   <source>Enable this option to write password changes made in authentik back to Kerberos. Ignored if sync is disabled.</source>
@@ -3956,7 +3955,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="sbf50181022f47de3">
   <source>Kerberos 5 configuration. See man krb5.conf(5) for configuration format. If left empty, a default krb5.conf will be used.</source>
-  <target>Kerberos 5-konfiguration. Se man krb5.conf(5) för konfigurationsformat. Om fältet lämnas tomt används en standardinställd krb5.conf.</target>
+  <target>Kerberos 5-konfiguration. Se man krb5.conf(5) för konfigurationsformatet. Om fältet lämnas tomt används en standardversion av krb5.conf.</target>
 </trans-unit>
 <trans-unit id="s81a87652ade099e4">
   <source>User matching mode</source>
@@ -3968,7 +3967,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s2386539a0bd62fab">
   <source>Sync connection settings</source>
-  <target>Inställningar för synkroniseringsanslutning</target>
+  <target>Inställningar för synkroniseringsanslutningen</target>
 </trans-unit>
 <trans-unit id="s3cc2b33d2a8000d3">
   <source>KAdmin type</source>
@@ -4040,7 +4039,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="sd9757c345e4062f8">
   <source>Credentials cache used for SPNEGO. Optional if SPNEGO keytab is provided. Must be in the form TYPE:residual.</source>
-  <target>Cache för inloggningsuppgifter som används för SPNEGO. Valfritt om SPNEGO-keytab anges. Måste ha formen TYPE:residual.</target>
+  <target>Cache för inloggningsuppgifter som används för SPNEGO. Behövs inte om en SPNEGO-keytab anges. Måste ha formen TYPE:residual.</target>
 </trans-unit>
 <trans-unit id="s734ab8fbcae0b69e">
   <source>Kerberos Attribute mapping</source>
@@ -4084,7 +4083,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s42b57339ad2f3ac7">
   <source>Delete Not Found Objects</source>
-  <target>Ta bort objekt som inte hittas</target>
+  <target>Ta bort objekt som saknas</target>
 </trans-unit>
 <trans-unit id="se3b26b762110bda0">
   <source>Delete authentik users and groups which were previously supplied by this source, but are now missing from it.</source>
@@ -4108,7 +4107,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s33683c3b1dbaf264">
   <source>To use SSL instead, use 'ldaps://' and disable this option.</source>
-  <target>Använd 'ldaps://' och inaktivera alternativet för att använda SSL i stället.</target>
+  <target>Använd &apos;ldaps://&apos; och inaktivera alternativet för att använda SSL i stället.</target>
 </trans-unit>
 <trans-unit id="s1024166475850a65">
   <source>Use Server URI for SNI verification</source>
@@ -4192,7 +4191,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s17359123e1f24504">
   <source>Field which contains DNs of groups the user is a member of. This field is used to lookup groups from users, e.g. 'memberOf'. To lookup nested groups in an Active Directory environment use 'memberOf:1.2.840.113556.1.4.1941:'.</source>
-  <target>Fält som innehåller DN för grupper som användaren är medlem i. Fältet används för att hitta användarens grupper, till exempel 'memberOf'. Om du vill hitta kapslade grupper i en Active Directory-miljö använder du 'memberOf:1.2.840.113556.1.4.1941:'.</target>
+  <target>Fält som innehåller DN för grupper som användaren är medlem i. Fältet används för att hitta användarens grupper, till exempel &apos;memberOf&apos;. Om du vill hitta kapslade grupper i en Active Directory-miljö använder du &apos;memberOf:1.2.840.113556.1.4.1941:&apos;.</target>
 </trans-unit>
 <trans-unit id="s026555347e589f0e">
   <source>Object uniqueness field</source>
@@ -4212,7 +4211,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s139200afa0695967">
   <source>Plain</source>
-  <target>Oformaterad</target>
+  <target>Klartext</target>
 </trans-unit>
 <trans-unit id="s7a316723c6bb33eb">
   <source>S256</source>
@@ -4252,7 +4251,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s3926da5b20cdf3b6">
   <source>URL used to request the initial token. This URL is only required for OAuth 1.</source>
-  <target>URL som används för att begära den första token. Denna URL krävs endast för OAuth 1.</target>
+  <target>URL som används för att begära den första tokenen. Den här URL:en krävs bara för OAuth 1.</target>
 </trans-unit>
 <trans-unit id="s199b55513a739f43">
   <source>OIDC Well-known URL</source>
@@ -4316,7 +4315,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s91f389c796720a81">
   <source>Load servers</source>
-  <target>Läs in servrar</target>
+  <target>Hämta serverlista</target>
 </trans-unit>
 <trans-unit id="s4f820625804ed29b">
   <source>Re-authenticate with Plex</source>
@@ -4332,7 +4331,7 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s216eb300543edd91">
   <source>Select which server a user has to be a member of to be allowed to authenticate.</source>
-  <target>Välj vilken server användaren måste tillhöra för att få autentisera sig.</target>
+  <target>Välj vilken server användaren måste vara medlem i för att få autentisera sig.</target>
 </trans-unit>
 <trans-unit id="s4b9501c321dc4922">
   <source>Plex Attribute mapping</source>
@@ -4416,11 +4415,11 @@ underkänns när ett eller båda valda alternativen når eller överskrider grä
 </trans-unit>
 <trans-unit id="s3198c384c2f68b08">
   <source>Time offset when temporary users should be deleted. This only applies if your IDP uses the NameID Format 'transient', and the user doesn't log out manually.</source>
-  <target>Tidsförskjutning när tillfälliga användare ska tas bort. Gäller endast om IdP:n använder NameID-formatet 'transient' och användaren inte loggar ut manuellt.</target>
+  <target>Tidsförskjutning när tillfälliga användare ska tas bort. Gäller endast om IdP:n använder NameID-formatet &apos;transient&apos; och användaren inte loggar ut manuellt.</target>
 </trans-unit>
 <trans-unit id="s37b8d48b9416fc25">
   <source>When selected, encrypted assertions will be decrypted using this keypair.</source>
-  <target>När detta väljs dekrypteras krypterade intyg med det här nyckelparet.</target>
+  <target>När alternativet är valt dekrypteras krypterade intyg med det här nyckelparet.</target>
 </trans-unit>
 <trans-unit id="s924a87f37bc0201e">
   <source>SAML Attribute mapping</source>
@@ -4570,7 +4569,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s9e24bec94ec23dc9">
   <source>This option will not be changed by this mapping.</source>
-  <target>Detta alternativ ändras inte av mappningen.</target>
+  <target>Det här alternativet ändras inte av mappningen.</target>
 </trans-unit>
 <trans-unit id="s9857d883d8eb98fc">
   <source>General settings</source>
@@ -4670,7 +4669,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s59bf194136d0d13a">
   <source>Used to login using a flow executor</source>
-  <target>Används för att logga in via en flödeskörning</target>
+  <target>Används för inloggning via en flödeskörning</target>
 </trans-unit>
 <trans-unit id="s78fd8c03f8c967f3">
   <source>Tokens</source>
@@ -4766,15 +4765,15 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="sdc4f72f6a46ae2c8">
   <source>Default application</source>
-  <target>Standardapplikation</target>
+  <target>Standardprogram</target>
 </trans-unit>
 <trans-unit id="s2643b2f95c0c38a0">
   <source>Select an application...</source>
-  <target>Välj en applikation ...</target>
+  <target>Välj ett program …</target>
 </trans-unit>
 <trans-unit id="sac85801a25b7bb27">
   <source>When configured, external users will automatically be redirected to this application when not attempting to access a different application</source>
-  <target>När detta är konfigurerat omdirigeras externa användare automatiskt till applikationen om de inte försöker nå en annan applikation.</target>
+  <target>När detta är konfigurerat omdirigeras externa användare automatiskt till programmet om de inte försöker nå ett annat program.</target>
 </trans-unit>
 <trans-unit id="s10356fd921037fbf">
   <source>Default flows</source>
@@ -4794,7 +4793,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s5d4669050d36a5ab">
   <source>Select a recovery flow...</source>
-  <target>Välj ett återställningsflöde ...</target>
+  <target>Välj ett återställningsflöde …</target>
 </trans-unit>
 <trans-unit id="s836aa192b30c21da">
   <source>Unenrollment flow</source>
@@ -4802,7 +4801,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s796ab9d9a9131241">
   <source>Select an unenrollment flow...</source>
-  <target>Välj ett avregistreringsflöde ...</target>
+  <target>Välj ett avregistreringsflöde …</target>
 </trans-unit>
 <trans-unit id="s081d3c4b47a6ff83">
   <source>If set, users are able to unenroll themselves using this flow. If no flow is set, option is not shown.</source>
@@ -4882,7 +4881,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="sec1808532fe107b9">
   <source>Allow users to use Applications based on properties, enforce Password Criteria and selectively apply Stages.</source>
-  <target>Tillåt användare att använda applikationer utifrån egenskaper, ställ krav på lösenord och tillämpa steg selektivt.</target>
+  <target>Tillåt användare att använda program utifrån egenskaper, ställ krav på lösenord och tillämpa steg selektivt.</target>
 </trans-unit>
 <trans-unit id="s5a48d5171e1a1522">
   <source>Warning: Policy is not assigned.</source>
@@ -4946,7 +4945,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s79683026e49e4866">
   <source>View details of group "<x id="0" equiv-text="${item.name}"/>"</source>
-  <target>Visa detaljer för gruppen "<x id="0" equiv-text="${item.name}"/>"</target>
+  <target>Visa detaljer för gruppen &quot;<x id="0" equiv-text="${item.name}"/>&quot;</target>
 </trans-unit>
 <trans-unit id="s7c5774fad9d050ce">
   <source>Create group</source>
@@ -4958,7 +4957,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s0137933e117f2092">
   <source>Whether the token will expire. Upon expiration, the token will be rotated.</source>
-  <target>Om token upphör att gälla. När den upphör att gälla roteras token.</target>
+  <target>Anger om token upphör att gälla. När den upphör att gälla ersätts den med en ny.</target>
 </trans-unit>
 <trans-unit id="s6b6e6eb037aef7da">
   <source>Use the username and password below to authenticate. The password can be retrieved later on the Tokens page.</source>
@@ -5014,11 +5013,11 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="sf466142da6a65052">
   <source>Impersonate</source>
-  <target>Anta identitet</target>
+  <target>Anta användarens identitet</target>
 </trans-unit>
 <trans-unit id="s43fe853bf219a9b8">
   <source>Temporarily assume the identity of this user</source>
-  <target>Anta tillfälligt denna användares identitet</target>
+  <target>Anta tillfälligt användarens identitet</target>
 </trans-unit>
 <trans-unit id="s58888ef1ee9b5bb8">
   <source>User status</source>
@@ -5066,11 +5065,11 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="sac6c67e92bd30229">
   <source>Assign Additional Users</source>
-  <target>Tilldela ytterligare användare</target>
+  <target>Lägg till fler användare</target>
 </trans-unit>
 <trans-unit id="s4c41f3f4c23e8eaa">
   <source>Warning: This group is configured with superuser access. Added users will have superuser access.</source>
-  <target>Varning: Gruppen är konfigurerad med superanvändaråtkomst. Tillagda användare får superanvändaråtkomst.</target>
+  <target>Varning: Gruppen har superanvändarbehörighet. Användare som läggs till får samma behörighet.</target>
 </trans-unit>
 <trans-unit id="s462975174949cfc0">
   <source>New User</source>
@@ -5078,11 +5077,11 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s824e0943a7104668">
   <source>This user will be added to the group "<x id="0" equiv-text="${this.targetGroup.name}"/>".</source>
-  <target>Användaren läggs till i gruppen "<x id="0" equiv-text="${this.targetGroup.name}"/>".</target>
+  <target>Användaren läggs till i gruppen &quot;<x id="0" equiv-text="${this.targetGroup.name}"/>&quot;.</target>
 </trans-unit>
 <trans-unit id="sc744f3691efe310d">
   <source>Hide service-accounts</source>
-  <target>Dölj tjänstkonton</target>
+  <target>Dölj tjänstekonton</target>
 </trans-unit>
 <trans-unit id="secdb4b4c4e66aa38">
   <source>Group Info</source>
@@ -5094,7 +5093,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s634448e4942cf452">
   <source>Edit the notes attribute of this group to add notes here.</source>
-  <target>Redigera gruppens anteckningsattribut för att lägga till anteckningar här.</target>
+  <target>Redigera gruppens attribut för anteckningar för att lägga till anteckningar här.</target>
 </trans-unit>
 <trans-unit id="sb26035b596566abf">
   <source>Unnamed</source>
@@ -5102,19 +5101,19 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s326ee20bba2564a0">
   <source>Collapse "<x id="0" equiv-text="${itemLabel}"/>"</source>
-  <target>Fäll ihop "<x id="0" equiv-text="${itemLabel}"/>"</target>
+  <target>Fäll ihop &quot;<x id="0" equiv-text="${itemLabel}"/>&quot;</target>
 </trans-unit>
 <trans-unit id="s27df1f36ba8e269f">
   <source>Expand "<x id="0" equiv-text="${itemLabel}"/>"</source>
-  <target>Fäll ut "<x id="0" equiv-text="${itemLabel}"/>"</target>
+  <target>Fäll ut &quot;<x id="0" equiv-text="${itemLabel}"/>&quot;</target>
 </trans-unit>
 <trans-unit id="sf2b5d3236e6f1ab3">
   <source>Select "<x id="0" equiv-text="${itemLabel}"/>"</source>
-  <target>Välj "<x id="0" equiv-text="${itemLabel}"/>"</target>
+  <target>Välj &quot;<x id="0" equiv-text="${itemLabel}"/>&quot;</target>
 </trans-unit>
 <trans-unit id="sb7c2715df863a6ce">
   <source>Items of "<x id="0" equiv-text="${itemLabel}"/>"</source>
-  <target>Objekt i "<x id="0" equiv-text="${itemLabel}"/>"</target>
+  <target>Objekt i &quot;<x id="0" equiv-text="${itemLabel}"/>&quot;</target>
 </trans-unit>
 <trans-unit id="sca7cfe2bef51b2a5">
   <source>Root</source>
@@ -5166,7 +5165,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s506beb486fa41241">
   <source>Application authorizations</source>
-  <target>Applikationsauktoriseringar</target>
+  <target>Programauktoriseringar</target>
 </trans-unit>
 <trans-unit id="s7301a7069b7bc83e">
   <source>Revoked?</source>
@@ -5218,7 +5217,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="source-settings-list-item-label">
   <source>"<x id="0" equiv-text="${source.title}"/>" source</source>
-  <target>Källan "<x id="0" equiv-text="${source.title}"/>"</target>
+  <target>Källan &quot;<x id="0" equiv-text="${source.title}"/>&quot;</target>
 </trans-unit>
 <trans-unit id="s7968dbed9b106c29">
   <source>No services available.</source>
@@ -5322,15 +5321,15 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s6ea6a64acb45dfdf">
   <source>Successfully updated initial permissions.</source>
-  <target>De ursprungliga behörigheterna uppdaterades.</target>
+  <target>De inledande behörigheterna uppdaterades.</target>
 </trans-unit>
 <trans-unit id="sfddf7896ab5938b6">
   <source>Successfully created initial permissions.</source>
-  <target>De ursprungliga behörigheterna skapades.</target>
+  <target>De inledande behörigheterna skapades.</target>
 </trans-unit>
 <trans-unit id="s5c5f240cbb6d0bae">
   <source>When a user with the selected Role creates an object, the Initial Permissions will be applied to that object.</source>
-  <target>När en användare med den valda rollen skapar ett objekt tillämpas de ursprungliga behörigheterna på objektet.</target>
+  <target>När en användare med den valda rollen skapar ett objekt tillämpas de inledande behörigheterna på objektet.</target>
 </trans-unit>
 <trans-unit id="s93f04537efda1b24">
   <source>Available Permissions</source>
@@ -5342,15 +5341,15 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s0ea71d53764d781c">
   <source>Permissions to grant when a new object is created.</source>
-  <target>Behörigheter att ge när ett nytt objekt skapas.</target>
+  <target>Behörigheter som ska tilldelas när ett nytt objekt skapas.</target>
 </trans-unit>
 <trans-unit id="s891cd64acabf23bf">
   <source>Initial Permissions</source>
-  <target>Ursprungliga behörigheter</target>
+  <target>Inledande behörigheter</target>
 </trans-unit>
 <trans-unit id="s06fc21a40f5d7de1">
   <source>Set initial permissions for newly created objects.</source>
-  <target>Ange ursprungliga behörigheter för nya objekt.</target>
+  <target>Ange inledande behörigheter för nya objekt.</target>
 </trans-unit>
 <trans-unit id="s526e2c66bd51ff5f">
   <source>Role Info</source>
@@ -5370,7 +5369,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s0433d667ea6eec1a">
   <source>The name of an invitation must be a slug: only lower case letters, numbers, and the hyphen are permitted here.</source>
-  <target>Namnet på en inbjudan måste vara en slug: endast gemener, siffror och bindestreck tillåts.</target>
+  <target>Namnet på en inbjudan måste vara en URL-identifierare med endast gemener, siffror och bindestreck.</target>
 </trans-unit>
 <trans-unit id="sfcebd18506f1e535">
   <source>Flow</source>
@@ -5382,7 +5381,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s7520286c8419a266">
   <source>Optional data which is loaded into the flow's 'prompt_data' context variable. YAML or JSON.</source>
-  <target>Valfria data som läses in i flödets kontextvariabel 'prompt_data'. YAML eller JSON.</target>
+  <target>Valfria data som läses in i flödets kontextvariabel &apos;prompt_data&apos;. YAML eller JSON.</target>
 </trans-unit>
 <trans-unit id="sb8795b799c70776a">
   <source>Single use</source>
@@ -5514,7 +5513,7 @@ Här kan endast policyer användas, eftersom åtkomsten kontrolleras innan anvä
 </trans-unit>
 <trans-unit id="s4d53f4b7ff33bedd">
   <source>Unique name of this field, used for selecting fields in prompt stages.</source>
-  <target>Unikt namn för detta fält, som används för att välja fält i frågesteget.</target>
+  <target>Unikt namn på fältet som används för att välja fält i inmatningssteg.</target>
 </trans-unit>
 <trans-unit id="s3b58f8d2155ae90c">
   <source>Field Key</source>
@@ -5575,9 +5574,7 @@ Om utvärderingen misslyckas returneras initialvärdet.</target>
   <source>Optionally pre-fill the input with an initial value.
             When creating a fixed choice field, enable interpreting as expression and
         return a list to return multiple default choices.</source>
-  <target>Förifyll vid behov inmatningen med ett initialvärde.
-När ett fält med fasta val skapas kan du aktivera tolkning som uttryck och
-returnera en lista för flera standardval.</target>
+  <target>Fyll vid behov i inmatningsfältet med ett initialvärde. När du skapar ett fält med fasta val kan du aktivera tolkning som uttryck och returnera en lista för att ange flera standardval.</target>
 </trans-unit>
 <trans-unit id="s72c1c17a9bdc76ad">
   <source>Help text</source>
@@ -5625,7 +5622,7 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="s23e6a57201fba25e">
   <source>Display name of this authenticator, used by users when they enroll an authenticator.</source>
-  <target>Visningsnamn för autentiseraren som användare ser när de registrerar en autentiserare.</target>
+  <target>Det här visningsnamnet ser användarna när de registrerar en autentiserare.</target>
 </trans-unit>
 <trans-unit id="s276d751eb7a186cc">
   <source>API Hostname</source>
@@ -5649,7 +5646,7 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="sd2b106933823b754">
   <source>When using a Duo MFA, Access or Beyond plan, an Admin API application can be created. This will allow authentik to import devices automatically.</source>
-  <target>Vid användning av Duo MFA-, Access- eller Beyond-plan kan en Admin API-applikation skapas. Då kan authentik importera enheter automatiskt.</target>
+  <target>Med en Duo MFA-, Access- eller Beyond-prenumeration kan du skapa ett Admin API-program. Då kan authentik importera enheter automatiskt.</target>
 </trans-unit>
 <trans-unit id="s9a34d1520e320465">
   <source>Stage-specific settings</source>
@@ -5745,7 +5742,7 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="safd0363143a46a91">
   <source>Basic Auth</source>
-  <target>Grundläggande autentisering</target>
+  <target>Grundautentisering</target>
 </trans-unit>
 <trans-unit id="sd06b47084fec0ec5">
   <source>Bearer Token</source>
@@ -5765,7 +5762,7 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="s293ab4331c1dd387">
   <source>This is the username to be used with basic auth or the token when used with bearer token</source>
-  <target>Användarnamnet för grundläggande autentisering eller tokenet för Bearer-autentisering.</target>
+  <target>Användarnamnet för grundautentisering eller token för Bearer-autentisering.</target>
 </trans-unit>
 <trans-unit id="s634d041fd954ab20">
   <source>API Auth password</source>
@@ -5809,7 +5806,7 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="s9ca3310e1999fd5b">
   <source>If enabled, only a hash of the phone number will be saved. This can be done for data-protection reasons. Devices created from a stage with this enabled cannot be used with the authenticator validation stage.</source>
-  <target>När detta är aktiverat sparas bara en hash av telefonnumret. Det kan göras av dataskyddsskäl. Enheter som skapats med detta aktiverat kan inte användas i autentiserarens valideringssteg.</target>
+  <target>När detta är aktiverat sparas bara en hash av telefonnumret. Det kan göras av dataskyddsskäl. Enheter som skapas i ett steg med den här inställningen aktiverad kan inte användas i autentiserarens valideringssteg.</target>
 </trans-unit>
 <trans-unit id="s128e7f5f34bfa155">
   <source>Stage used to configure a static authenticator (i.e. static tokens). This stage should be used for configuration flows.</source>
@@ -5869,7 +5866,7 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="s0e15f678445dfc45">
   <source>Stage used to validate any authenticator. This stage should be used during authentication or authorization flows.</source>
-  <target>Steg som används för att validera valfri autentiserare. Steget ska användas under autentiserings- eller auktoriseringsflöden.</target>
+  <target>Steg för att validera valfri autentiserare. Steget ska användas i autentiserings- eller auktoriseringsflöden.</target>
 </trans-unit>
 <trans-unit id="sd8d9451f86502d1a">
   <source>Device classes which can be used to authenticate.</source>
@@ -5889,7 +5886,7 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="sa2c29dc5ed47b26d">
   <source>Force the user to configure an authenticator</source>
-  <target>Tvinga användaren att konfigurera en autentiserare</target>
+  <target>Kräv att användaren konfigurerar en autentiserare</target>
 </trans-unit>
 <trans-unit id="sa30c58514a3dc0fb">
   <source>Deny the user access</source>
@@ -5973,19 +5970,19 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="s9ea472b555374771">
   <source>Resident key requirement</source>
-  <target>Krav på resident nyckel</target>
+  <target>Krav på lagrad nyckel</target>
 </trans-unit>
 <trans-unit id="s428b7859907f6db2">
   <source>Required: The authenticator MUST create a dedicated credential. If it cannot, the RP is prepared for an error to occur</source>
-  <target>Krävs: Autentiseraren MÅSTE skapa en särskild inloggningsuppgift. Om den inte kan det är RP:n beredd på ett fel.</target>
+  <target>Krävs: Autentiseraren MÅSTE skapa en särskild autentiseringsuppgift. Om den inte kan det är RP:n beredd på ett fel.</target>
 </trans-unit>
 <trans-unit id="s33e3766d4a02b042">
   <source>Preferred: The authenticator can create and store a dedicated credential, but if it doesn't that's alright too</source>
-  <target>Föredras: Autentiseraren kan skapa och lagra en dedikerad inloggningsuppgift, men det är också okej om den inte gör det.</target>
+  <target>Föredras: Autentiseraren kan skapa och lagra en särskild autentiseringsuppgift, men det går också bra om den inte gör det.</target>
 </trans-unit>
 <trans-unit id="sfb852dd507c25c24">
   <source>Discouraged: The authenticator should not create a dedicated credential</source>
-  <target>Avråds: Autentiseraren bör inte skapa en dedikerad inloggningsuppgift.</target>
+  <target>Avråds: Autentiseraren bör inte skapa en särskild autentiseringsuppgift.</target>
 </trans-unit>
 <trans-unit id="s5fbaeb14f42815e5">
   <source>Authenticator Attachment</source>
@@ -6053,7 +6050,7 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="s22b10ed263b96194">
   <source>Dummy stage used for testing. Shows a simple continue button and always passes.</source>
-  <target>Dummy-steg för testning. Visar en enkel Fortsätt-knapp och godkänns alltid.</target>
+  <target>Teststeg som visar en enkel Fortsätt-knapp och alltid godkänns.</target>
 </trans-unit>
 <trans-unit id="sdb861d9906f18ac2">
   <source>Throw error?</source>
@@ -6065,7 +6062,7 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="s87b7e3bc944c728c">
   <source>Activate pending user on success</source>
-  <target>Aktivera väntande användare vid lyckat resultat</target>
+  <target>Aktivera väntande användare när verifieringen lyckas</target>
 </trans-unit>
 <trans-unit id="s9e9c8d99f4c26baf">
   <source>When a user returns from the email successfully, their account will be activated.</source>
@@ -6081,11 +6078,11 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="s8341dba451980abe">
   <source>Account Recovery Cache Timeout</source>
-  <target>Tidsgräns för cache vid kontoåterställning</target>
+  <target>Tidsgräns för cachen vid kontoåterställning</target>
 </trans-unit>
 <trans-unit id="sede4ad68849ce0c5">
   <source>The time window used to count recent account recovery attempts.</source>
-  <target>Tidsfönster som används för att räkna nyliga försök till kontoåterställning.</target>
+  <target>Tidsfönster som används för att räkna de senaste försöken att återställa kontot.</target>
 </trans-unit>
 <trans-unit id="sc7d071fb5cc1f6bf">
   <source>A selection is required</source>
@@ -6109,7 +6106,7 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="s08c91cb1a2cd3d97">
   <source>When selected, a password field is shown on the same page instead of a separate page. This prevents username enumeration attacks.</source>
-  <target>När detta är valt visas ett lösenordsfält på samma sida i stället för på en separat sida. Det förhindrar attacker genom uppräkning av användarnamn.</target>
+  <target>När detta är valt visas ett lösenordsfält på samma sida i stället för på en separat sida. Det förhindrar attacker där giltiga användarnamn kartläggs.</target>
 </trans-unit>
 <trans-unit id="s54154a8d64a3597b">
   <source>Captcha stage</source>
@@ -6205,7 +6202,7 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="sbf990ec848470f5c">
   <source>Certificate optional</source>
-  <target>Certifikat valfritt</target>
+  <target>Valfritt certifikat</target>
 </trans-unit>
 <trans-unit id="s72e2876e9409b9eb">
   <source>If no certificate was provided, this stage will succeed and continue to the next stage.</source>
@@ -6265,11 +6262,11 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="sb8d4f44a1d5b9a14">
   <source>Backends</source>
-  <target>Autentiseringskällor</target>
+  <target>Bakändar</target>
 </trans-unit>
 <trans-unit id="sd35ae4be63df1f9f">
   <source>Selection of backends to test the password against.</source>
-  <target>Välj vilka källor lösenordet ska kontrolleras mot.</target>
+  <target>Välj vilka bakändar lösenordet ska kontrolleras mot.</target>
 </trans-unit>
 <trans-unit id="s69bc087c166b4177">
   <source>Flow used by an authenticated user to configure their password. If empty, user will not be able to change their password.</source>
@@ -6413,7 +6410,7 @@ returnera en lista för flera standardval.</target>
 </trans-unit>
 <trans-unit id="s226381aca231644f">
   <source>Configure if sessions created by this stage should be bound to the Networks they were created in.</source>
-  <target>Konfigurera om sessioner som skapas av detta steg ska bindas till nätverken där de skapades.</target>
+  <target>Ange om sessioner som skapas av detta steg ska bindas till nätverken där de skapades.</target>
 </trans-unit>
 <trans-unit id="s2555a1f20f3fd93e">
   <source>GeoIP binding</source>
@@ -6450,7 +6447,7 @@ returnera en lista för flera standardval.</target>
 <trans-unit id="s927398c400970760">
   <source>Write any data from the flow's context's 'prompt_data' to the currently pending user. If no user
         is pending, a new user is created, and data is written to them.</source>
-  <target>Skriv data från flödets kontext ”prompt_data” till den användare som väntar.
+  <target>Skriv data från flödets kontextvariabel ”prompt_data” till användaren som väntar på att behandlas.
 Om ingen användare väntar skapas en ny och data skrivs till den.</target>
 </trans-unit>
 <trans-unit id="sb379d861cbed0b47">
@@ -6543,7 +6540,7 @@ Om ingen användare väntar skapas en ny och data skrivs till den.</target>
 </trans-unit>
 <trans-unit id="seb0805249661d15b">
   <source>Returns the error message and a similar challenge to the executor</source>
-  <target>Returnerar felmeddelandet och en liknande utmaning till flödesköraren</target>
+  <target>Returnerar felmeddelandet och en liknande utmaning till flödesköraren.</target>
 </trans-unit>
 <trans-unit id="sd891d8463d0ebace">
   <source>Restarts the flow from the beginning</source>
@@ -6555,7 +6552,7 @@ Om ingen användare väntar skapas en ny och data skrivs till den.</target>
 </trans-unit>
 <trans-unit id="sbc88fb27a4c3b894">
   <source>Configure how the flow executor should handle an invalid response to a challenge given by this bound stage.</source>
-  <target>Konfigurera hur flödesköraren ska hantera ett ogiltigt svar på en utmaning från detta bundna steg.</target>
+  <target>Ange hur flödesköraren ska hantera ett ogiltigt svar på en utmaning från det här bundna steget.</target>
 </trans-unit>
 <trans-unit id="s71633a67e0d7c0e4">
   <source>Successfully imported device.</source>
@@ -6563,7 +6560,7 @@ Om ingen användare väntar skapas en ny och data skrivs till den.</target>
 </trans-unit>
 <trans-unit id="s7d61705dfb120d7b">
   <source>The user in authentik this device will be assigned to.</source>
-  <target>Användaren i authentik som enheten ska tilldelas</target>
+  <target>Användaren i authentik som den här enheten ska tilldelas.</target>
 </trans-unit>
 <trans-unit id="s5eaf1d304e03ed4b">
   <source>Duo User ID</source>
@@ -6627,7 +6624,7 @@ Om ingen användare väntar skapas en ny och data skrivs till den.</target>
 </trans-unit>
 <trans-unit id="sb25d9afe10941425">
   <source>Decides what this Flow is used for. For example, the Authentication flow is redirect to when an un-authenticated user visits authentik.</source>
-  <target>Avgör vad flödet används till. Exempelvis omdirigeras en oautentiserad användare till autentiseringsflödet när den besöker authentik.</target>
+  <target>Avgör vad flödet används till. En användare som inte är autentiserad och besöker authentik omdirigeras till exempel till autentiseringsflödet.</target>
 </trans-unit>
 <trans-unit id="sb36e4c05244278c1">
   <source>No requirement</source>
@@ -6715,7 +6712,7 @@ Om ingen användare väntar skapas en ny och data skrivs till den.</target>
 </trans-unit>
 <trans-unit id="s5d90aeadfcb34286">
   <source>Execute "<x id="0" equiv-text="${item.name}"/>"</source>
-  <target>Kör "<x id="0" equiv-text="${item.name}"/>"</target>
+  <target>Kör &quot;<x id="0" equiv-text="${item.name}"/>&quot;</target>
 </trans-unit>
 <trans-unit id="sc4fdeccf14be5378">
   <source>Execute</source>
@@ -6723,7 +6720,7 @@ Om ingen användare väntar skapas en ny och data skrivs till den.</target>
 </trans-unit>
 <trans-unit id="saa25eac2952d918d">
   <source>Export "<x id="0" equiv-text="${item.name}"/>"</source>
-  <target>Exportera "<x id="0" equiv-text="${item.name}"/>"</target>
+  <target>Exportera &quot;<x id="0" equiv-text="${item.name}"/>&quot;</target>
 </trans-unit>
 <trans-unit id="s293aa6a6446fb153">
   <source>Export</source>
@@ -6735,7 +6732,7 @@ Om ingen användare väntar skapas en ny och data skrivs till den.</target>
 </trans-unit>
 <trans-unit id="s59572c1be31a812e">
   <source>Failed to delete flow cache</source>
-  <target>Kunde inte ta bort flödescachen</target>
+  <target>Det gick inte att tömma flödescachen</target>
 </trans-unit>
 <trans-unit id="sa2b727168b090d34">
   <source>Clear Flow cache</source>
@@ -6781,7 +6778,7 @@ Då utvärderas alla flöden på nytt vid nästa användning.</target>
 </trans-unit>
 <trans-unit id="s61e5043203e94d0a">
   <source>Execute "<x id="0" equiv-text="${this.flow.name}"/>" normally</source>
-  <target>Kör "<x id="0" equiv-text="${this.flow.name}"/>" normalt</target>
+  <target>Kör ”<x id="0" equiv-text="${this.flow.name}"/>” normalt</target>
 </trans-unit>
 <trans-unit id="s9ff3121d30f88d52">
   <source>Normal</source>
@@ -6789,7 +6786,7 @@ Då utvärderas alla flöden på nytt vid nästa användning.</target>
 </trans-unit>
 <trans-unit id="s02eb960c270a837e">
   <source>Execute "<x id="0" equiv-text="${this.flow.name}"/>" as current user</source>
-  <target>Kör "<x id="0" equiv-text="${this.flow.name}"/>" som aktuell användare</target>
+  <target>Kör ”<x id="0" equiv-text="${this.flow.name}"/>” som aktuell användare</target>
 </trans-unit>
 <trans-unit id="saf579a36a54c92e1">
   <source>Current user</source>
@@ -6797,7 +6794,7 @@ Då utvärderas alla flöden på nytt vid nästa användning.</target>
 </trans-unit>
 <trans-unit id="sd149e44e50455923">
   <source>Execute "<x id="0" equiv-text="${this.flow.name}"/>" with inspector</source>
-  <target>Kör "<x id="0" equiv-text="${this.flow.name}"/>" med inspektör</target>
+  <target>Kör &quot;<x id="0" equiv-text="${this.flow.name}"/>&quot; med inspektör</target>
 </trans-unit>
 <trans-unit id="s45c530a48bcf74ad">
   <source>Use inspector</source>
@@ -6873,11 +6870,11 @@ Då utvärderas alla flöden på nytt vid nästa användning.</target>
 </trans-unit>
 <trans-unit id="s04fbc36687266544">
   <source>Webhook Body Mapping</source>
-  <target>Mappning av webhook-brödtext</target>
+  <target>Mappning av webhookens meddelandetext</target>
 </trans-unit>
 <trans-unit id="s149fd588c9f4b891">
   <source>Webhook Header Mapping</source>
-  <target>Mappning av webhookhuvud</target>
+  <target>Mappning av webhookens HTTP-huvud</target>
 </trans-unit>
 <trans-unit id="sf1fc82d7ae3f4d81">
   <source>Email Subject Prefix</source>
@@ -6893,7 +6890,7 @@ Då utvärderas alla flöden på nytt vid nästa användning.</target>
 </trans-unit>
 <trans-unit id="s57072ffb92b6c9c8">
   <source>Define how notifications are sent to users, like Email or Webhook.</source>
-  <target>Definiera hur notifieringar skickas till användare, till exempel via e-post eller webhook.</target>
+  <target>Ange hur aviseringar skickas till användare, till exempel via e-post eller webhook.</target>
 </trans-unit>
 <trans-unit id="s0a39e4f61ccafacb">
   <source>Successfully updated rule.</source>
@@ -6913,15 +6910,15 @@ Då utvärderas alla flöden på nytt vid nästa användning.</target>
 </trans-unit>
 <trans-unit id="sffa171e11d4ae513">
   <source>Transports</source>
-  <target>Transporter</target>
+  <target>Transportkanaler</target>
 </trans-unit>
 <trans-unit id="s26733a6289ca6f1a">
   <source>Available Transports</source>
-  <target>Tillgängliga transporter</target>
+  <target>Tillgängliga transportkanaler</target>
 </trans-unit>
 <trans-unit id="sa65f772cfc5aa67e">
   <source>Selected Transports</source>
-  <target>Valda transporter</target>
+  <target>Valda transportkanaler</target>
 </trans-unit>
 <trans-unit id="scd0cfe87af6f2ff2">
   <source>Severity</source>
@@ -6933,7 +6930,7 @@ Då utvärderas alla flöden på nytt vid nästa användning.</target>
 </trans-unit>
 <trans-unit id="s107bf77afb93c9b8">
   <source>Send notifications whenever a specific Event is created and matched by policies.</source>
-  <target>Skicka notifieringar när en viss händelse skapas och matchas av policyer.</target>
+  <target>Skicka aviseringar när en viss händelse skapas och matchas av policyer.</target>
 </trans-unit>
 <trans-unit id="sf3f9a0feaf083207">
   <source>Sent to group</source>
@@ -6985,11 +6982,11 @@ Då utvärderas alla flöden på nytt vid nästa användning.</target>
 </trans-unit>
 <trans-unit id="scb76a63c68b0d81f">
   <source>Available Applications</source>
-  <target>Tillgängliga applikationer</target>
+  <target>Tillgängliga program</target>
 </trans-unit>
 <trans-unit id="sd176021da2ea0fe3">
   <source>Selected Applications</source>
-  <target>Valda applikationer</target>
+  <target>Valda program</target>
 </trans-unit>
 <trans-unit id="sf9b1c0661a02d9f9">
   <source>Configuration</source>
@@ -7005,7 +7002,7 @@ Då utvärderas alla flöden på nytt vid nästa användning.</target>
 </trans-unit>
 <trans-unit id="saa8939ac88a76f98">
   <source>Last seen</source>
-  <target>Senast sedd</target>
+  <target>Senast observerad</target>
 </trans-unit>
 <trans-unit id="s1ac2653a6492b435">
   <source><x id="0" equiv-text="${outdated.version}"/>, should be <x id="1" equiv-text="${outdated.versionShould}"/></source>
@@ -7025,7 +7022,7 @@ Då utvärderas alla flöden på nytt vid nästa användning.</target>
 </trans-unit>
 <trans-unit id="s8802553bc57617ee">
   <source>Outposts are deployments of authentik components to support different environments and protocols, like reverse proxies.</source>
-  <target>Utposter är distributioner av authentik-komponenter som stöder olika miljöer och protokoll, till exempel omvända proxyservrar.</target>
+  <target>Utposter är driftsättningar av authentik-komponenter som stöder olika miljöer och protokoll, till exempel som omvända proxyservrar.</target>
 </trans-unit>
 <trans-unit id="s84d7d6ebbedcb586">
   <source>Health and Version</source>
@@ -7077,7 +7074,7 @@ Docker-demon, <x id="2" equiv-text="&lt;code&gt;"/>ssh://<x id="3" equiv-text="&
 </trans-unit>
 <trans-unit id="s2f58bb9905d2b76f">
   <source>Certificate/Key used for authentication. Can be left empty for no authentication.</source>
-  <target>Certifikat/nyckel som används för autentisering. Kan lämnas tomt om ingen autentisering ska användas.</target>
+  <target>Certifikat eller nyckel som används för autentisering. Lämna tomt om ingen autentisering ska användas.</target>
 </trans-unit>
 <trans-unit id="s8b33660e2ed7212c">
   <source>When connecting via SSH, this keypair is used for authentication.</source>
@@ -7245,7 +7242,7 @@ Docker-demon, <x id="2" equiv-text="&lt;code&gt;"/>ssh://<x id="3" equiv-text="&
 </trans-unit>
 <trans-unit id="s653f257c9c2d4dc5">
   <source>The email address, md5 hashed</source>
-  <target>E-postadressen, MD5-hashad</target>
+  <target>E-postadressen, hashad med MD5</target>
 </trans-unit>
 <trans-unit id="s9c9183cd80916b4f">
   <source>The user's UPN, if set (otherwise an empty string)</source>
@@ -7303,7 +7300,7 @@ används i stället en genererad profilbild.</target>
 </trans-unit>
 <trans-unit id="s2536ac8d32d2e63f">
   <source>Duration after which events will be deleted from the database.</source>
-  <target>Tid efter vilken händelser tas bort från databasen.</target>
+  <target>Tid innan händelser tas bort från databasen.</target>
 </trans-unit>
 <trans-unit id="h3ac79dc5cc553329">
   <source>When using an external logging solution for archiving, this can be
@@ -7373,11 +7370,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="se5c9ffc025fdf61d">
   <source>Default token length</source>
-  <target>Standardlängd på token</target>
+  <target>Standardlängd för token</target>
 </trans-unit>
 <trans-unit id="sa6b2c110466d1754">
   <source>Default length of generated tokens</source>
-  <target>Standardlängd på genererade token</target>
+  <target>Standardlängd för genererade token</target>
 </trans-unit>
 <trans-unit id="s2de7890b100c4f4c">
   <source>Flags</source>
@@ -7425,11 +7422,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sfae395b94a5a0040">
   <source>Blueprint</source>
-  <target>Ritning</target>
+  <target>Konfigurationsmall</target>
 </trans-unit>
 <trans-unit id="s7e1342d37124b65b">
   <source>Configure the blueprint context, used for templating.</source>
-  <target>Konfigurera ritningskontexten som används för mallhantering.</target>
+  <target>Konfigurera mallens kontext, som används vid mallhantering.</target>
 </trans-unit>
 <trans-unit id="s6ec8c9d11310300a">
   <source>Orphaned</source>
@@ -7437,7 +7434,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="saab79cd956ee56a9">
   <source>Blueprints</source>
-  <target>Ritningar</target>
+  <target>Konfigurationsmallar</target>
 </trans-unit>
 <trans-unit id="s6835db03209b4f94">
   <source>Automate and template configuration within authentik.</source>
@@ -7473,7 +7470,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sd923f95605fed7b2">
   <source>Expired</source>
-  <target>Utgången</target>
+  <target>Har löpt ut</target>
 </trans-unit>
 <trans-unit id="s86959994f28077dc">
   <source>Expiring soon</source>
@@ -7513,11 +7510,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sd22bd01bdf28c548">
   <source>Cumulative license expiry</source>
-  <target>Sammanlagt licensslut</target>
+  <target>Samlat utgångsdatum för licenserna</target>
 </trans-unit>
 <trans-unit id="sc62e587718608e85">
   <source>No expiry</source>
-  <target>Ingen utgångstid</target>
+  <target>Upphör inte att gälla</target>
 </trans-unit>
 <trans-unit id="s0dd031b58ed4017c">
   <source>Internal: <x id="0" equiv-text="${item.internalUsers}"/></source>
@@ -7557,7 +7554,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s3fe3ff490adaaa63">
   <source>Build</source>
-  <target>Byggversion</target>
+  <target>Bygge</target>
 </trans-unit>
 <trans-unit id="s42aea5c6d3d1fce7">
   <source>Python version</source>
@@ -7585,7 +7582,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s0393ac07cf8a3097">
   <source>Endpoint Devices</source>
-  <target>Slutpunktsenheter</target>
+  <target>Enheter på slutpunkter</target>
 </trans-unit>
 <trans-unit id="s4f1ad6b48a5df506">
   <source>Logs</source>
@@ -7637,7 +7634,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s6ee52309e586eb18">
   <source>This authentik instance uses a Non-production license.</source>
-  <target>Den här authentik-instansen använder en licens för en miljö som inte är i produktion.</target>
+  <target>Den här authentik-instansen använder en licens för en icke-produktionsmiljö.</target>
 </trans-unit>
 <trans-unit id="s1381314790b50b1f">
   <source>A newer version (<x id="0" equiv-text="${this.version.versionCurrent}"/>) of the UI is available.</source>
@@ -7673,11 +7670,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s61ffea061fae0af4">
   <source>No notifications found.</source>
-  <target>Inga notifieringar hittades.</target>
+  <target>Inga aviseringar hittades.</target>
 </trans-unit>
 <trans-unit id="scf8d5cdc8b434982">
   <source>You don't have any notifications currently.</source>
-  <target>Du har inga notifieringar just nu.</target>
+  <target>Du har inga aviseringar just nu.</target>
 </trans-unit>
 <trans-unit id="s5be3c6d61cd9182f">
   <source>Notifications</source>
@@ -7713,7 +7710,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sd766cdc29b25ff95">
   <source>Authenticating with Apple...</source>
-  <target>Autentiserar med Apple ...</target>
+  <target>Autentiserar med Apple …</target>
 </trans-unit>
 <trans-unit id="s2c8189544e3ea679">
   <source>Retry</source>
@@ -7721,11 +7718,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s420d2cdedcaf8cd0">
   <source>Authenticating with Plex...</source>
-  <target>Autentiserar med Plex ...</target>
+  <target>Autentiserar med Plex …</target>
 </trans-unit>
 <trans-unit id="s2ddbebcb8a49b005">
   <source>Waiting for authentication...</source>
-  <target>Väntar på autentisering ...</target>
+  <target>Väntar på autentisering …</target>
 </trans-unit>
 <trans-unit id="sb15fe7b9d09bb419">
   <source>If no Plex popup opens, click the button below.</source>
@@ -7737,7 +7734,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sf376ae7e9ef41c1a">
   <source>Authenticating with Telegram...</source>
-  <target>Autentiserar med Telegram ...</target>
+  <target>Autentiserar med Telegram …</target>
 </trans-unit>
 <trans-unit id="s76ea993fdc8503d8">
   <source>Click the button below to start.</source>
@@ -7781,7 +7778,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sbea3c1e4f2fd623d">
   <source>Stage kind</source>
-  <target>Stegtyp</target>
+  <target>Stegslag</target>
 </trans-unit>
 <trans-unit id="s2bc8aa1740d3da34">
   <source>Stage object</source>
@@ -7873,7 +7870,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s53dddf1733e26c98">
   <source>Login sources</source>
-  <target>Inloggningskällor</target>
+  <target>Källor för inloggning</target>
 </trans-unit>
 <trans-unit id="s85366fac18679f28">
   <source>Forgot password?</source>
@@ -7881,15 +7878,15 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s14c552fb0a4c0186">
   <source>Application requires following permissions:</source>
-  <target>Applikationen kräver följande behörigheter:</target>
+  <target>Programmet kräver följande behörigheter:</target>
 </trans-unit>
 <trans-unit id="s7073489bb01b3c24">
   <source>Application already has access to the following permissions:</source>
-  <target>Applikationen har redan åtkomst till följande behörigheter:</target>
+  <target>Programmet har redan åtkomst till följande behörigheter:</target>
 </trans-unit>
 <trans-unit id="s98dc556f8bf707dc">
   <source>Application requires following new permissions:</source>
-  <target>Applikationen kräver följande nya behörigheter:</target>
+  <target>Programmet kräver följande nya behörigheter:</target>
 </trans-unit>
 <trans-unit id="s06bfe45ffef2cf60">
   <source>Stage name: <x id="0" equiv-text="${this.challenge?.name}"/></source>
@@ -7925,19 +7922,19 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s95474cc8c73dd9c0">
   <source>Type your TOTP code...</source>
-  <target>Ange din TOTP-kod ...</target>
+  <target>Ange din TOTP-kod …</target>
 </trans-unit>
 <trans-unit id="s168d0c138b63286d">
   <source>Type your time-based one-time password code.</source>
-  <target>Ange ditt tidsbaserade engångslösenord.</target>
+  <target>Ange din tidsbaserade engångskod.</target>
 </trans-unit>
 <trans-unit id="sc2ec367e3108fe65">
   <source>Duo activation QR code</source>
-  <target>Duo-aktiverings-QR-kod</target>
+  <target>QR-kod för Duo-aktivering</target>
 </trans-unit>
 <trans-unit id="sc5668cb23167e9bb">
   <source>Alternatively, if your current device has Duo installed, click on this link:</source>
-  <target>Om Duo redan är installerat på din aktuella enhet kan du alternativt klicka på länken:</target>
+  <target>Om Duo är installerat på enheten kan du i stället klicka på länken:</target>
 </trans-unit>
 <trans-unit id="s721d94ae700b5dfd">
   <source>Duo activation</source>
@@ -8149,7 +8146,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sc92905d14a9421f3">
   <source>Idle</source>
-  <target>Vilande</target>
+  <target>Inaktiv</target>
 </trans-unit>
 <trans-unit id="s4b052cb287d81da7">
   <source>Connecting</source>
@@ -8185,15 +8182,15 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s7ea73e0b3b45e385">
   <source>application</source>
-  <target>applikation</target>
+  <target>program</target>
 </trans-unit>
 <trans-unit id="s33b2f30214a2e99d">
   <source>Actions for "<x id="0" equiv-text="${applicationName}"/>"</source>
-  <target>Åtgärder för "<x id="0" equiv-text="${applicationName}"/>"</target>
+  <target>Åtgärder för &quot;<x id="0" equiv-text="${applicationName}"/>&quot;</target>
 </trans-unit>
 <trans-unit id="sfa660d9e563c346f">
   <source>Edit application...</source>
-  <target>Redigera applikation ...</target>
+  <target>Redigera program …</target>
 </trans-unit>
 <trans-unit id="s3fb39fc45e840f78">
   <source>Refer to documentation</source>
@@ -8201,11 +8198,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sc741dfb09d3395f0">
   <source>No Applications available.</source>
-  <target>Inga applikationer är tillgängliga.</target>
+  <target>Inga program är tillgängliga.</target>
 </trans-unit>
 <trans-unit id="sf34026321b35315c">
   <source>Either no applications are defined, or you don’t have access to any.</source>
-  <target>Antingen är inga applikationer definierade eller så har du inte åtkomst till någon.</target>
+  <target>Antingen är inga program definierade eller så har du inte åtkomst till något.</target>
 </trans-unit>
 <trans-unit id="s45915ee0293ce5d4">
   <source>Ungrouped</source>
@@ -8213,7 +8210,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s65b433c52c2ad8eb">
   <source>Search for an application by name...</source>
-  <target>Sök efter en applikation med namn …</target>
+  <target>Sök efter ett program med namn …</target>
 </trans-unit>
 <trans-unit id="s4facec1106c91cf9">
   <source>Search returned no results.</source>
@@ -8221,11 +8218,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s91cfe4fac0957ee7">
   <source>Application list</source>
-  <target>Applikationslista</target>
+  <target>Programlista</target>
 </trans-unit>
 <trans-unit id="sf609e15e71559cd2">
   <source>Failed to fetch applications.</source>
-  <target>Kunde inte hämta applikationer.</target>
+  <target>Det gick inte att hämta program.</target>
 </trans-unit>
 <trans-unit id="s06c92148da82be0d">
   <source>Change your password</source>
@@ -8285,7 +8282,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sd1031bddc66dc495">
   <source>Connect your user account to the services listed below, to allow you to login using the service instead of traditional credentials.</source>
-  <target>Anslut ditt användarkonto till tjänsterna nedan så att du kan logga in med tjänsten i stället för med vanliga inloggningsuppgifter.</target>
+  <target>Anslut ditt användarkonto till tjänsterna nedan så att du kan logga in med en tjänst i stället för med vanliga inloggningsuppgifter.</target>
 </trans-unit>
 <trans-unit id="s5599c62bb78c631f">
   <source>Admin interface</source>
@@ -8326,7 +8323,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s306dd51d3be07bc7">
   <source>Device compliance settings</source>
-  <target>Inställningar för enhetsefterlevnad</target>
+  <target>Inställningar för kontroll av enheters efterlevnad</target>
 </trans-unit>
 <trans-unit id="sc2966702517b7af5">
   <source>Challenge certificate</source>
@@ -8398,7 +8395,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s5fca9f7853a54584">
   <source>Cache duration for ServiceProviderConfig responses. Set minutes=0 to disable caching.</source>
-  <target>Cachetid för ServiceProviderConfig-svar. Ange minutes=0 för att inaktivera cachelagring.</target>
+  <target>Giltighetstid för cachning av ServiceProviderConfig-svar. Ange minutes=0 för att inaktivera cachningen.</target>
 </trans-unit>
 <trans-unit id="s89a2859207d766fe">
   <source>JWTs signed by the selected providers can be used to authenticate to devices.</source>
@@ -8426,7 +8423,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s66fe9ce730db1f7b">
   <source>Maximum allowed score to allow continuing. Set to -1 to disable upper bound checking.</source>
-  <target>Högsta tillåtna poäng för att tillåta fortsättning. Ange -1 för att inaktivera kontroll av övre gräns.</target>
+  <target>Högsta tillåtna poäng för att fortsätta. Ange -1 för att inaktivera kontrollen av den övre gränsen.</target>
 </trans-unit>
 <trans-unit id="s1f412e69817ebb7f">
   <source>Error on Invalid Score</source>
@@ -8486,7 +8483,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sa84d68ec57e21b0f">
   <source>Permissions on this object</source>
-  <target>Rättigheter för detta objekt</target>
+  <target>Behörigheter för detta objekt</target>
 </trans-unit>
 <trans-unit id="s4d83e4891c19ff14">
   <source>Permissions assigned to this role affecting specific object instances.</source>
@@ -8518,7 +8515,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s31dc80daa773a5dc">
   <source>User created and added to role <x id="0" equiv-text="${this.targetRole.name}"/></source>
-  <target>Användaren skapades och lades till i rollen <x id="0" equiv-text="${this.targetRole.name}"/></target>
+  <target>Användaren skapades och tilldelades rollen <x id="0" equiv-text="${this.targetRole.name}"/></target>
 </trans-unit>
 <trans-unit id="sd1d84a93a9a8dd44">
   <source>User created.</source>
@@ -8578,7 +8575,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s1af2337b6d11d4c6">
   <source>Data export ready</source>
-  <target>Dataexport klar</target>
+  <target>Dataexporten är klar</target>
 </trans-unit>
 <trans-unit id="sd0fcaa6952729a9a">
   <source>Data Exports</source>
@@ -8610,7 +8607,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s694b2e2c53d2d85d">
   <source>Query parameters</source>
-  <target>Frågesträngsparametrar</target>
+  <target>Frågeparametrar</target>
 </trans-unit>
 <trans-unit id="s145aca905bbc68a4">
   <source>SAML metadata XML file to import provider settings from.</source>
@@ -8630,7 +8627,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sba0b0ee7c8b8f04a">
   <source>Outgoing syncs will be triggered immediately for each object that is updated. This can create many background tasks and is therefore not recommended</source>
-  <target>Utgående synkroniseringar utlöses omedelbart för varje objekt som uppdateras. Det kan skapa många bakgrundsjobb och rekommenderas därför inte.</target>
+  <target>Utgående synkroniseringar utlöses omedelbart för varje objekt som uppdateras. Det kan skapa många bakgrundsuppgifter och rekommenderas därför inte.</target>
 </trans-unit>
 <trans-unit id="sd3dfc2a1c3647e77">
   <source>Deferred until end</source>
@@ -8642,7 +8639,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s0c476074a4fc4d95">
   <source>Outgoing sync trigger mode</source>
-  <target>Utlösarläge för utgående synkronisering</target>
+  <target>Läge för utlösning av utgående synkronisering</target>
 </trans-unit>
 <trans-unit id="s4bb6f209647072f4">
   <source>Successfully connected source</source>
@@ -8650,7 +8647,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sf3ad0b5ebe730780">
   <source>Failed to connect source: <x id="0" equiv-text="${pluckErrorDetail(parsedError)}"/></source>
-  <target>Kunde inte ansluta källa: <x id="0" equiv-text="${pluckErrorDetail(parsedError)}"/></target>
+  <target>Det gick inte att ansluta källan: <x id="0" equiv-text="${pluckErrorDetail(parsedError)}"/></target>
 </trans-unit>
 <trans-unit id="sed44880a52f72a08">
   <source>Passkey settings</source>
@@ -8770,19 +8767,19 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s6cbf6cd401ea3336">
   <source>Type a connector name...</source>
-  <target>Ange ett anslutningsnamn ...</target>
+  <target>Ange ett anslutningsnamn …</target>
 </trans-unit>
 <trans-unit id="s04be2edfb0d2218a">
   <source>Type a name for the token...</source>
-  <target>Ange ett namn för token ...</target>
+  <target>Ange ett namn för tokenen …</target>
 </trans-unit>
 <trans-unit id="s5a7055a44dc83b1e">
   <source>Type a unique identifier...</source>
-  <target>Ange en unik identifierare ...</target>
+  <target>Ange en unik identifierare …</target>
 </trans-unit>
 <trans-unit id="sdfe787aeeebbfbf1">
   <source>Type a token description...</source>
-  <target>Ange en tokenbeskrivning ...</target>
+  <target>Ange en beskrivning för tokenen …</target>
 </trans-unit>
 <trans-unit id="sd7c52e2ce408c542">
   <source>Integrations synced in the last 12 hours.</source>
@@ -8883,11 +8880,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="avatar.alt-text-for-user">
   <source>Avatar for <x id="0" equiv-text="${this.username}"/></source>
-  <target>Avatar för <x id="0" equiv-text="${this.username}"/></target>
+  <target>Profilbild för <x id="0" equiv-text="${this.username}"/></target>
 </trans-unit>
 <trans-unit id="avatar.alt-text">
   <source>User avatar</source>
-  <target>Användaravatar</target>
+  <target>Användarens profilbild</target>
 </trans-unit>
 <trans-unit id="flow.navigation.go-back">
   <source>Go back</source>
@@ -8905,7 +8902,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="user.library.search.type-to-filter-hint">
   <source>Type to filter applications</source>
-  <target>Skriv för att filtrera applikationer</target>
+  <target>Skriv för att filtrera program</target>
   <note from="lit-localize">Screen reader hint to inform the user they can filter the application list by typing</note>
 </trans-unit>
 <trans-unit id="user.library.search.enter-to-open-hint">
@@ -8937,7 +8934,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s5c5e74eabcb9eba1">
   <source>This will force the selected users to re-authenticate on all their devices.</source>
-  <target>Detta tvingar de valda användarna att autentisera på nytt på alla sina enheter.</target>
+  <target>De valda användarna måste då autentisera sig på nytt på alla sina enheter.</target>
 </trans-unit>
 <trans-unit id="scd909e0bc55fc548">
   <source>Security key</source>
@@ -8969,7 +8966,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sd5434d21a084c48f">
   <source>Fleet Server URL</source>
-  <target>URL till Fleet-server</target>
+  <target>URL till Fleet-servern</target>
 </trans-unit>
 <trans-unit id="s10320a36724d7e1a">
   <source>Fleet API Token</source>
@@ -8985,7 +8982,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s140417fe6bad13ab">
   <source>Map teams to device access group</source>
-  <target>Mappa team till åtkomstgrupp för enheter</target>
+  <target>Mappa team till åtkomstgrupper för enheter</target>
 </trans-unit>
 <trans-unit id="sa8383f7f7ff1a62e">
   <source>When enabled, Fleet teams will be mapped to Device access groups. Missing device access groups are automatically created. Devices assigned to a different group are not re-assigned</source>
@@ -9021,7 +9018,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sdd8bef43fcac336d">
   <source>The unique name used internally to identify the stage.</source>
-  <target>Det unika namn som används internt för att identifiera steget.</target>
+  <target>Det unika namnet som används internt för att identifiera steget.</target>
 </trans-unit>
 <trans-unit id="captcha.providers.recaptcha-v2">
   <source>Google reCAPTCHA v2</source>
@@ -9203,7 +9200,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="totp.config.clipboard.description">
   <source>Paste this URL into your authenticator app to set up a time-based one-time password.</source>
-  <target>Klistra in denna URL i din autentiseringsapp för att konfigurera ett tidsbaserat engångslösenord.</target>
+  <target>Klistra in den här URL:en i din autentiserarapp för att konfigurera ett tidsbaserat engångslösenord.</target>
 </trans-unit>
 <trans-unit id="totp.secret">
   <source>TOTP Secret</source>
@@ -9211,15 +9208,15 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="totp.secret.clipboard.description">
   <source>Paste this secret into your authenticator app to set up a time-based one-time password.</source>
-  <target>Klistra in denna hemlighet i din autentiseringsapp för att konfigurera ett tidsbaserat engångslösenord.</target>
+  <target>Klistra in den här hemligheten i din autentiserarapp för att konfigurera ett tidsbaserat engångslösenord.</target>
 </trans-unit>
 <trans-unit id="s2157b29f47940266">
   <source>Type a unique identifier for this token...</source>
-  <target>Ange en unik identifierare för denna token ...</target>
+  <target>Ange en unik identifierare för tokenen …</target>
 </trans-unit>
 <trans-unit id="s0950c703759a8746">
   <source>Type a description for this token...</source>
-  <target>Ange en beskrivning för denna token ...</target>
+  <target>Ange en beskrivning för tokenen …</target>
 </trans-unit>
 <trans-unit id="sd02d96c6930f31db">
   <source>Create App Password</source>
@@ -9263,7 +9260,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s8e5d1a84bd559a27">
   <source>Select an object...</source>
-  <target>Välj ett objekt ...</target>
+  <target>Välj ett objekt…</target>
 </trans-unit>
 <trans-unit id="s69e44328a5b45aa2">
   <source>Rule Name</source>
@@ -9287,7 +9284,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s48a53c24fbbc8444">
   <source>The duration of time before an open review is considered overdue.</source>
-  <target>Tidsperioden innan en öppen granskning anses försenad.</target>
+  <target>Tiden innan en öppen granskning anses vara försenad.</target>
 </trans-unit>
 <trans-unit id="s1b5d2f91633b74d6">
   <source>Reviewer groups</source>
@@ -9391,7 +9388,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s86316abdd9054708">
   <source>Type optional notes to include in this review...</source>
-  <target>Ange valfria anteckningar att inkludera i denna granskning ...</target>
+  <target>Ange eventuella anteckningar till granskningen …</target>
 </trans-unit>
 <trans-unit id="s2430fb91fa928ae0">
   <source>Open Reviews</source>
@@ -9462,7 +9459,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s59d168d966cecbaf">
   <source>Review attested</source>
-  <target>Granskning intygad</target>
+  <target>Granskning bestyrkt</target>
 </trans-unit>
 <trans-unit id="s5158b7f014cecefc">
   <source>Review completed</source>
@@ -9490,7 +9487,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s27c34847aec88ec6">
   <source>Failed to queue invitation emails: <x id="0" equiv-text="${error}"/></source>
-  <target>Kunde inte lägga inbjudningsmeddelandena i kö: <x id="0" equiv-text="${error}"/></target>
+  <target>Det gick inte att köa inbjudningsmeddelandena: <x id="0" equiv-text="${error}"/></target>
 </trans-unit>
 <trans-unit id="s8b97ea84af17c029">
   <source>Never</source>
@@ -9522,7 +9519,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s7c37f1acb9f97ea3">
   <source>Select the email template to use for sending invitations.</source>
-  <target>Välj den e-postmall som ska användas för att skicka inbjudningar.</target>
+  <target>Välj vilken e-postmall som ska användas för att skicka inbjudningar.</target>
 </trans-unit>
 <trans-unit id="sdd2ea73c24b40d5d">
   <source>Site footer</source>
@@ -9562,7 +9559,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="se9be959bed7985e2">
   <source>Keypair used to validate the certificate of the webhook endpoint. When not configured, the standard CA bundle is used.</source>
-  <target>Nyckelpar som används för att validera certifikatet för webhook-ändpunkten. När det inte har konfigurerats används standardpaketet med CA-certifikat.</target>
+  <target>Nyckelpar som används för att validera certifikatet för webhooks slutpunkt. Om inget anges används standardpaketet med CA-certifikat.</target>
 </trans-unit>
 <trans-unit id="s5b6d39d39a26028b">
   <source>Security key (e.g. YubiKey)</source>
@@ -9622,11 +9619,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s881c608e3be28a20">
   <source>An error occurred while creating the credential. Please try again.</source>
-  <target>Ett fel inträffade när inloggningsuppgiften skapades. Försök igen.</target>
+  <target>Ett fel inträffade när autentiseringsuppgiften skapades. Försök igen.</target>
 </trans-unit>
 <trans-unit id="sc0cb70cfd086d048">
   <source>Server validation of credential failed</source>
-  <target>Serverns validering av inloggningsuppgiften misslyckades</target>
+  <target>Serverns validering av autentiseringsuppgiften misslyckades</target>
 </trans-unit>
 <trans-unit id="s80490368baf07290">
   <source>Upon successful authentication, re-start authentication in other open tabs.</source>
@@ -9638,7 +9635,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sb02534c5edb664cc">
   <source>Create a new application...</source>
-  <target>Skapa en ny applikation ...</target>
+  <target>Skapa ett nytt program …</target>
 </trans-unit>
 <trans-unit id="s292c8dcdd327ec74">
   <source>Username or email address...</source>
@@ -9654,15 +9651,15 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s0cb0cee97f520223">
   <source>New Application</source>
-  <target>Ny applikation</target>
+  <target>Nytt program</target>
 </trans-unit>
 <trans-unit id="s41d4dd186ab1e7bc">
   <source>Opens the new application wizard, which will guide you through creating a new application with an existing provider.</source>
-  <target>Öppnar guiden för ny applikation, som vägleder dig när du skapar en ny applikation med en befintlig leverantör.</target>
+  <target>Öppnar guiden som hjälper dig att skapa ett nytt program med en befintlig leverantör.</target>
 </trans-unit>
 <trans-unit id="sf9c86f02a5609e71">
   <source>Opens the new application form, which will guide you through creating a new application with an existing provider.</source>
-  <target>Öppnar formuläret för ny applikation, som vägleder dig när du skapar en ny applikation med en befintlig leverantör.</target>
+  <target>Öppnar formuläret som hjälper dig att skapa ett nytt program med en befintlig leverantör.</target>
 </trans-unit>
 <trans-unit id="s7f1579146577efc4">
   <source>Clear Cache</source>
@@ -9674,7 +9671,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sdfe21d69a2da53f4">
   <source>e.g. my-application</source>
-  <target>t.ex. min-applikation</target>
+  <target>t.ex. mitt-program</target>
 </trans-unit>
 <trans-unit id="sfafe0cba4a679e37">
   <source>Select Groups</source>
@@ -9706,7 +9703,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s5d2f015311362871">
   <source>New Service Account...</source>
-  <target>Nytt tjänstkonto ...</target>
+  <target>Nytt tjänstekonto …</target>
 </trans-unit>
 <trans-unit id="s001ec7d4c24a3bdb">
   <source>Start Export</source>
@@ -9722,7 +9719,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s84f375c5cd7a9d00">
   <source>Type a name for this role...</source>
-  <target>Ange ett namn för denna roll ...</target>
+  <target>Ange ett namn för den här rollen …</target>
 </trans-unit>
 <trans-unit id="s7ed2bed74a846fd0">
   <source>This name will be used to identify the role within authentik.</source>
@@ -9980,7 +9977,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sce00b83d404f4037">
   <source>Successfully imported blueprint.</source>
-  <target>Ritningen importerades.</target>
+  <target>Mallen importerades.</target>
 </trans-unit>
 <trans-unit id="s8e2a8ba956a87d80">
   <source>File upload</source>
@@ -9988,7 +9985,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s82ad1b952d1637ec">
   <source>Warning: Blueprint files may contain objects such as users, policies and expression.</source>
-  <target>Varning: Ritningsfiler kan innehålla objekt som användare, policyer och uttryck.</target>
+  <target>Varning: Mallfiler kan innehålla objekt som användare, policyer och uttryck.</target>
 </trans-unit>
 <trans-unit id="sabe892a3d6cb0df0">
   <source>Force authentication</source>
@@ -10036,11 +10033,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s399592d27c549c96">
   <source>Valid redirect URIs after a successful authorization or invalidation flow. Also specify any origins here for Implicit flows. Use the type dropdown to designate URIs for authorization or post-logout redirection.</source>
-  <target>Giltiga omdirigerings-URI:er efter ett lyckat auktoriserings- eller ogiltigförklaringsflöde. Ange även eventuella ursprung här för implicita flöden. Använd typlistan för att ange URI:er för auktorisering eller omdirigering efter utloggning.</target>
+  <target>Giltiga omdirigerings-URI:er efter ett lyckat auktoriserings- eller ogiltigförklaringsflöde. Ange även eventuella ursprung här för implicita flöden. Välj typ i listrutan för att ange om URI:erna gäller auktorisering eller omdirigering efter utloggning.</target>
 </trans-unit>
 <trans-unit id="s272aa39ee16e3fe7">
   <source>If no explicit authorization redirect URIs are specified, the first successfully used authorization redirect URI will be saved.</source>
-  <target>Om inga explicita URI:er för omdirigering efter auktorisering anges sparas den första URI för omdirigering efter auktorisering som används framgångsrikt.</target>
+  <target>Om inga URI:er för omdirigering efter auktorisering anges sparas den första som används med framgång.</target>
 </trans-unit>
 <trans-unit id="s49cafb32ed1d0d2b">
   <source>Post Logout</source>
@@ -10056,7 +10053,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s0e54649b37607548">
   <source>Successfully connected user.</source>
-  <target>Användaren anslöts.</target>
+  <target>Källan kopplades till användaren.</target>
 </trans-unit>
 <trans-unit id="sf5c3def20e22e0ac">
   <source>The unique identifier of this object in LDAP, the value of the '<x id="0" equiv-text="${this.source?.objectUniquenessField}"/>' attribute.</source>
@@ -10096,15 +10093,15 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s16e5e5a4c64523c6">
   <source>Applications search</source>
-  <target>Sökning efter applikationer</target>
+  <target>Program­sökning</target>
 </trans-unit>
 <trans-unit id="sf8057578c1d38b31">
   <source>Search for application by name, group or provider...</source>
-  <target>Sök efter applikation efter namn, grupp eller leverantör ...</target>
+  <target>Sök efter program efter namn, grupp eller leverantör …</target>
 </trans-unit>
 <trans-unit id="sb18de48205b43ea1">
   <source>New Application options</source>
-  <target>Alternativ för ny applikation</target>
+  <target>Alternativ för nytt program</target>
 </trans-unit>
 <trans-unit id="sea74880d1b9b5d2e">
   <source>Select a <x id="0" equiv-text="${title}"/>...</source>
@@ -10112,7 +10109,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s6d46b842e227be57">
   <source>Application Details</source>
-  <target>Applikationsuppgifter</target>
+  <target>Programuppgifter</target>
 </trans-unit>
 <trans-unit id="sda5e30fff0fb8622">
   <source>Provider Details</source>
@@ -10120,19 +10117,19 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s39291e42ae3e80aa">
   <source>Flow Blueprint</source>
-  <target>Flödesritning</target>
+  <target>Flödesmall</target>
 </trans-unit>
 <trans-unit id="s5f5f444e1434f0bb">
   <source>Flow Blueprints</source>
-  <target>Flödesritningar</target>
+  <target>Flödesmallar</target>
 </trans-unit>
 <trans-unit id="sc1e7f77a6c720bcd">
   <source>Select a blueprint...</source>
-  <target>Välj en ritning ...</target>
+  <target>Välj en mall …</target>
 </trans-unit>
 <trans-unit id="sa8e7b3205641c888">
   <source>Search for a blueprint by name or path...</source>
-  <target>Sök efter en ritning efter namn eller sökväg ...</target>
+  <target>Sök efter en mall efter namn eller sökväg …</target>
 </trans-unit>
 <trans-unit id="s4d9f501d9e0474b1">
   <source>Type a name for this certificate...</source>
@@ -10176,15 +10173,15 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s77405bfeaefa5df7">
   <source>Endpoint Connector</source>
-  <target>Anslutning för klientenhet</target>
+  <target>Ändpunktsanslutning</target>
 </trans-unit>
 <trans-unit id="s9cb9d5c3536ce74c">
   <source>Endpoint Connectors</source>
-  <target>Anslutningar för klientenheter</target>
+  <target>Ändpunktsanslutningar</target>
 </trans-unit>
 <trans-unit id="s728b14f2c1fc517e">
   <source>Provide your Fleet API token...</source>
-  <target>Ange din Fleet API-token ...</target>
+  <target>Ange din Fleet API-token …</target>
 </trans-unit>
 <trans-unit id="s165414a623ee26dd">
   <source>Device Access Groups</source>
@@ -10192,11 +10189,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s01c5aed3727459af">
   <source>Search device groups by name...</source>
-  <target>Sök enhetsgrupper efter namn ...</target>
+  <target>Sök efter enhetsgrupper efter namn …</target>
 </trans-unit>
 <trans-unit id="s672828ee2d469660">
   <source>Search devices by name, OS, or group...</source>
-  <target>Sök enheter efter namn, operativsystem eller grupp ...</target>
+  <target>Sök efter enheter efter namn, operativsystem eller grupp …</target>
 </trans-unit>
 <trans-unit id="s6206abae11837d59">
   <source>Enterprise License</source>
@@ -10208,7 +10205,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s80966d6e3357ecac">
   <source>Search for a license by name...</source>
-  <target>Sök efter en licens efter namn ...</target>
+  <target>Sök efter en licens med namn …</target>
 </trans-unit>
 <trans-unit id="sa1c74b747fb31ef4">
   <source>Notification Rule</source>
@@ -10336,7 +10333,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s219823757f2e37a4">
   <source>Search for a reputation by identifier or IP...</source>
-  <target>Sök efter rykte med identifierare eller IP-adress ...</target>
+  <target>Sök efter rykte utifrån identifierare eller IP-adress …</target>
 </trans-unit>
 <trans-unit id="sc58c4b5e2d20ac26">
   <source>Property Mapping</source>
@@ -10392,11 +10389,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s1ead555caa1a2006">
   <source>UID Start Number</source>
-  <target>Startnummer för UID</target>
+  <target>Startvärde för UID</target>
 </trans-unit>
 <trans-unit id="s1756bb69542d9db4">
   <source>GID Start Number</source>
-  <target>Startnummer för GID</target>
+  <target>Startvärde för GID</target>
 </trans-unit>
 <trans-unit id="s8d85c6a707771cb6">
   <source>Authorization Flow</source>
@@ -10436,7 +10433,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s584808e53254531c">
   <source>Search for provider by name, type or assigned application...</source>
-  <target>Sök efter leverantör efter namn, typ eller tilldelad applikation ...</target>
+  <target>Sök efter leverantör efter namn, typ eller tilldelat program …</target>
 </trans-unit>
 <trans-unit id="sa6793a484bd8399b">
   <source>e.g. myserver.example.com, 10.0.0.1:22</source>
@@ -10444,19 +10441,19 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s7fb4ba3dfb89c749">
   <source>Initial Permission Name</source>
-  <target>Namn på ursprunglig behörighet</target>
+  <target>Namn på inledande behörighet</target>
 </trans-unit>
 <trans-unit id="s3652c81a5ffc1615">
   <source>Type a name for these initial permissions...</source>
-  <target>Ange ett namn för dessa ursprungliga behörigheter ...</target>
+  <target>Ange ett namn för dessa inledande behörigheter …</target>
 </trans-unit>
 <trans-unit id="s6bc2e91a41be13ec">
   <source>Search for initial permissions by name...</source>
-  <target>Sök efter ursprungliga behörigheter efter namn ...</target>
+  <target>Sök efter inledande behörigheter med namn …</target>
 </trans-unit>
 <trans-unit id="sd54afd99dfe64651">
   <source>Create an initial permission to get started.</source>
-  <target>Skapa en ursprunglig behörighet för att komma igång.</target>
+  <target>Skapa en inledande behörighet för att komma igång.</target>
 </trans-unit>
 <trans-unit id="s32a0d2b9937d43b7">
   <source>Role Object Permission</source>
@@ -10468,11 +10465,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="se84477a0cb9d8781">
   <source>Object Permission</source>
-  <target>Objekträttighet</target>
+  <target>Objektbehörighet</target>
 </trans-unit>
 <trans-unit id="s49df3839fcae0036">
   <source>Object Permissions</source>
-  <target>Objekträttigheter</target>
+  <target>Objektbehörigheter</target>
 </trans-unit>
 <trans-unit id="s8b0432eecbd8b034">
   <source>Update</source>
@@ -10548,7 +10545,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s54393bfa280ea55b">
   <source>Prompt</source>
-  <target>Prompt</target>
+  <target>Fråga</target>
 </trans-unit>
 <trans-unit id="s8aeb9bdd78a93bda">
   <source>Search for a prompt by name, field or type...</source>
@@ -10572,7 +10569,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s92ac22a1f991b620">
   <source>Type a username for the service account...</source>
-  <target>Ange ett användarnamn för tjänstkontot ...</target>
+  <target>Ange ett användarnamn för tjänstekontot …</target>
 </trans-unit>
 <trans-unit id="sb80ecfb61d2fecc3">
   <source>Internal User</source>
@@ -10640,11 +10637,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="permissions.modal-invoker.named">
   <source>Open "<x id="0" equiv-text="${itemName}"/>" permissions</source>
-  <target>Öppna rättigheter för ”<x id="0" equiv-text="${itemName}"/>”</target>
+  <target>Öppna behörigheter för ”<x id="0" equiv-text="${itemName}"/>”</target>
 </trans-unit>
 <trans-unit id="permissions.modal-invoker">
   <source>Open permissions</source>
-  <target>Öppna rättigheter</target>
+  <target>Öppna behörigheter</target>
 </trans-unit>
 <trans-unit id="s3741f519c32ac391">
   <source>New</source>
@@ -10707,7 +10704,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sc74b7675f65c3e23">
   <source>Query</source>
-  <target>Fråga</target>
+  <target>Sökfråga</target>
 </trans-unit>
 <trans-unit id="s6e8a8fbb24dfafb6">
   <source>Event query using the AKQL syntax.</source>
@@ -10751,11 +10748,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="se1f93749f9f86133">
   <source>Select one or more permissions...</source>
-  <target>Välj en eller flera rättigheter ...</target>
+  <target>Välj en eller flera behörigheter …</target>
 </trans-unit>
 <trans-unit id="s4607a8246d0d6265">
   <source>Avatar for <x id="0" equiv-text="${displayName}"/></source>
-  <target>Avatar för <x id="0" equiv-text="${displayName}"/></target>
+  <target>Profilbild för <x id="0" equiv-text="${displayName}"/></target>
 </trans-unit>
 <trans-unit id="sae2df5261700b49f">
   <source>Username: <x id="0" equiv-text="${item.username}"/></source>
@@ -10779,7 +10776,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sea431948ed259f17">
   <source>Bind Existing...</source>
-  <target>Bind befintlig ...</target>
+  <target>Bind befintligt objekt …</target>
 </trans-unit>
 <trans-unit id="s6cd8c9a536fe9778">
   <source>Select a type to bind an existing object instead of creating a new one.</source>
@@ -10891,7 +10888,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="usedBy.description">
   <source>List of objects that are associated with this <x id="0" equiv-text="${verboseName}"/>.</source>
-  <target>Lista över objekt som är kopplade till denna <x id="0" equiv-text="${verboseName}"/>.</target>
+  <target>Lista över objekt som är kopplade till <x id="0" equiv-text="${verboseName}"/>.</target>
 </trans-unit>
 <trans-unit id="s2f93abbfddb3830d">
   <source>Object Name</source>
@@ -10956,11 +10953,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sccb6f4a3d1fb9434">
   <source>Grant Types</source>
-  <target>Grant-typer</target>
+  <target>Auktoriseringstyper</target>
 </trans-unit>
 <trans-unit id="s89c63fb4a8cb6d2b">
   <source>Grant types this provider may use.</source>
-  <target>Grant-typer som leverantören får använda.</target>
+  <target>Auktoriseringstyper som leverantören får använda.</target>
 </trans-unit>
 <trans-unit id="s86a9472dc09ecf48">
   <source>vCenter</source>
@@ -10976,7 +10973,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sf7aba95a8c43b7b1">
   <source>Sets a custom EntityID/Issuer to override the authentik generated default.</source>
-  <target>Anger en anpassad EntityID/utfärdare som åsidosätter standardvärdet som genererats av authentik.</target>
+  <target>Anger ett anpassat EntityID eller en utfärdare som ersätter standardvärdet från authentik.</target>
 </trans-unit>
 <trans-unit id="sa3a27a128ad87f31">
   <source>Passwords</source>
@@ -11081,7 +11078,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sdd3dfdd51bfbcd21">
   <source>Self-service completion</source>
-  <target>Slutförande av självbetjäning</target>
+  <target>Slutförande vid självbetjäning</target>
 </trans-unit>
 <trans-unit id="s0ef55fed99322c71">
   <source>Configure what happens after a user locks their own account. Since all sessions are deleted, the user cannot continue in the current flow and will be redirected to a separate completion flow.</source>
@@ -11093,7 +11090,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sf8f0cfd7ce5e081a">
   <source>Select a completion flow...</source>
-  <target>Välj ett slutförandeflöde ...</target>
+  <target>Välj ett slutförandeflöde …</target>
 </trans-unit>
 <trans-unit id="s7f8967e8077f2734">
   <source>Flow to redirect users to after self-service lockdown. This flow must not require authentication since the user's session is deleted.</source>
@@ -11109,7 +11106,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sa50b13d36ee4f763">
   <source>Alert (Danger): Static alert box with danger styling</source>
-  <target>Fara: statisk varningsruta med faromarkering</target>
+  <target>Fara: statisk varningsruta för fara</target>
 </trans-unit>
 <trans-unit id="s1c23a9eed1a415df">
   <source>Warning: You are about to delete user <x id="0" equiv-text="${shouldShowWarning.username}"/>, but you are currently logged in as this user. Proceed at your own risk.</source>
@@ -11133,7 +11130,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s7abbf11fd03b3c12">
   <source>Bind existing group/user</source>
-  <target>Bind befintlig grupp/användare</target>
+  <target>Bind befintlig grupp eller användare</target>
 </trans-unit>
 <trans-unit id="s33bfd42437266a1f">
   <source>Leave empty to skip certificate validation, or select a certificate/keypair containing the LDAP server CA chain to validate the remote certificate.</source>
@@ -11165,11 +11162,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s4611c85865abcba9">
   <source>Platform: a non-removable authenticator built into the device, such as Touch ID, Face ID, or Windows Hello</source>
-  <target>Plattform: en icke-flyttbar autentiserare som är inbyggd i enheten, exempelvis Touch ID, Face ID eller Windows Hello</target>
+  <target>Plattform: en inbyggd autentiserare som inte kan tas bort, till exempel Touch ID, Face ID eller Windows Hello</target>
 </trans-unit>
 <trans-unit id="s0003d0e3fcdacabc">
   <source>Cross-platform: a roaming authenticator, such as a YubiKey or Google Titan</source>
-  <target>Plattformsoberoende: en flyttbar autentiserare, exempelvis YubiKey eller Google Titan</target>
+  <target>Plattformsöverskridande: en extern autentiserare, till exempel en YubiKey eller Google Titan-nyckel</target>
 </trans-unit>
 <trans-unit id="sc157c7dcb3d1b096">
   <source>Controls the authenticatorAttachment parameter sent to the browser during WebAuthn registration. If Hints are configured and this is left as 'No preference', a value is inferred from the selected hints for backward compatibility with older browsers.</source>
@@ -11189,7 +11186,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sf3b89a70e20af6c8">
   <source>Blueprint validation failed</source>
-  <target>Validering av ritning misslyckades</target>
+  <target>Valideringen av mallen misslyckades</target>
 </trans-unit>
 <trans-unit id="sa04b7204708f4f74">
   <source>Flow with slug "<x id="0" equiv-text="${data.slug}"/>" not found after import</source>
@@ -11205,7 +11202,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sc1358130ac327120">
   <source>If enabled, the stage will jump to the next stage when no invitation is given. If disabled, the flow will be cancelled without a valid invitation.</source>
-  <target>När det är aktiverat hoppar steget till nästa steg om ingen inbjudan anges. När det är inaktiverat avbryts flödet utan en giltig inbjudan.</target>
+  <target>När det är aktiverat går steget vidare till nästa steg om ingen inbjudan anges. När det är inaktiverat avbryts flödet om en giltig inbjudan saknas.</target>
 </trans-unit>
 <trans-unit id="s00febd85a4889bb1">
   <source>Redirect the user to a static URL or another flow, optionally with all gathered context.</source>
@@ -11233,7 +11230,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s2be14ff0704995c7">
   <source>Throttling settings</source>
-  <target>Inställningar för begränsning</target>
+  <target>Begränsningsinställningar</target>
 </trans-unit>
 <trans-unit id="s05b71dc850552880">
   <source>Email OTP throttling factor</source>
@@ -11289,7 +11286,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sde2c41117de5db9d">
   <source>(Re-)authenticate</source>
-  <target>Autentisera på nytt</target>
+  <target>Autentisera eller autentisera på nytt</target>
 </trans-unit>
 <trans-unit id="s13c4adf0d185f12e">
   <source>OAuth Callback URL</source>
@@ -11297,7 +11294,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s2736fa38f8fb1b04">
   <source>The name displayed in the Application Dashboard.</source>
-  <target>Namnet som visas på applikationspanelen.</target>
+  <target>Namnet som visas på programskärmen.</target>
 </trans-unit>
 <trans-unit id="sb8bbbd3b5cd45ad2">
   <source>If checked, the launch URL will open in a new browser tab or window from the user's Application Dashboard.</source>
@@ -11325,7 +11322,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s92c038a5e1dade49">
   <source>Application Dashboard</source>
-  <target>Applikationspanel</target>
+  <target>Programöversikt</target>
 </trans-unit>
 <trans-unit id="s633e3919f46a8cd3">
   <source>View details of role "<x id="0" equiv-text="${item.name}"/>"</source>
@@ -11364,7 +11361,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sc18a73a5831aca7b">
   <source>For Cap, prefer the self-hosted widget asset, for example https://cap.example.com/assets/widget.js. If using a CDN, pin a reviewed release.</source>
-  <target>För Cap bör du använda den självhostade komponentfilen, till exempel https://cap.example.com/assets/widget.js. Om du använder ett CDN, välj en fast version som har granskats.</target>
+  <target>För Cap bör du använda komponentfilen som du själv är värd för, till exempel https://cap.example.com/assets/widget.js. Om du använder ett CDN väljer du en fast version som har granskats.</target>
 </trans-unit>
 <trans-unit id="s4e1e8db555003a9a">
   <source>Cap's server-side verification endpoint, for example https://cap.example.com/site-key/siteverify.</source>
@@ -11409,7 +11406,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
                                             to self-host Cap and configure the endpoint.</source>
   <target>Använd
                                             <x id="0" equiv-text="${html `&lt;a&#10;                                                target=&quot;_blank&quot;&#10;                                                rel=&quot;noopener noreferrer&quot;&#10;                                                href=${keyURL}&#10;                                                &gt;${apiSourceLabel}&lt;/a&#10;                                            &gt;`}"/>
-                                            att själv drifta Cap och konfigurera slutpunkten.</target>
+                                            för att köra Cap i egen regi och konfigurera slutpunkten.</target>
   <note from="lit-localize">Supplementary help text with link to Cap documentation.</note>
 </trans-unit>
 <trans-unit id="s71fed01f96762c78">
@@ -11466,7 +11463,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="wizard.ariaLabel.verbose-name.one">
   <source>New <x id="0" equiv-text="${verboseName}"/> Wizard</source>
-  <target>Guide för ny <x id="0" equiv-text="${verboseName}"/></target>
+  <target>Guide för att skapa <x id="0" equiv-text="${verboseName}"/></target>
   <note from="lit-localize">ARIA label for the creation wizard, where the entity singular is interpolated.</note>
 </trans-unit>
 <trans-unit id="tokens.clipboard-copy.description">
@@ -11549,7 +11546,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="form.submit.changes-saved">
   <source>Changes Saved</source>
-  <target>Ändringar sparade</target>
+  <target>Ändringarna har sparats</target>
 </trans-unit>
 <trans-unit id="library.application.row.aria-label">
   <source>Open "<x id="0" equiv-text="${application.name}"/>"</source>
@@ -11597,7 +11594,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sba43d2c76afbf380">
   <source>Flow Slug</source>
-  <target>Flödets slug</target>
+  <target>Flödets URL-identifierare</target>
 </trans-unit>
 <trans-unit id="sc0b5b66c35a4c34f">
   <source>Internal flow name used in URLs.</source>
@@ -11673,7 +11670,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s7d311363234d73fb">
   <source>Human-readable name of this attribute.</source>
-  <target>Läsbart namn för detta attribut.</target>
+  <target>Människoläsbart namn på attributet.</target>
 </trans-unit>
 <trans-unit id="s5d78a1c414da5e44">
   <source>Unique identifier per object type, which is used as a key in the attributes field.</source>
@@ -11729,7 +11726,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s279bfeba4a09f52b">
   <source>Optional RegEx to validate any value against. Uses the Python RegEx engine.</source>
-  <target>Valfritt RegEx för att validera valfritt värde. Använder Pythons RegEx-motor.</target>
+  <target>Valfritt reguljärt uttryck för att validera värdet. Pythons motor för reguljära uttryck används.</target>
 </trans-unit>
 <trans-unit id="s0b9470a6fac5a80b">
   <source>Object attributes</source>
@@ -11753,11 +11750,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s3bca5a165739e8c9">
   <source>Allow application access with no policies</source>
-  <target>Tillåt applikationsåtkomst utan policyer</target>
+  <target>Tillåt programåtkomst utan policyer</target>
 </trans-unit>
 <trans-unit id="s36ecc1d57c02c225">
   <source>Applications with no policies bound can be accessed by any user..</source>
-  <target>Applikationer utan bundna policyer kan nås av alla användare.</target>
+  <target>Program utan kopplade policyer kan nås av alla användare.</target>
 </trans-unit>
 <trans-unit id="s98a962f4514c9628">
   <source>Expiring today</source>
@@ -11813,7 +11810,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="sfa1b95e8d5f908ef">
   <source>Search for an offboarding by username...</source>
-  <target>Sök efter en avveckling med användarnamn ...</target>
+  <target>Sök efter en avveckling med användarnamn …</target>
 </trans-unit>
 <trans-unit id="s666e836aa05114ac">
   <source>User Offboardings</source>
@@ -11829,7 +11826,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s39689ea96631ed97">
   <source>Scheduled for</source>
-  <target>Schemalagd för</target>
+  <target>Schemalagt för</target>
 </trans-unit>
 <trans-unit id="sdaf25bddf0323e13">
   <source>Cancel Offboardings</source>
@@ -11965,7 +11962,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s2072c9a69b14fee2">
   <source>Configure rules which grant users the ability to request access to this app.</source>
-  <target>Konfigurera regler som ger användare möjlighet att begära åtkomst till denna app.</target>
+  <target>Konfigurera regler som ger användare möjlighet att begära åtkomst till programmet.</target>
 </trans-unit>
 <trans-unit id="s1fc34f990dd8e442">
   <source>Request flow</source>
@@ -11993,7 +11990,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s7e09dc48031bb282">
   <source>Fulfiller</source>
-  <target>Utförare</target>
+  <target>Den som behandlar begäran</target>
 </trans-unit>
 <trans-unit id="sfecdd5e13f68c9ba">
   <source>Approved</source>
@@ -12072,11 +12069,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s377403d8bfe91b11">
   <source>Request Rule Binding</source>
-  <target>Begäranderegelbindning</target>
+  <target>Bindning av begäranderegel</target>
 </trans-unit>
 <trans-unit id="s233deb4e19198786">
   <source>Request Rule Bindings</source>
-  <target>Begäranderegelbindningar</target>
+  <target>Bindningar av begäranderegler</target>
 </trans-unit>
 <trans-unit id="sc3564115b1095d47">
   <source>Pending expiry</source>
@@ -12084,11 +12081,11 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s6aed0f4539da522a">
   <source>How long a request against this binding stays pending before it automatically lapses if not approved or denied.</source>
-  <target>Hur länge en begäran som hör till bindningen väntar innan den automatiskt löper ut om den inte godkänns eller avslås.</target>
+  <target>Hur länge en begäran enligt bindningen väntar innan den automatiskt löper ut om den inte godkänns eller nekas.</target>
 </trans-unit>
 <trans-unit id="sc44b28e93e47e9a5">
   <source>Maximum granted expiry</source>
-  <target>Högsta beviljade giltighetstid</target>
+  <target>Längsta giltighetstid för beviljad behörighet</target>
 </trans-unit>
 <trans-unit id="s2d0e00ac0ae213d9">
   <source>The maximum duration a grant approved against this binding can last. Requesters may ask for less, but never more.</source>
@@ -12108,7 +12105,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s6c360d11fb96de23">
   <source>Application entitlements granted alongside access to this object when a request is approved.</source>
-  <target>Applikationsbehörigheter som beviljas tillsammans med åtkomst till detta objekt när en begäran godkänns.</target>
+  <target>Programbehörigheter som beviljas tillsammans med åtkomst till detta objekt när en begäran godkänns.</target>
 </trans-unit>
 <trans-unit id="sc1d364a9eb95428f">
   <source>Everyone who can approve</source>
@@ -12120,7 +12117,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="se75f92adbb736d2e">
   <source>A random subset (of size “minimum reviewers”) of everyone who can approve</source>
-  <target>En slumpmässig delmängd (med storleken ”minsta antal granskare”) av alla som kan godkänna</target>
+  <target>En slumpmässigt vald grupp bland alla som kan godkänna, med det angivna minsta antalet granskare.</target>
 </trans-unit>
 <trans-unit id="sa8b63f3fcf8c7990">
   <source>Request Rule</source>
@@ -12160,7 +12157,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s26f4259720f742fa">
   <source>Define who can approve access requests for the objects these rules are bound to.</source>
-  <target>Definiera vem som kan godkänna åtkomstbegäranden för de objekt som dessa regler är bundna till.</target>
+  <target>Ange vem som kan godkänna åtkomstbegäranden för de objekt som dessa regler är bundna till.</target>
 </trans-unit>
 <trans-unit id="s5b612c6c619807b0">
   <source>Bound to</source>
@@ -12172,19 +12169,19 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="s3ab67886838d8ce6">
   <source>Access request created</source>
-  <target>Åtkomstbegäran skapad</target>
+  <target>Åtkomstbegäran har skapats</target>
 </trans-unit>
 <trans-unit id="s623bd29021bd66ed">
   <source>Access request approved</source>
-  <target>Åtkomstbegäran godkänd</target>
+  <target>Åtkomstbegäran har godkänts</target>
 </trans-unit>
 <trans-unit id="sb369884c94dd6c09">
   <source>Access request denied</source>
-  <target>Åtkomstbegäran nekad</target>
+  <target>Åtkomstbegäran har nekats</target>
 </trans-unit>
 <trans-unit id="sec37b60630a51c4c">
   <source>Access request revoked</source>
-  <target>Åtkomstbegäran återkallad</target>
+  <target>Åtkomstbegäran har återkallats</target>
 </trans-unit>
 <trans-unit id="se1d45bc0235e1e95">
   <source>Show all schedules</source>
@@ -12232,7 +12229,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="se7e7bc73ad0cf1a9">
   <source>Requestable applications</source>
-  <target>Applikationer som du kan begära åtkomst till</target>
+  <target>Program som du kan begära åtkomst till</target>
 </trans-unit>
 <trans-unit id="sd3489b7df892f8a3">
   <source>Requested</source>
@@ -12276,7 +12273,7 @@ kan detta anges som <x id="0" equiv-text="&lt;code&gt;"/>minutes=5<x id="1" equi
 </trans-unit>
 <trans-unit id="requests.browse.entitlement-modal.empty-state">
   <source>No entitlements found for this application.</source>
-  <target>Inga behörigheter hittades för denna applikation.</target>
+  <target>Inga behörigheter hittades för det här programmet.</target>
 </trans-unit>
 <trans-unit id="requests.browse.entitlement-modal.header">
   <source>Select entitlement</source>
@@ -12300,7 +12297,7 @@ När det är inaktiverat gäller värdet totalt för alla granskargrupper.</targ
 </trans-unit>
 <trans-unit id="s2359768b2b1758f1">
   <source>Unknown Grant type</source>
-  <target>Okänd grant-typ</target>
+  <target>Okänd behörighetstyp</target>
 </trans-unit>
 <trans-unit id="s22c7fdd77bf0e826">
   <source>Dynamic Client Registration</source>
@@ -12316,11 +12313,11 @@ När det är inaktiverat gäller värdet totalt för alla granskargrupper.</targ
 </trans-unit>
 <trans-unit id="s293ab004e5f8471b">
   <source>Default application group</source>
-  <target>Standardgrupp för applikationer</target>
+  <target>Standardgrupp för program</target>
 </trans-unit>
 <trans-unit id="sb9447a484a8e36db">
   <source>Group assigned to automatically created applications.</source>
-  <target>Grupp som tilldelas automatiskt skapade applikationer.</target>
+  <target>Grupp som tilldelas automatiskt skapade program.</target>
 </trans-unit>
 <trans-unit id="sb3932671e3f5c1f8">
   <source>Override authorization flow</source>
@@ -12332,7 +12329,7 @@ När det är inaktiverat gäller värdet totalt för alla granskargrupper.</targ
 </trans-unit>
 <trans-unit id="s37a7c8fd3eb8c9dd">
   <source>Override invalidation flow</source>
-  <target>Åsidosätt ogiltigförklaringsflöde</target>
+  <target>Åsidosätt ogiltigförklaringsflödet</target>
 </trans-unit>
 <trans-unit id="s6ceeb9457b7428bb">
   <source>Invalidation flow applied to dynamically registered clients. When not selected, authorization flow of the parent provider is used.</source>
@@ -12360,11 +12357,11 @@ När det är inaktiverat gäller värdet totalt för alla granskargrupper.</targ
 </trans-unit>
 <trans-unit id="sdf7ebf88f98e5728">
   <source>Allowed grant types</source>
-  <target>Tillåtna behörighetstyper</target>
+  <target>Tillåtna typer av auktorisering</target>
 </trans-unit>
 <trans-unit id="s35ec166b7499880b">
   <source>If none are selected, all grant types are allowed.</source>
-  <target>Om inget väljs tillåts alla behörighetstyper.</target>
+  <target>Om ingen typ väljs tillåts alla typer av auktorisering.</target>
 </trans-unit>
 <trans-unit id="s752c7742ccf74988">
   <source>Dynamic Client Registration is not enabled.</source>
@@ -12380,11 +12377,11 @@ När det är inaktiverat gäller värdet totalt för alla granskargrupper.</targ
 </trans-unit>
 <trans-unit id="s8f47c8a79b1a4062">
   <source>Dynamic application policies</source>
-  <target>Dynamiska applikationspolicyer</target>
+  <target>Dynamiska programpolicyer</target>
 </trans-unit>
 <trans-unit id="safbe8177d10f3a25">
   <source>Bindings configured here will be copied to dynamically registered applications. If no bindings are created, bindings of this providers' application are copied.</source>
-  <target>Bindningar som konfigureras här kopieras till dynamiskt registrerade applikationer. Om inga bindningar skapas kopieras bindningarna för denna leverantörs applikation.</target>
+  <target>Bindningar som konfigureras här kopieras till dynamiskt registrerade program. Om inga bindningar skapas kopieras bindningarna för leverantörens program.</target>
 </trans-unit>
 <trans-unit id="brand.form.flow-user-switch.label">
   <source>User switch flow</source>
@@ -12428,7 +12425,7 @@ När det är inaktiverat gäller värdet totalt för alla granskargrupper.</targ
 </trans-unit>
 <trans-unit id="events.map.kind.authorize-application.label">
   <source>Authorize Application</source>
-  <target>Auktorisera applikation</target>
+  <target>Auktorisera program</target>
 </trans-unit>
 <trans-unit id="events.map.kind.other.label">
   <source>Other</source>
@@ -12440,7 +12437,7 @@ När det är inaktiverat gäller värdet totalt för alla granskargrupper.</targ
 </trans-unit>
 <trans-unit id="sf1d3d13eaff0f517">
   <source>Enable automatic discovery of remote resources.</source>
-  <target>Aktivera automatisk upptäckt av fjärresurser.</target>
+  <target>Aktivera automatisk upptäckt av resurser på annan plats.</target>
 </trans-unit>
 <trans-unit id="s9d1116ec684cc9dc">
   <source>Scope mappings applied to dynamically registered clients. When not selected, scope mappings of the parent provider are used.</source>
@@ -12532,7 +12529,7 @@ När det är inaktiverat gäller värdet totalt för alla granskargrupper.</targ
 </trans-unit>
 <trans-unit id="sb4e8961d5ee9a6df">
   <source>The user this agent acts on behalf of.</source>
-  <target>Användaren som denna agent agerar på uppdrag av.</target>
+  <target>Användaren som agenten agerar för.</target>
 </trans-unit>
 <trans-unit id="s41a70d75feb46cd2">
   <source>Optional display name. Defaults to the parent user's name.</source>
@@ -12560,11 +12557,11 @@ När det är inaktiverat gäller värdet totalt för alla granskargrupper.</targ
 </trans-unit>
 <trans-unit id="s2854025f8d4405b6">
   <source>Search for a agent...</source>
-  <target>Sök efter en agent ...</target>
+  <target>Sök efter en agent …</target>
 </trans-unit>
 <trans-unit id="s4a29404019d64d40">
   <source>Admin-provisioned delegate identities that access can be requested and granted for, separately from their parent user.</source>
-  <target>Delegerade identiteter som administratörer skapar och som man kan begära och bevilja åtkomst för separat från den överordnade användaren.</target>
+  <target>Delegerade identiteter som administratörer skapar och som man kan begära och bevilja åtkomst till separat från den överordnade användaren.</target>
 </trans-unit>
 <trans-unit id="s4eb514ebcb80553d">
   <source>Parent</source>
@@ -12636,7 +12633,7 @@ När det är inaktiverat gäller värdet totalt för alla granskargrupper.</targ
 </trans-unit>
 <trans-unit id="agent.mirror.description">
   <source>This agent mirrors your access: it can act on exactly the applications you can, and never more.</source>
-  <target>Denna agent speglar din åtkomst: den kan agera i exakt de applikationer du kan, och aldrig fler.</target>
+  <target>Den här agenten speglar din åtkomst och kan bara agera i de program som du har åtkomst till.</target>
 </trans-unit>
 <trans-unit id="agent.list.empty">
   <source>No agents.</source>
@@ -12672,7 +12669,7 @@ När det är inaktiverat gäller värdet totalt för alla granskargrupper.</targ
 </trans-unit>
 <trans-unit id="s1ea1d3a777930fd3">
   <source>List of CIDRs (comma-separated) that clients can connect from. A more specific CIDR will match before a looser one. Clients connecting from a non-specified CIDR will be dropped.</source>
-  <target>Lista över CIDR:er (kommaseparerade) som klienter kan ansluta från. En mer specifik CIDR matchar före en bredare. Klienter som ansluter från en ej angiven CIDR avvisas.</target>
+  <target>Kommaseparerad lista över CIDR-nät som klienter får ansluta från. Ett mer specifikt CIDR-nät prioriteras framför ett mindre specifikt. Anslutningar från nät som inte anges avvisas.</target>
 </trans-unit>
 <trans-unit id="file-picker.upload-link.label">
   <source>Upload file</source>
@@ -12706,7 +12703,7 @@ platshållare som <x id="0" equiv-text="${replacements}"/>.</target>
 </trans-unit>
 <trans-unit id="sdcded316146a0b76">
   <source>Object Attributes are in preview.</source>
-  <target>Objektattribut är i förhandsversion.</target>
+  <target>Objektattribut är en förhandsversion.</target>
 </trans-unit>
 <trans-unit id="stages.source.resume-on-match-failures.label">
   <source>Resume on matching failures</source>
@@ -12746,7 +12743,7 @@ variabeln <x id="0" equiv-text="&lt;code class=&quot;ak-m-code-emphasis&quot;&gt
 </trans-unit>
 <trans-unit id="s6c3d02133d321ac4">
   <source>End of the flow</source>
-  <target>Slutet av flödet</target>
+  <target>Slutet på flödet</target>
 </trans-unit>
 <trans-unit id="sdfea8f885f8806d9">
   <source>Pre-flow policies</source>
@@ -12816,7 +12813,7 @@ till <x id="2" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&
 </trans-unit>
 <trans-unit id="ldap-source.service-bind-method.label">
   <source>Service bind method</source>
-  <target>Metod för tjänstbindning</target>
+  <target>Metod för tjänstebindning</target>
 </trans-unit>
 <trans-unit id="ldap-source.service-bind-method.simple.label">
   <source>Simple or anonymous bind</source>
@@ -12832,11 +12829,11 @@ till <x id="2" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&
 </trans-unit>
 <trans-unit id="ldap-source.client-certificate.description">
   <source>Client certificate keypair presented to the LDAP server. Required when the service bind method is SASL EXTERNAL.</source>
-  <target>Klientcertifikatets nyckelpar som visas för LDAP-servern. Krävs när tjänstens bindningsmetod är SASL EXTERNAL.</target>
+  <target>Klientcertifikatets nyckelpar som presenteras för LDAP-servern. Krävs när tjänstens bindningsmetod är SASL EXTERNAL.</target>
 </trans-unit>
 <trans-unit id="user-switcher.avatar.alt">
   <source>User avatar</source>
-  <target>Användaravatar</target>
+  <target>Användarens profilbild</target>
 </trans-unit>
 <trans-unit id="user-switcher.actions.current-user.label">
   <source>Current user "<x id="0" equiv-text="${label}"/>"</source>
@@ -12848,7 +12845,7 @@ till <x id="2" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&
 </trans-unit>
 <trans-unit id="user-switcher.toggle.tooltip">
   <source>Toggle user navigation menu</source>
-  <target>Växla användarens navigeringsmeny</target>
+  <target>Visa eller dölj användarens navigeringsmeny</target>
 </trans-unit>
 <trans-unit id="user-switcher.open.tooltip">
   <source>Open user navigation menu</source>
@@ -12868,15 +12865,15 @@ till <x id="2" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&
 </trans-unit>
 <trans-unit id="s480085c16f6574fd">
   <source>Username to authenticate with.</source>
-  <target>Användarnamn att autentisera med.</target>
+  <target>Användarnamn för autentisering.</target>
 </trans-unit>
 <trans-unit id="sdc5dbccf72670824">
   <source>Password to authenticate with.</source>
-  <target>Lösenord att autentisera med.</target>
+  <target>Lösenord för autentisering.</target>
 </trans-unit>
 <trans-unit id="sed2d45e3f811c81d">
   <source>Basic</source>
-  <target>Grundläggande</target>
+  <target>Grundautentisering</target>
 </trans-unit>
 <trans-unit id="sde5560a5466240ce">
   <source>Authenticate SCIM requests using HTTP Basic authentication.</source>
@@ -12909,7 +12906,8 @@ till <x id="2" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&
 <trans-unit id="pagination.total-count.summary">
   <source><x id="0" equiv-text="&lt;b&gt;${formatter.format(start)}"/> - <x id="1" equiv-text="${formatter.format(end)}&lt;/b&gt;"/> of
                     <x id="2" equiv-text="&lt;b&gt;${formatter.format(total)}&lt;/b&gt;"/></source>
-  <target><x id="0" equiv-text="&lt;b&gt;${start}"/> - <x id="1" equiv-text="${end}&lt;/b&gt;"/> av <x id="2" equiv-text="&lt;b&gt;${total}&lt;/b&gt;"/></target>
+  <target><x id="0" equiv-text="&lt;b&gt;${formatter.format(start)}"/> - <x id="1" equiv-text="${formatter.format(end)}&lt;/b&gt;"/> av
+                    <x id="2" equiv-text="&lt;b&gt;${formatter.format(total)}&lt;/b&gt;"/></target>
 </trans-unit>
 <trans-unit id="pagination.nav.aria-label.labelled">
   <source><x id="0" equiv-text="${this.label}"/> pagination</source>
@@ -12925,7 +12923,7 @@ till <x id="2" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&
 </trans-unit>
 <trans-unit id="s851e009e07a9814d">
   <source>Managed tokens cannot be edited.</source>
-  <target>Hanterade tokens kan inte redigeras.</target>
+  <target>Hanterade token kan inte redigeras.</target>
 </trans-unit>
 <trans-unit id="s07463520e4c6f064">
   <source>A new version is available!</source>
@@ -12953,19 +12951,19 @@ till <x id="2" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&
 </trans-unit>
 <trans-unit id="applications.verbose-name.label">
   <source>Application</source>
-  <target>Applikation</target>
+  <target>Program</target>
 </trans-unit>
 <trans-unit id="applications.verbose-name-plural.label">
   <source>Applications</source>
-  <target>Applikationer</target>
+  <target>Program</target>
 </trans-unit>
 <trans-unit id="application-entitlements.verbose-name.label">
   <source>Application entitlement</source>
-  <target>Applikationsrättighet</target>
+  <target>Programbehörighet</target>
 </trans-unit>
 <trans-unit id="application-entitlements.verbose-name-plural.label">
   <source>Application entitlements</source>
-  <target>Applikationsrättigheter</target>
+  <target>Programbehörigheter</target>
 </trans-unit>
 <trans-unit id="application.wizard.next-steps.outpost.description">
   <source>This provider must be assigned to an outpost before users can access the application.</source>
@@ -13073,19 +13071,19 @@ till <x id="2" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&
 </trans-unit>
 <trans-unit id="s5165aba292574c6a">
   <source>Hostname/IP to connect to. Optionally specify the port. Devices which are enrolled through a connector report this themselves.</source>
-  <target>Värdnamn/IP-adress att ansluta till. Ange port om du vill. Enheter som är registrerade via en anslutning rapporterar detta själva.</target>
+  <target>Värdnamn eller IP-adress att ansluta till. Port kan anges. Enheter som registreras via en anslutning rapporterar detta själva.</target>
 </trans-unit>
 <trans-unit id="endpoint-devices.verbose-name.label">
   <source>Endpoint Device</source>
-  <target>Slutpunktsenhet</target>
+  <target>Enhet på slutpunkt</target>
 </trans-unit>
 <trans-unit id="endpoint-devices.verbose-name-plural.label">
   <source>Endpoint Devices</source>
-  <target>Slutpunktsenheter</target>
+  <target>Enheter på slutpunkter</target>
 </trans-unit>
 <trans-unit id="s777c12b4aa251689">
   <source>Local IP</source>
-  <target>Lokal IP</target>
+  <target>Lokal IP-adress</target>
 </trans-unit>
 <trans-unit id="enterprise-licenses.verbose-name.label">
   <source>License</source>
@@ -13263,7 +13261,7 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="policies.bindings.enforced.label">
   <source>Enforced</source>
-  <target>Tvingande</target>
+  <target>Tillämpas</target>
 </trans-unit>
 <trans-unit id="policies.verbose-name.label">
   <source>Policy</source>
@@ -13278,8 +13276,8 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
             Results are recorded in the <x id="0" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&quot;)}&quot;&gt;"/>Event Log<x id="1" equiv-text="&lt;/a&gt;"/>.
             Expression policies can still make network requests, create events, or modify data.</source>
   <target>Utvärdera denna bindning utan att inkludera dess resultat eller meddelanden i det slutgiltiga beslutet.
-            Resultaten registreras i<x id="0" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&quot;)}&quot;&gt;"/>eventloggen<x id="1" equiv-text="&lt;/a&gt;"/>.
-            Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ändra data.</target>
+Resultaten registreras i <x id="0" equiv-text="&lt;a href=&quot;${toAdminInterface(&quot;events/log&quot;)}&quot;&gt;"/>händelseloggen<x id="1" equiv-text="&lt;/a&gt;"/>.
+Uttryckspolicyer kan fortfarande göra nätverksanrop, skapa händelser eller ändra data.</target>
 </trans-unit>
 <trans-unit id="policy-bindings.label">
   <source>Policy bindings</source>
@@ -13307,7 +13305,7 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="s71ddb643af08f9a4">
   <source>Only these groups are synced. If empty, all groups are synced. This does not limit which users are synced; users are synced based on access to the application.</source>
-  <target>Endast dessa grupper synkroniseras. Om listan är tom synkroniseras alla grupper. Detta begränsar inte vilka användare som synkroniseras; användare synkroniseras baserat på sin åtkomst till applikationen.</target>
+  <target>Endast dessa grupper synkroniseras. Om listan är tom synkroniseras alla grupper. Detta begränsar inte vilka användare som synkroniseras. Användare synkroniseras utifrån sin åtkomst till programmet.</target>
 </trans-unit>
 <trans-unit id="google-workspace.groups.verbose-name.label">
   <source>Google Workspace Group</source>
@@ -13477,15 +13475,15 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="initial-permissions.verbose-name.label">
   <source>Initial Permissions</source>
-  <target>Ursprungliga behörigheter</target>
+  <target>Inledande behörigheter</target>
 </trans-unit>
 <trans-unit id="initial-permissions.verbose-name-plural.label">
   <source>Initial Permissions</source>
-  <target>Ursprungliga behörigheter</target>
+  <target>Inledande behörigheter</target>
 </trans-unit>
 <trans-unit id="s8327938fa76b5c7a">
   <source>Paths started with fields it lacks: <x id="0" equiv-text="${unknownFields.join(&quot;, &quot;)}"/></source>
-  <target>Sökvägarna inleddes med fält som saknas: <x id="0" equiv-text="${unknownFields.join(&quot;, &quot;)}"/></target>
+  <target>Sökvägarna börjar med fält som inte finns: <x id="0" equiv-text="${unknownFields.join(&quot;, &quot;)}"/></target>
 </trans-unit>
 <trans-unit id="sb497ab0f5338b526">
   <source>Permission Check</source>
@@ -13537,7 +13535,7 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="scaa8455fd5a8fe97">
   <source>Python code that has the final say on access to API endpoints.</source>
-  <target>Python-kod som har sista ordet gällande åtkomst till API-slutpunkter.</target>
+  <target>Python-kod som avgör åtkomst till API-slutpunkter.</target>
 </trans-unit>
 <trans-unit id="s4c7b85c8ef6f0fc5">
   <source>No longer exists</source>
@@ -13609,11 +13607,11 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="request-rule-bindings.verbose-name.label">
   <source>Request rule binding</source>
-  <target>Begäranderegelbindning</target>
+  <target>Bindning av begäranderegel</target>
 </trans-unit>
 <trans-unit id="request-rule-bindings.verbose-name-plural.label">
   <source>Request rule bindings</source>
-  <target>Begäranderegelbindningar</target>
+  <target>Bindningar av begäranderegler</target>
 </trans-unit>
 <trans-unit id="request-rules.bindings.column.entitlements">
   <source>Entitlements</source>
@@ -13665,7 +13663,7 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="s8e4a12c5930cf212">
   <source>Also known as Client Secret. Can be left empty for public clients using PKCE.</source>
-  <target>Även känd som klienthemlighet. Kan lämnas tom för publika klienter som använder PKCE.</target>
+  <target>Även känt som klienthemlighet. Fältet kan lämnas tomt för offentliga klienter som använder PKCE.</target>
 </trans-unit>
 <trans-unit id="sources.verbose-name.label">
   <source>Source</source>
@@ -13729,7 +13727,7 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="password-stage.last-attempt-warning-message.description">
   <source>Warning shown when the user has one password attempt remaining. Leave blank to show no warning.</source>
-  <target>Varning visas när användaren har ett lösenordsförsök kvar. Lämna tomt för att inte visa någon varning.</target>
+  <target>Varning som visas när användaren har ett lösenordsförsök kvar. Lämna tomt för att inte visa någon varning.</target>
 </trans-unit>
 <trans-unit id="password-stage.lockout-message.label">
   <source>Lockout message</source>
@@ -13741,15 +13739,15 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="stages.password.backends.description">
   <source>Validate the user's password against the selected backends.</source>
-  <target>Validera användarens lösenord mot de valda autentiseringskällorna.</target>
+  <target>Validera användarens lösenord mot de valda bakändarna.</target>
 </trans-unit>
 <trans-unit id="password-stage.failed-attempts-before-cancel.description">
   <source>How many attempts a user has before the flow is canceled. This only cancels the flow, it does not lock the user's password.</source>
-  <target>Hur många försök en användare har på sig innan flödet avbryts. Detta avbryter endast flödet, det låser inte användarens lösenord.</target>
+  <target>Antal försök användaren får innan flödet avbryts. Detta avbryter bara flödet och låser inte användarens lösenord.</target>
 </trans-unit>
 <trans-unit id="s22cdd2f6ef8e6bb4">
   <source>Password w/show button: Masked input w/show button, multiple inputs of this type on the same prompt need to be identical.</source>
-  <target>Lösenord med visningsknapp: dold inmatning. Om flera fält av denna typ används i samma fråga måste de ha samma värde.</target>
+  <target>Lösenord med visningsknapp: maskerad inmatning. Om flera fält av denna typ används i samma fråga måste de ha samma värde.</target>
 </trans-unit>
 <trans-unit id="prompts.verbose-name.label">
   <source>Prompt</source>
@@ -13785,11 +13783,11 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="user.entitlements.empty.label">
   <source>No application entitlements.</source>
-  <target>Inga applikationsrättigheter.</target>
+  <target>Inga programbehörigheter.</target>
 </trans-unit>
 <trans-unit id="user.entitlements.empty.description">
   <source>This user has not been granted any application entitlements.</source>
-  <target>Denna användare har inte tilldelats några applikationsrättigheter.</target>
+  <target>Den här användaren har inte tilldelats några programbehörigheter.</target>
 </trans-unit>
 <trans-unit id="user-required-actions.card.title">
   <source>Required actions</source>
@@ -13809,19 +13807,19 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="user.action.password-unlock.pending">
   <source>Unlocking password login...</source>
-  <target>Låser upp lösenordsinloggning...</target>
+  <target>Låser upp lösenordsinloggningen …</target>
 </trans-unit>
 <trans-unit id="user.action.password-lock.pending">
   <source>Locking password login...</source>
-  <target>Låser lösenordsinloggning...</target>
+  <target>Låser lösenordsinloggningen …</target>
 </trans-unit>
 <trans-unit id="user.action.password-unlock.success">
   <source>Password login unlocked</source>
-  <target>Lösenordsinloggning upplåst</target>
+  <target>Lösenordsinloggningen har låsts upp</target>
 </trans-unit>
 <trans-unit id="user.action.password-lock.success">
   <source>Password login locked</source>
-  <target>Lösenordsinloggning låst</target>
+  <target>Lösenordsinloggningen är låst</target>
 </trans-unit>
 <trans-unit id="user.action.password-unlock-review.label">
   <source>Review password unlock</source>
@@ -13869,7 +13867,7 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="user-expiration.event.warning">
   <source>User will be offboarded due to inactivity</source>
-  <target>Användaren kommer att avregistreras på grund av inaktivitet</target>
+  <target>Användarens konto kommer att avvecklas på grund av inaktivitet</target>
 </trans-unit>
 <trans-unit id="events.authenticator-locked.label">
   <source>Authenticator locked</source>
@@ -13897,7 +13895,7 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="sdc86ff734bf39f74">
   <source>You've successfully requested access to:</source>
-  <target>Du har framgångsrikt begärt åtkomst till:</target>
+  <target>Du har begärt åtkomst till följande:</target>
 </trans-unit>
 <trans-unit id="sd685c85b245c6e9f">
   <source>Hide details</source>
@@ -13909,7 +13907,7 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="tasks.execution-logs.previous">
   <source>Previous executions logs</source>
-  <target>Tidigare körningsloggar</target>
+  <target>Tidigare körningars loggar</target>
 </trans-unit>
 <trans-unit id="array-input.validation.invalid-entry">
   <source>One or more entries are invalid.</source>
@@ -13949,11 +13947,11 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="s809b66661523bd3e">
   <source>Danger banner:</source>
-  <target>Farobanner:</target>
+  <target>Faromeddelande:</target>
 </trans-unit>
 <trans-unit id="se9caa2b970300b67">
   <source>Warning banner:</source>
-  <target>Varningsbanner:</target>
+  <target>Varningsmeddelande:</target>
 </trans-unit>
 <trans-unit id="sfd32828882e09561">
   <source>Security release <x id="0" equiv-text="${v.version}"/> of <x id="1" equiv-text="${this.brandingTitle}"/> is available. Update now.</source>
@@ -13969,7 +13967,7 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="s3b8a6245b12fa2ad">
   <source>Breadcrumbs</source>
-  <target>Brödsmulor</target>
+  <target>Brödsmulenavigering</target>
 </trans-unit>
 <trans-unit id="crontab.parse-failed">
   <source>Cron string does not parse.</source>
@@ -14029,11 +14027,11 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="s3ac17dc69be75c63">
   <source>You've logged out of <x id="0" equiv-text="${challenge.applicationName}"/>. You can go back to the overview to launch another application, or log out of your <x id="1" equiv-text="${this.brandingTitle}"/> account.</source>
-  <target>Du har loggat ut från <x id="0" equiv-text="${challenge.applicationName}"/>. Du kan gå tillbaka till översikten för att starta ett annat program, eller logga ut från ditt <x id="1" equiv-text="${this.brandingTitle}"/> konto.</target>
+  <target>Du har loggat ut från <x id="0" equiv-text="${challenge.applicationName}"/>. Du kan gå tillbaka till översikten för att starta ett annat program eller logga ut från ditt <x id="1" equiv-text="${this.brandingTitle}"/>-konto.</target>
 </trans-unit>
 <trans-unit id="s76d37ec5c8ae95d7">
   <source>You've logged out of <x id="0" equiv-text="${challenge.applicationName}"/>. You can log out of your <x id="1" equiv-text="${this.brandingTitle}"/> account.</source>
-  <target>Du har loggat ut från <x id="0" equiv-text="${challenge.applicationName}"/>. Du kan logga ut från ditt <x id="1" equiv-text="${this.brandingTitle}"/> konto.</target>
+  <target>Du har loggat ut från <x id="0" equiv-text="${challenge.applicationName}"/>. Du kan logga ut från ditt <x id="1" equiv-text="${this.brandingTitle}"/>-konto.</target>
 </trans-unit>
 <trans-unit id="s42cebc8c4e28982e">
   <source>This security key is already registered on your account. Touch a different key to add it.</source>
@@ -14045,7 +14043,7 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="s2751f7d6fb0bc202">
   <source>No devices found for this application.</source>
-  <target>Inga enheter hittades för den här applikationen.</target>
+  <target>Inga enheter hittades för det här programmet.</target>
 </trans-unit>
 <trans-unit id="s9b1721f3a1a69134">
   <source>Launch Device</source>
@@ -14177,11 +14175,11 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="offboarding.source.automatic">
   <source>Expiration rule</source>
-  <target>Regel för användarkontots utgång</target>
+  <target>Kontots utgångsregel</target>
 </trans-unit>
 <trans-unit id="offboarding.source.rule-fallback">
   <source>Expiration rule</source>
-  <target>Regel för användarkontots utgång</target>
+  <target>Kontots utgångsregel</target>
 </trans-unit>
 <trans-unit id="offboarding.source.rule-deleted">
   <source>Expiration rule (deleted)</source>
@@ -14189,11 +14187,11 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="user-expiration.form.verbose-name">
   <source>User Expiration Rule</source>
-  <target>Regel för när användarkonton upphör</target>
+  <target>Regel för kontons utgång</target>
 </trans-unit>
 <trans-unit id="user-expiration.form.verbose-name-plural">
   <source>User Expiration Rules</source>
-  <target>Regler för användarkontots utgång</target>
+  <target>Regler för kontons utgång</target>
 </trans-unit>
 <trans-unit id="user-expiration.delete-confirmation.title">
   <source>Confirm account deletion</source>
@@ -14241,7 +14239,7 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="user-expiration.field.activity-basis.label">
   <source>Activity basis</source>
-  <target>Aktivitetsgrund</target>
+  <target>Grund för aktivitetsmätning</target>
 </trans-unit>
 <trans-unit id="user-expiration.activity-basis.last-login.label">
   <source>Last login</source>
@@ -14313,15 +14311,15 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="user-expiration.field.notification-transports.label">
   <source>Notification transports</source>
-  <target>Aviseringsmetoder</target>
+  <target>Aviseringskanaler</target>
 </trans-unit>
 <trans-unit id="user-expiration.field.notification-transports.available-label">
   <source>Available Transports</source>
-  <target>Tillgängliga aviseringsmetoder</target>
+  <target>Tillgängliga aviseringskanaler</target>
 </trans-unit>
 <trans-unit id="user-expiration.field.notification-transports.selected-label">
   <source>Selected Transports</source>
-  <target>Valda aviseringsmetoder</target>
+  <target>Valda aviseringskanaler</target>
 </trans-unit>
 <trans-unit id="user-expiration.field.notification-transports.description">
   <source>Select which transports should be used to warn the user. If none are selected, the notification is only shown in the authentik UI.</source>
@@ -14329,7 +14327,7 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 </trans-unit>
 <trans-unit id="user-expiration.field.policy-engine-mode.label">
   <source>Policy engine mode</source>
-  <target>Läge för policyhantering</target>
+  <target>Läge för policyutvärderingsmotorn</target>
 </trans-unit>
 <trans-unit id="user-expiration.field.policy-engine-mode.description">
   <source>How the policies bound to this rule are combined. A user is only expired if they pass them.</source>
@@ -14624,11 +14622,11 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 <group id="roles.add-user.success" restype="x-gettext-plurals">
   <trans-unit id="roles.add-user.success[0]" xml:space="preserve">
     <source>Successfully added user to <x id="0" equiv-text="${formattedCount}"/> role.</source>
-    <target>Användaren har lagts till i <x id="0" equiv-text="${formattedCount}"/> roll.</target>
+    <target>Användaren har lagts till i <x id="0" equiv-text="${formattedCount}"/> roller.</target>
   </trans-unit>
   <trans-unit id="roles.add-user.success[1]" xml:space="preserve">
     <source>Successfully added user to <x id="0" equiv-text="${formattedCount}"/> roles.</source>
-    <target>Användaren har lagts till i <x id="0" equiv-text="${formattedCount}"/> roll.</target>
+    <target>Användaren har lagts till i <x id="0" equiv-text="${formattedCount}"/> roller.</target>
   </trans-unit>
 </group>
 <group id="stages.duo.import.success" restype="x-gettext-plurals">
@@ -14892,21 +14890,21 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 <group id="user.library.application-count.search-result" restype="x-gettext-plurals">
   <trans-unit id="user.library.application-count.search-result[0]" xml:space="preserve">
     <source><x id="0" equiv-text="${formattedCount}"/> application found for "<x id="1" equiv-text="${query}"/>"</source>
-    <target><x id="0" equiv-text="${formattedCount}"/> applikation hittades för &amp;quot;<x id="1" equiv-text="${query}"/>&amp;quot;</target>
+    <target><x id="0" equiv-text="${formattedCount}"/> program hittades för ”<x id="1" equiv-text="${query}"/>”</target>
   </trans-unit>
   <trans-unit id="user.library.application-count.search-result[1]" xml:space="preserve">
     <source><x id="0" equiv-text="${formattedCount}"/> applications found for "<x id="1" equiv-text="${query}"/>"</source>
-    <target><x id="0" equiv-text="${formattedCount}"/> applikationer hittades för &amp;quot;<x id="1" equiv-text="${query}"/>&amp;quot;</target>
+    <target><x id="0" equiv-text="${formattedCount}"/> program hittades för ”<x id="1" equiv-text="${query}"/>”</target>
   </trans-unit>
 </group>
 <group id="user.library.application-count.available" restype="x-gettext-plurals">
   <trans-unit id="user.library.application-count.available[0]" xml:space="preserve">
     <source><x id="0" equiv-text="${formattedCount}"/> application available</source>
-    <target><x id="0" equiv-text="${formattedCount}"/> applikation tillgänglig</target>
+    <target><x id="0" equiv-text="${formattedCount}"/> program tillgängliga</target>
   </trans-unit>
   <trans-unit id="user.library.application-count.available[1]" xml:space="preserve">
     <source><x id="0" equiv-text="${formattedCount}"/> applications available</source>
-    <target><x id="0" equiv-text="${formattedCount}"/> applikationer tillgängliga</target>
+    <target><x id="0" equiv-text="${formattedCount}"/> program tillgängliga</target>
   </trans-unit>
 </group>
 <group id="notifications.unread-count.label" restype="x-gettext-plurals">
@@ -14936,120 +14934,152 @@ Bindningar till grupper eller användare kontrolleras mot användaren som utlös
 <group id="users.revoke-sessions.success" restype="x-gettext-plurals">
   <trans-unit id="users.revoke-sessions.success[0]" xml:space="preserve">
     <source>Successfully revoked <x id="0" equiv-text="${formattedCount}"/> session for <x id="1" equiv-text="${users}"/>.</source>
-    <target><x id="0" equiv-text="${formattedCount}"/> session för <x id="1" equiv-text="${users}"/> har avslutats.</target>
+    <target><x id="0" equiv-text="${formattedCount}"/> sessioner för <x id="1" equiv-text="${users}"/> har återkallats.</target>
     <note from="lit-localize">The second placeholder is a pluralized user count, such as '3 users'.</note>
   </trans-unit>
   <trans-unit id="users.revoke-sessions.success[1]" xml:space="preserve">
     <source>Successfully revoked <x id="0" equiv-text="${formattedCount}"/> sessions for <x id="1" equiv-text="${users}"/>.</source>
-    <target><x id="0" equiv-text="${formattedCount}"/> sessioner för <x id="1" equiv-text="${users}"/> har avslutats.</target>
+    <target><x id="0" equiv-text="${formattedCount}"/> sessioner för <x id="1" equiv-text="${users}"/> har återkallats.</target>
     <note from="lit-localize">The second placeholder is a pluralized user count, such as '3 users'.</note>
   </trans-unit>
 </group>
 <trans-unit id="flow.executor.submit.timeout.error">
   <source>The request timed out. Please try again.</source>
+  <target>Begäran tog för lång tid. Försök igen.</target>
 </trans-unit>
 <trans-unit id="admin-overview.logins.delta.none">
   <source>No change vs previous week</source>
+  <target>Ingen förändring jämfört med föregående vecka</target>
   <note from="lit-localize">Dashboard stat footnote when both this week and last week are zero.</note>
 </trans-unit>
 <group id="admin-overview.logins.delta.count" restype="x-gettext-plurals">
   <trans-unit id="admin-overview.logins.delta.count[0]" xml:space="preserve">
     <source><x id="0" equiv-text="${formattedCount}"/> vs previous week</source>
+    <target><x id="0" equiv-text="${formattedCount}"/> jämfört med föregående vecka</target>
     <note from="lit-localize">Dashboard stat footnote: signed change in count since last week, e.g. +1.</note>
   </trans-unit>
   <trans-unit id="admin-overview.logins.delta.count[1]" xml:space="preserve">
     <source><x id="0" equiv-text="${formattedCount}"/> vs previous week</source>
+    <target><x id="0" equiv-text="${formattedCount}"/> jämfört med föregående vecka</target>
     <note from="lit-localize">Dashboard stat footnote: signed change in count since last week, e.g. +12.</note>
   </trans-unit>
 </group>
 <trans-unit id="admin-overview.logins.delta.percent">
   <source><x id="0" equiv-text="${percent.format(diff / previous)}"/> vs previous week</source>
+  <target><x id="0" equiv-text="${percent.format(diff / previous)}"/> jämfört med föregående vecka</target>
   <note from="lit-localize">Dashboard stat footnote: signed percent change since last week, e.g. +12%.</note>
 </trans-unit>
 <group id="admin-overview.status-rollup.badge.attention" restype="x-gettext-plurals">
   <trans-unit id="admin-overview.status-rollup.badge.attention[0]" xml:space="preserve">
     <source><x id="0" equiv-text="${formattedCount}"/> needs attention</source>
+    <target><x id="0" equiv-text="${formattedCount}"/> behöver åtgärdas</target>
     <note from="lit-localize">Dashboard status badge: how many items are failing, e.g. 1 needs attention.</note>
   </trans-unit>
   <trans-unit id="admin-overview.status-rollup.badge.attention[1]" xml:space="preserve">
     <source><x id="0" equiv-text="${formattedCount}"/> need attention</source>
+    <target><x id="0" equiv-text="${formattedCount}"/> behöver åtgärdas</target>
     <note from="lit-localize">Dashboard status badge: how many items are failing, e.g. 3 need attention.</note>
   </trans-unit>
 </group>
 <trans-unit id="s001fca4bfb383e71">
   <source>Metadata URL</source>
+  <target>Metadata-URL</target>
 </trans-unit>
 <trans-unit id="sfb93bc7745fd41eb">
   <source>URL of the Identity Provider's metadata. The SSO URL, SLO URL, binding, NameID policy and verification certificate are filled in from it and periodically updated.</source>
+  <target>URL till identitetsutfärdarens metadata. SSO-URL, SLO-URL, bindning, NameID-policy och verifieringscertifikat hämtas från dessa metadata och uppdateras regelbundet.</target>
 </trans-unit>
 <trans-unit id="s0be509fcae72af45">
   <source>Manual configuration</source>
+  <target>Manuell konfiguration</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.name.label">
   <source>Name</source>
+  <target>Namn</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.endpoint.label">
   <source>Endpoint</source>
+  <target>Slutpunkt</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.schema.label">
   <source>Schema</source>
+  <target>Schema</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.id.label">
   <source>ID</source>
+  <target>ID</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.description.label">
   <source>Description</source>
+  <target>Beskrivning</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.extensions.label">
   <source>Schema extensions</source>
+  <target>Schematillägg</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.extension-required.label">
   <source>Required</source>
+  <target>Obligatorisk</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.extension-optional.label">
   <source>Optional</source>
+  <target>Valfri</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.no-extensions.label">
   <source>None advertised</source>
+  <target>Inga anges</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.request.error">
   <source>Unable to load resource-type diagnostics. Try again.</source>
+  <target>Det gick inte att läsa in diagnostiken för resurstyper. Försök igen.</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.not-queried.description">
   <source>Not queried. Fetch resource types to inspect the destination.</source>
+  <target>Ingen förfrågan har gjorts. Hämta resurstyper för att granska målet.</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.success.label">
   <source>Successful</source>
+  <target>Lyckades</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.unavailable.label">
   <source>Unavailable</source>
+  <target>Inte tillgänglig</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.failed.label">
   <source>Failed</source>
+  <target>Misslyckades</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.unknown.label">
   <source>Unknown</source>
+  <target>Okänd</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.discovery.label">
   <source>Discovery</source>
+  <target>Identifiering</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.last-checked.label">
   <source>Last checked</source>
+  <target>Senast kontrollerad</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.cached.label">
   <source>(cached)</source>
+  <target>(cachad)</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.refresh.label">
   <source>Refresh</source>
+  <target>Uppdatera</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.fetch.label">
   <source>Fetch resource types</source>
+  <target>Hämta resurstyper</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.title.label">
   <source>Advertised resource types</source>
+  <target>Angivna resurstyper</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.purpose.description">
   <source>Inspect the destination's ResourceTypes response. This diagnostic does not change synchronization behavior.</source>
+  <target>Granska målets ResourceTypes-svar. Diagnostiken ändrar inte hur synkroniseringen fungerar.</target>
 </trans-unit>
 <trans-unit id="applications.application-summary.outposts.action">
   <source>View outposts</source>
