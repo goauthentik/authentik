@@ -2487,18 +2487,6 @@
   <source>Provider</source>
   <target>Dostawca</target>
 </trans-unit>
-<trans-unit id="s848288f8c2265aad">
-  <source>Your application has been saved</source>
-  <target>Aplikacja została zapisana</target>
-</trans-unit>
-<trans-unit id="s0a0a21f7bcf9d865">
-  <source>Saving application...</source>
-  <target>Zapisywanie aplikacji...</target>
-</trans-unit>
-<trans-unit id="se669a4b939be0891">
-  <source>authentik was unable to complete this process.</source>
-  <target>authentik nie był w stanie ukończyć tego procesu.</target>
-</trans-unit>
 <trans-unit id="sd1a5560fde6f2271">
   <source>Successfully imported provider.</source>
   <target>Pomyślnie zaimportowano dostawcę.</target>
@@ -3590,14 +3578,6 @@ nie przechodzi, gdy jedna lub obie wybrane opcje są równe lub wyższe od progu
 <trans-unit id="sb6fcdabf769208a1">
   <source>Failed to fetch application "<x id="0" equiv-text="${this.applicationSlug}"/>".</source>
   <target>Nie udało się pobrać aplikacji &amp;quot;<x id="0" equiv-text="${this.applicationSlug}"/>&amp;quot;.</target>
-</trans-unit>
-<trans-unit id="application.outpost.missing.warning">
-  <source>Warning: Application is not used by any Outpost.</source>
-  <target>Ostrzeżenie: Aplikacja nie jest używana przez żadną placówkę</target>
-</trans-unit>
-<trans-unit id="sb6cbd4f92ebaf5d8">
-  <source>Related</source>
-  <target>Związane z</target>
 </trans-unit>
 <trans-unit id="sd71081c23d1cd38b">
   <source>Check access</source>
@@ -6943,7 +6923,7 @@ w toku, tworzony jest nowy użytkownik i zapisywane są do niego dane.</target>
   <target>Ostatnio widziany</target>
 </trans-unit>
 <trans-unit id="s1ac2653a6492b435">
-  <source><x id="0" equiv-text="${outdatedOutposts[0].version}"/>, should be <x id="1" equiv-text="${outdatedOutposts[0].versionShould}"/></source>
+  <source><x id="0" equiv-text="${outdated.version}"/>, should be <x id="1" equiv-text="${outdated.versionShould}"/></source>
   <target>
         <x id="0" equiv-text="${this.outpostHealth.version}"/>, powinno być
         <x id="1" equiv-text="${this.outpostHealth.versionShould}"/></target>
@@ -6953,7 +6933,7 @@ w toku, tworzony jest nowy użytkownik i zapisywane są do niego dane.</target>
   <target>Niedostępny</target>
 </trans-unit>
 <trans-unit id="s354405ae02cb262d">
-  <source>Last seen: <x id="0" equiv-text="${formatElapsedTime(lastSeen)}"/> (<x id="1" equiv-text="${lastSeen.toLocaleTimeString()}"/>)</source>
+  <source>Last seen: <x id="0" equiv-text="${formatElapsedTime(lastSeen)}"/> (<x id="1" equiv-text="${lastSeen.toLocaleTimeString(locale)}"/>)</source>
 </trans-unit>
 <trans-unit id="s5e169e1bac20b4a6">
   <source>Outposts</source>
@@ -13637,6 +13617,278 @@ w toku, tworzony jest nowy użytkownik i zapisywane są do niego dane.</target>
 </trans-unit>
 <trans-unit id="scim.resource-types.purpose.description">
   <source>Inspect the destination's ResourceTypes response. This diagnostic does not change synchronization behavior.</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.outposts.action">
+  <source>View outposts</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.no-provider.description">
+  <source>No provider is attached, so nobody can sign in.</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.issues.certificates.action">
+  <source>View certificates</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.issues.all-bindings-disabled.description">
+  <source>All bindings are disabled, so everyone who can sign in can open this application.</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.issues.cert-expired.description">
+  <source>Certificate "<x id="0" equiv-text="${name}"/>" expired <x id="1" equiv-text="${formatElapsedTime(expiry)}"/>.</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.issues.cert-expiring.description">
+  <source>Certificate "<x id="0" equiv-text="${name}"/>" expires <x id="1" equiv-text="${formatElapsedTime(expiry)}"/>.</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.issues.no-outpost.description">
+  <source>No outpost serves this <x id="0" equiv-text="${providerType}"/>.</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.issues.outpost-offline.description">
+  <source>No outpost instance has connected.</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.issues.outpost-outdated.description">
+  <source>Outpost "<x id="0" equiv-text="${outpost.name}"/>" runs <x id="1" equiv-text="${version}"/>; expected <x id="2" equiv-text="${versionShould}"/>.</source>
+</trans-unit>
+<group id="applications.application-summary.issues.some-outposts-offline.description" restype="x-gettext-plurals">
+  <trans-unit id="applications.application-summary.issues.some-outposts-offline.description[0]" xml:space="preserve">
+    <source><x id="0" equiv-text="${offline}"/> of <x id="1" equiv-text="${total}"/> outposts hasn't connected.</source>
+  </trans-unit>
+  <trans-unit id="applications.application-summary.issues.some-outposts-offline.description[1]" xml:space="preserve">
+    <source><x id="0" equiv-text="${offline}"/> of <x id="1" equiv-text="${total}"/> outposts haven't connected.</source>
+  </trans-unit>
+  <trans-unit id="applications.application-summary.issues.some-outposts-offline.description[2]" xml:space="preserve">
+    <source><x id="0" equiv-text="${offline}"/> of <x id="1" equiv-text="${total}"/> outposts haven't connected.</source>
+  </trans-unit>
+  <trans-unit id="applications.application-summary.issues.some-outposts-offline.description[3]" xml:space="preserve">
+    <source><x id="0" equiv-text="${offline}"/> of <x id="1" equiv-text="${total}"/> outposts haven't connected.</source>
+  </trans-unit>
+</group>
+<trans-unit id="applications.application-summary.issues.provider.action">
+  <source>View provider</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.issues.bindings.action">
+  <source>View bindings</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.issues.flow-unreadable.authentication.description">
+  <source>The authentication flow can't be found.</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.issues.flow-unreadable.authorization.description">
+  <source>The authorization flow can't be found.</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.issues.flow-unreadable.invalidation.description">
+  <source>The logout flow can't be found.</source>
+</trans-unit>
+<group id="applications.application-summary.issues.summary.blocking" restype="x-gettext-plurals">
+  <trans-unit id="applications.application-summary.issues.summary.blocking[0]" xml:space="preserve">
+    <source><x id="0" equiv-text="${count}"/> issue blocks sign-in</source>
+  </trans-unit>
+  <trans-unit id="applications.application-summary.issues.summary.blocking[1]" xml:space="preserve">
+    <source><x id="0" equiv-text="${count}"/> issues block sign-in</source>
+  </trans-unit>
+  <trans-unit id="applications.application-summary.issues.summary.blocking[2]" xml:space="preserve">
+    <source><x id="0" equiv-text="${count}"/> issues block sign-in</source>
+  </trans-unit>
+  <trans-unit id="applications.application-summary.issues.summary.blocking[3]" xml:space="preserve">
+    <source><x id="0" equiv-text="${count}"/> issues block sign-in</source>
+  </trans-unit>
+</group>
+<group id="applications.application-summary.issues.summary.warning" restype="x-gettext-plurals">
+  <trans-unit id="applications.application-summary.issues.summary.warning[0]" xml:space="preserve">
+    <source><x id="0" equiv-text="${count}"/> warning</source>
+  </trans-unit>
+  <trans-unit id="applications.application-summary.issues.summary.warning[1]" xml:space="preserve">
+    <source><x id="0" equiv-text="${count}"/> warnings</source>
+  </trans-unit>
+  <trans-unit id="applications.application-summary.issues.summary.warning[2]" xml:space="preserve">
+    <source><x id="0" equiv-text="${count}"/> warnings</source>
+  </trans-unit>
+  <trans-unit id="applications.application-summary.issues.summary.warning[3]" xml:space="preserve">
+    <source><x id="0" equiv-text="${count}"/> warnings</source>
+  </trans-unit>
+</group>
+<trans-unit id="applications.application-summary.issues.summary.none">
+  <source>No configuration issues detected. Use Check access to test a specific user.</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.issues.severity.blocking.label">
+  <source>Blocking</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.issues.severity.warning.label">
+  <source>Warning</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.issues.incomplete.description">
+  <source>Some checks couldn't run.</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.who.binding.group.negated">
+  <source>Not in group <x id="0" equiv-text="${link}"/></source>
+</trans-unit>
+<trans-unit id="applications.application-summary.who.binding.group">
+  <source>Group <x id="0" equiv-text="${link}"/></source>
+</trans-unit>
+<trans-unit id="applications.application-summary.who.binding.user.negated">
+  <source>Not user <x id="0" equiv-text="${link}"/></source>
+</trans-unit>
+<trans-unit id="applications.application-summary.who.binding.user">
+  <source>User <x id="0" equiv-text="${link}"/></source>
+</trans-unit>
+<trans-unit id="applications.application-summary.who.binding.policy.negated">
+  <source>Fails policy <x id="0" equiv-text="${link}"/></source>
+</trans-unit>
+<trans-unit id="applications.application-summary.who.binding.policy">
+  <source>Policy <x id="0" equiv-text="${link}"/></source>
+</trans-unit>
+<trans-unit id="applications.application-summary.who.forbidden">
+  <source>You don't have permission to view policy bindings.</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.who.error">
+  <source>Couldn't load policy bindings.</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.who.summary.everyone">
+  <source>Everyone who can sign in.</source>
+</trans-unit>
+<group id="applications.application-summary.who.summary.all" restype="x-gettext-plurals">
+  <trans-unit id="applications.application-summary.who.summary.all[0]" xml:space="preserve">
+    <source>People who pass <x id="0" equiv-text="${count}"/> binding</source>
+  </trans-unit>
+  <trans-unit id="applications.application-summary.who.summary.all[1]" xml:space="preserve">
+    <source>People who pass all <x id="0" equiv-text="${count}"/> bindings</source>
+  </trans-unit>
+  <trans-unit id="applications.application-summary.who.summary.all[2]" xml:space="preserve">
+    <source>People who pass all <x id="0" equiv-text="${count}"/> bindings</source>
+  </trans-unit>
+  <trans-unit id="applications.application-summary.who.summary.all[3]" xml:space="preserve">
+    <source>People who pass all <x id="0" equiv-text="${count}"/> bindings</source>
+  </trans-unit>
+</group>
+<group id="applications.application-summary.who.summary.any" restype="x-gettext-plurals">
+  <trans-unit id="applications.application-summary.who.summary.any[0]" xml:space="preserve">
+    <source>People who pass <x id="0" equiv-text="${count}"/> binding</source>
+  </trans-unit>
+  <trans-unit id="applications.application-summary.who.summary.any[1]" xml:space="preserve">
+    <source>People who pass any of <x id="0" equiv-text="${count}"/> bindings</source>
+  </trans-unit>
+  <trans-unit id="applications.application-summary.who.summary.any[2]" xml:space="preserve">
+    <source>People who pass any of <x id="0" equiv-text="${count}"/> bindings</source>
+  </trans-unit>
+  <trans-unit id="applications.application-summary.who.summary.any[3]" xml:space="preserve">
+    <source>People who pass any of <x id="0" equiv-text="${count}"/> bindings</source>
+  </trans-unit>
+</group>
+<group id="applications.application-summary.who.more" restype="x-gettext-plurals">
+  <trans-unit id="applications.application-summary.who.more[0]" xml:space="preserve">
+    <source>and <x id="0" equiv-text="${count}"/> more</source>
+  </trans-unit>
+  <trans-unit id="applications.application-summary.who.more[1]" xml:space="preserve">
+    <source>and <x id="0" equiv-text="${count}"/> more</source>
+  </trans-unit>
+  <trans-unit id="applications.application-summary.who.more[2]" xml:space="preserve">
+    <source>and <x id="0" equiv-text="${count}"/> more</source>
+  </trans-unit>
+  <trans-unit id="applications.application-summary.who.more[3]" xml:space="preserve">
+    <source>and <x id="0" equiv-text="${count}"/> more</source>
+  </trans-unit>
+</group>
+<group id="applications.application-summary.who.disabled" restype="x-gettext-plurals">
+  <trans-unit id="applications.application-summary.who.disabled[0]" xml:space="preserve">
+    <source><x id="0" equiv-text="${count}"/> disabled binding not shown.</source>
+  </trans-unit>
+  <trans-unit id="applications.application-summary.who.disabled[1]" xml:space="preserve">
+    <source><x id="0" equiv-text="${count}"/> disabled bindings not shown.</source>
+  </trans-unit>
+  <trans-unit id="applications.application-summary.who.disabled[2]" xml:space="preserve">
+    <source><x id="0" equiv-text="${count}"/> disabled bindings not shown.</source>
+  </trans-unit>
+  <trans-unit id="applications.application-summary.who.disabled[3]" xml:space="preserve">
+    <source><x id="0" equiv-text="${count}"/> disabled bindings not shown.</source>
+  </trans-unit>
+</group>
+<trans-unit id="applications.application-summary.who.all-bindings.label">
+  <source>All bindings</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.who.heading">
+  <source>Who can access</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.how.flow.not-found">
+  <source>Not found</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.how.flow.none">
+  <source>None</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.how.flow.brand-default">
+  <source>Brand default (varies by domain)</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.how.flow.default-brand">
+  <source>Current: <x id="0" equiv-text="${this.renderFlowLink(brandFlow.value)}"/></source>
+</trans-unit>
+<trans-unit id="applications.application-summary.how.authentication.label">
+  <source>Authentication Flow</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.how.authorization.label">
+  <source>Authorization Flow</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.how.invalidation.label">
+  <source>Logout Flow</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.how.forbidden">
+  <source>You don't have permission to view flows.</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.how.error">
+  <source>Couldn't load flows.</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.how.no-provider">
+  <source>Depends on the provider.</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.how.heading">
+  <source>Flows used</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.protocol.certificate.expired">
+  <source><x id="0" equiv-text="${keypair.name}"/> expired <x id="1" equiv-text="${relative}"/></source>
+</trans-unit>
+<trans-unit id="applications.application-summary.protocol.certificate.expires">
+  <source><x id="0" equiv-text="${keypair.name}"/> expires <x id="1" equiv-text="${relative}"/></source>
+</trans-unit>
+<trans-unit id="applications.application-summary.protocol.certificates.forbidden">
+  <source>You don't have permission to view certificates.</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.protocol.certificates.error">
+  <source>Couldn't load certificates.</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.protocol.backchannel.label">
+  <source>Backchannel providers</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.protocol.edit.label">
+  <source>Edit application</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.protocol.heading">
+  <source>Provider used</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.served-by.forbidden">
+  <source>You don't have permission to view outposts.</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.served-by.error">
+  <source>Couldn't load outposts.</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.served-by.none.label">
+  <source>No outpost</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.served-by.none.description">
+  <source>This provider needs an outpost before anyone can reach it.</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.served-by.heading">
+  <source>Outpost used</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.heading">
+  <source>Application Access Summary</source>
+</trans-unit>
+<trans-unit id="applications.application-summary.error">
+  <source>Couldn't load the access path.</source>
+</trans-unit>
+<trans-unit id="application.wizard.submit.success.label">
+  <source>Your application has been saved</source>
+</trans-unit>
+<trans-unit id="application.wizard.submit.running.label">
+  <source>Saving application...</source>
+</trans-unit>
+<trans-unit id="application.wizard.submit.error.label">
+  <source>authentik was unable to complete this process.</source>
+</trans-unit>
+<trans-unit id="scim.resource-types.empty.description">
+  <source>The destination advertised no resource types.</source>
 </trans-unit>
 </body>
 </file>
