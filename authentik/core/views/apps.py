@@ -8,7 +8,6 @@ from django.views import View
 from authentik.core.models import Application
 from authentik.flows.challenge import (
     ChallengeResponse,
-    HttpChallengeResponse,
     RedirectChallenge,
 )
 from authentik.flows.exceptions import FlowNonApplicableException
@@ -83,11 +82,11 @@ class RedirectToAppStage(ChallengeStageView):
         if not launch:
             raise Http404
         return RedirectChallenge(
-            instance={
+            data={
                 "to": launch,
                 "final_redirect": True,
             }
         )
 
     def challenge_valid(self, response: ChallengeResponse) -> HttpResponse:
-        return HttpChallengeResponse(self.get_challenge())
+        return self.get(self.request)
