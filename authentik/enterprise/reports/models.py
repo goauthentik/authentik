@@ -1,9 +1,11 @@
 import csv
+import gc
 import io
+from collections.abc import Generator
 from uuid import uuid4
 
 from django.contrib.contenttypes.models import ContentType
-from django.db import models
+from django.db import models, reset_queries
 from django.utils.translation import gettext_lazy as _
 from rest_framework.serializers import Serializer
 from rest_framework.viewsets import ModelViewSet
@@ -15,7 +17,6 @@ from authentik.core.models import User
 from authentik.enterprise.reports.utils import MockRequest
 from authentik.events.models import Event, EventAction, Notification, NotificationSeverity
 from authentik.lib.models import SerializerModel
-from authentik.lib.utils.db import chunked_queryset
 lazy from authentik.core.api.users import UserViewSet
 lazy from authentik.enterprise.reports.api.reports import DataExportSerializer
 lazy from authentik.enterprise.reports.serializers import (
@@ -23,6 +24,33 @@ lazy from authentik.enterprise.reports.serializers import (
     ExportUserSerializer,
 )
 lazy from authentik.events.api.events import EventViewSet
+
+
+def _ordered_chunked_queryset[T: models.Model](
+    queryset: models.QuerySet[T], chunk_size: int = 1_000
+) -> Generator[T]:
+    """Iterate a queryset in chunks while preserving its ordering."""
+    order_by = list(queryset.query.order_by)
+    if not order_by and queryset.query.default_ordering and queryset.model._meta.ordering:
+        order_by = list(queryset.model._meta.ordering)
+
+    pk_name = queryset.model._meta.pk.name
+    pk_fields = {"pk", "-pk", pk_name, f"-{pk_name}"}
+    if not any(isinstance(field, str) and field in pk_fields for field in order_by):
+        order_by.append("pk")
+
+    ordered_qs = queryset.order_by(*order_by)
+    offset = 0
+    while True:
+        reset_queries()
+        gc.collect()
+        chunk = list(ordered_qs[offset : offset + chunk_size])
+        if not chunk:
+            break
+        yield from chunk
+        if len(chunk) < chunk_size:
+            break
+        offset += chunk_size
 
 
 class DataExport(SerializerModel):
@@ -51,7 +79,7 @@ class DataExport(SerializerModel):
         model_verbose_name = model_class._meta.verbose_name
         model_verbose_name_plural = model_class._meta.verbose_name_plural
 
-        queryset = chunked_queryset(self.get_queryset())
+        queryset = _ordered_chunked_queryset(self.get_queryset())
 
         serializer = self.get_serializer_class()(
             context={"request": self._get_request()}, instance=queryset, many=True
