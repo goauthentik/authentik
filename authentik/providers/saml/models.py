@@ -210,6 +210,32 @@ class SAMLProvider(Provider):
         default=RSA_SHA256,
     )
 
+    allow_sessionless_slo = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text=_(
+            "Allow signed HTTP-Redirect logout requests to end a session when the browser "
+            "does not send the authentik session cookie."
+        ),
+    )
+    slo_allow_rsa_sha1 = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text=_("Accept RSA-SHA1 signatures on these logout requests."),
+    )
+    sp_issuer = models.TextField(
+        default="",
+        blank=True,
+        db_default="",
+        help_text=_("Issuer (EntityID) the Service Provider uses in its logout requests."),
+    )
+    slo_verification_certificates = models.ManyToManyField(
+        CertificateKeyPair,
+        blank=True,
+        related_name="+",
+        help_text=_("Certificates trusted to sign these logout requests."),
+    )
+
     verification_kp = models.ForeignKey(
         CertificateKeyPair,
         default=None,
@@ -378,6 +404,12 @@ class SAMLProviderImportModel(CreatableType, Provider):
         abstract = True
         verbose_name = _("SAML Provider from Metadata")
         verbose_name_plural = _("SAML Providers from Metadata")
+
+
+class SAMLLogoutReceipt(ExpiringModel):
+    """Replay marker for one signed logout request of a provider"""
+
+    digest = models.CharField(primary_key=True, max_length=64)
 
 
 class SAMLSession(InternallyManagedMixin, SerializerModel, ExpiringModel):
