@@ -1,5 +1,6 @@
 import {
     isConditionalMediationAvailable,
+    isWebAuthnNotAllowedError,
     transformAssertionForServer,
     transformCredentialRequestOptions,
 } from "#common/helpers/webauthn";
@@ -9,6 +10,7 @@ import type { IdentificationHost } from "#flow/stages/identification/Identificat
 
 import { IdentificationChallenge } from "@goauthentik/api";
 
+import { msg } from "@lit/localize";
 import { ReactiveController } from "lit";
 
 type PasskeyChallenge = Omit<IdentificationChallenge, "passkeyChallenge"> & {
@@ -31,9 +33,17 @@ type PasskeyChallenge = Omit<IdentificationChallenge, "passkeyChallenge"> & {
  *   structures otherwise filled by the IdentificationStage and submitting them to the server, so it
  *   needs only be added to the host stage and it works automatically. [conditional
  *   webauthn](https://developer.chrome.com/docs/identity/webauthn-conditional-ui)
+ *   {@linkcode authenticate} asks for a passkey on demand, for a button next to the form. It uses
+ *   the same challenge and the same submission as autofill; a cancelled prompt leaves the form as
+ *   it was.
  */
 export class WebauthnController implements ReactiveController {
     public passkey: PublicKeyCredentialRequestOptions | null = null;
+
+    /**
+     * Why the last on-demand passkey request failed. Not set when the user cancelled it.
+     */
+    public error: string | null = null;
 
     constructor(private host: IdentificationHost) {}
 
@@ -47,6 +57,62 @@ export class WebauthnController implements ReactiveController {
 
     public get live() {
         return !!this.#hostPasskey;
+    }
+
+    /**
+     * Whether the browser can ask for a passkey at all, e.g. not outside a secure context.
+     */
+    public get supported() {
+        return typeof window.PublicKeyCredential !== "undefined";
+    }
+
+    /**
+     * Ask for a passkey now, with the browser's own prompt, and submit it like an autofilled one.
+     *
+     * @remarks
+     *
+     *   Must be called from a click handler without awaiting anything first: Safari only shows the
+     *   prompt while the click's user activation lasts. A pending conditional request is aborted
+     *   first, as browsers allow one WebAuthn request at a time, and is restarted when the prompt
+     *   is cancelled or fails, so autofill keeps working.
+     */
+    public authenticate(): void {
+        const passkey = this.#hostPasskey;
+
+        if (!passkey) return;
+
+        this.#abortController?.abort();
+        this.#abortController = new AbortController();
+        const { signal } = this.#abortController;
+
+        this.error = null;
+        this.host.requestUpdate();
+
+        navigator.credentials
+            .get({ publicKey: transformCredentialRequestOptions(passkey), signal })
+            .then((credential) => {
+                if (!credential) return;
+
+                this.host.dispatchEvent(
+                    new AKFlowSubmitRequest(
+                        { passkey: transformAssertionForServer(credential as PublicKeyCredential) },
+                        { invisible: true },
+                    ),
+                );
+            })
+            .catch((error: unknown) => {
+                // Aborted by a newer request or by leaving the stage.
+                if (signal.aborted) return;
+
+                if (!isWebAuthnNotAllowedError(error)) {
+                    console.warn("authentik/identification: WebAuthn failed", error);
+
+                    this.error = msg("Failed to authenticate");
+                    this.host.requestUpdate();
+                }
+
+                this.#startConditionalWebAuthn(passkey);
+            });
     }
 
     public hostUpdated() {
