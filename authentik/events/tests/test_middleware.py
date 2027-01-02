@@ -11,7 +11,7 @@ from django.urls import reverse
 from rest_framework.test import APITestCase
 
 from authentik.core.models import Application, Group, Token, TokenIntents
-from authentik.core.tests.utils import create_test_admin_user
+from authentik.core.tests.utils import create_test_admin_user, create_test_user
 from authentik.enterprise.audit.middleware import EnterpriseAuditMiddleware
 from authentik.events.middleware import (
     AuditMiddleware,
@@ -20,6 +20,7 @@ from authentik.events.middleware import (
 )
 from authentik.events.models import Event, EventAction
 from authentik.lib.generators import generate_id
+from authentik.rbac.models import Role
 
 
 @override_settings(
@@ -90,6 +91,52 @@ class TestEventsMiddleware(APITestCase):
                     context__model__pk=group.pk.hex,
                 )
                 self.assertEqual(event.user["pk"], self.user.pk)
+
+    def test_m2m_role_membership_changes(self):
+        """Role membership changes through the role API produce an audit event on the role."""
+        role = Role.objects.create(name=generate_id())
+        user = create_test_user()
+        for action in ("add", "remove"):
+            with self.subTest(action=action):
+                Event.objects.all().delete()
+                response = self.client.post(
+                    reverse(f"authentik_api:roles-{action}-user", kwargs={"pk": role.pk}),
+                    data={"pk": user.pk},
+                )
+                self.assertEqual(response.status_code, 204)
+                self.assertEqual(role.users.filter(pk=user.pk).exists(), action == "add")
+                event = Event.objects.get(
+                    action=EventAction.MODEL_UPDATED,
+                    context__model__model_name="role",
+                    context__model__app="authentik_rbac",
+                    context__model__pk=role.pk.hex,
+                )
+                self.assertEqual(event.user["pk"], self.user.pk)
+
+    def test_m2m_role_membership_user_side(self):
+        """Assigning a role by editing the user is logged on the user only, not on the role."""
+        role = Role.objects.create(name=generate_id())
+        user = create_test_user()
+        Event.objects.all().delete()
+        response = self.client.patch(
+            reverse("authentik_api:user-detail", kwargs={"pk": user.pk}),
+            data={"roles": [str(role.pk)]},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(role.users.filter(pk=user.pk).exists())
+        self.assertTrue(
+            Event.objects.filter(
+                action=EventAction.MODEL_UPDATED,
+                context__model__model_name="user",
+                context__model__pk=user.pk,
+            ).exists()
+        )
+        self.assertFalse(
+            Event.objects.filter(
+                context__model__model_name="role",
+                context__model__pk=role.pk.hex,
+            ).exists()
+        )
 
     def test_audit_ignore(self):
         """Test audit_ignore context manager"""
