@@ -87,6 +87,39 @@ export function getDocumentLocale(ownerDocument?: Document | null): string | nul
 }
 
 /**
+ * The browser's regional variant of a language, such as `en-GB` for `en`.
+ *
+ * Dates and times use it to follow the visitor's regional conventions in the page's language.
+ *
+ * @param languageTag The language to match. Defaults to the document's language.
+ *
+ * @returns The given language when the browser has no regional variant of it, or `null` when
+ *   no language is available.
+ */
+export function getRegionalLocale(languageTag: string): string;
+export function getRegionalLocale(languageTag?: string | null): string | null;
+
+export function getRegionalLocale(languageTag: string | null = getDocumentLocale()): string | null {
+    const target = languageTag ? safeParseLocale(languageTag)?.maximize() : null;
+
+    if (!target) {
+        return languageTag;
+    }
+
+    const regional = getBrowserLanguages().find((tag) => {
+        const candidate = safeParseLocale(tag);
+
+        return (
+            candidate?.region &&
+            candidate.language === target.language &&
+            candidate.maximize().script === target.script
+        );
+    });
+
+    return regional ?? languageTag;
+}
+
+/**
  * Collect declared `lang` attributes walking up the element and its shadow-crossing ancestors.
  *
  * Stops immediately when an explicit empty `lang=""` is encountered (`stopped: true`),

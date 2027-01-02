@@ -44,6 +44,7 @@ import {
     PolicyBinding,
     PolicyEngineMode,
 } from "@goauthentik/api";
+import { getRegionalLocale } from "@goauthentik/core/locale/browser";
 
 import { match, P } from "ts-pattern";
 
@@ -661,10 +662,9 @@ export class AKApplicationSummary extends AKElement {
         }
 
         const { lastSeen } = health[0];
-        const locale = document.documentElement.lang || undefined;
 
         const text = msg(
-            str`Last seen: ${formatElapsedTime(lastSeen)} (${lastSeen.toLocaleTimeString(locale)})`,
+            str`Last seen: ${formatElapsedTime(lastSeen)} (${lastSeen.toLocaleTimeString(getRegionalLocale() ?? undefined)})`,
         );
 
         return html`<ak-label compact status="success" title=${text}>${text}</ak-label>`;

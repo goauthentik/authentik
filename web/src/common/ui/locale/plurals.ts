@@ -1,6 +1,8 @@
 import { MessageFormatter } from "#common/ui/locale/format";
 import { withPluralCategory } from "#common/ui/locale/plural-category";
 
+import { getDocumentLocale } from "@goauthentik/core/locale/browser";
+
 /**
  * Formats one plural variant. Receives the count, formatted for the active locale.
  */
@@ -37,32 +39,13 @@ export interface PluralOptions extends Intl.PluralRulesOptions {
     /**
      * The locale to select and format with. Defaults to the active translation's locale.
      */
-    locale?: Intl.LocalesArgument;
+    locale?: Intl.LocalesArgument | null;
 
     /**
      * When to show the formatted count's sign, as in {@linkcode Intl.NumberFormat}. Does not
      * affect the selected category.
      */
     signDisplay?: Intl.NumberFormatOptions["signDisplay"];
-}
-
-/**
- * The active translation's locale, read from the document's `lang` attribute, which the locale
- * controller keeps in sync. It can differ from the browser's own locale.
- *
- * Anything can write the attribute, a browser extension included, so a tag that is not valid falls
- * back to the runtime default instead of making every pluralized message throw.
- */
-function documentLocale(): string | undefined {
-    const lang = globalThis.document?.documentElement.lang;
-
-    if (!lang) return undefined;
-
-    try {
-        return Intl.getCanonicalLocales(lang)[0];
-    } catch {
-        return undefined;
-    }
 }
 
 const PluralRulesCache = new Map<string, Intl.PluralRules>();
@@ -102,7 +85,7 @@ function cached<T>(
  */
 export function plural(count: number, forms: PluralForms, options: PluralOptions = {}): string {
     const { locale: explicitLocale, ...ruleOptions } = options;
-    const locale = explicitLocale ?? documentLocale();
+    const locale = explicitLocale ?? getDocumentLocale() ?? undefined;
 
     const rules = cached(PluralRulesCache, locale, ruleOptions, () => {
         return new Intl.PluralRules(locale, ruleOptions);

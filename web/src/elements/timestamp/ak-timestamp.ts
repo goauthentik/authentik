@@ -4,13 +4,16 @@ import { formatElapsedTime } from "#common/temporal";
 
 import { AKElement } from "#elements/Base";
 import { intersectionObserver } from "#elements/decorators/intersection-observer";
+import { localeCode } from "#elements/decorators/locale";
 import { ifPresent } from "#elements/utils/attributes";
 import { dateProperty } from "#elements/utils/properties";
+
+import { getRegionalLocale } from "@goauthentik/core/locale/browser";
 
 import { SlotController } from "@patternfly/pfe-core/controllers/slot-controller.js";
 
 import { msg } from "@lit/localize";
-import { html, nothing, PropertyValues } from "lit";
+import { html, PropertyValues } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
 /** Re-render interval when not in "per-seconds" mode */
@@ -34,6 +37,9 @@ export class AKTimestamp extends AKElement {
 
     @intersectionObserver()
     public visible = false;
+
+    @localeCode()
+    public activeLanguageTag!: Intl.UnicodeBCP47LocaleIdentifier;
 
     @property({ type: Boolean, attribute: "hide-elapsed" })
     public hideElapsed: boolean = false;
@@ -138,7 +144,8 @@ export class AKTimestamp extends AKElement {
             return html`<span role="time" aria-label=${msg("None")}>-</span>`;
         }
 
-        const elapsed = formatElapsedTime(this.timestamp);
+        const elapsed = formatElapsedTime(this.timestamp, null, this.activeLanguageTag);
+        const regionalLocale = getRegionalLocale(this.activeLanguageTag);
 
         return html` <time
             datetime=${this.timestamp.toISOString()}
@@ -152,18 +159,18 @@ export class AKTimestamp extends AKElement {
                 !this.hideElapsed
                     ? html`<div part="elapsed" id="elapsed">${elapsed}</div>
                           <br />`
-                    : nothing
+                    : null
             }
             ${
                 this.datetime
                     ? html`<small part="datetime" id="datetime"
                           >${
                               this.dateOnly
-                                  ? this.timestamp.toLocaleDateString()
-                                  : this.timestamp.toLocaleString()
+                                  ? this.timestamp.toLocaleDateString(regionalLocale)
+                                  : this.timestamp.toLocaleString(regionalLocale)
                           }</small
                       >`
-                    : nothing
+                    : null
             }
         </time>`;
     }

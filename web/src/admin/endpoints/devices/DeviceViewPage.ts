@@ -16,6 +16,7 @@ import PFStack from "@patternfly/patternfly/layouts/Stack/stack.css";
 
 import { aki } from "#common/api/client";
 import { APIError, parseAPIResponseError } from "#common/errors/network";
+import { compareLocalized } from "#common/ui/locale/format";
 
 import { AKElement } from "#elements/Base";
 import { modalInvoker } from "#elements/dialogs";
@@ -289,7 +290,7 @@ export class DeviceViewPage extends AKElement {
 
         return html`<ak-endpoints-device-software-table
             .items=${(this.device?.facts?.data.software || []).sort((a, b) =>
-                a.name.localeCompare(b.name),
+                compareLocalized(a.name, b.name),
             )}
         ></ak-endpoints-device-software-table>`;
     }
