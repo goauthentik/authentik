@@ -139,7 +139,11 @@ If no groups are selected under **Synced groups**, the SCIM provider synchronize
 
 If groups are selected, only those groups are synchronized.
 
-Changing **Synced groups** does _not_ remove groups or memberships that were synchronized previously.
+When a previously synchronized group is no longer in **Synced groups**, the next full sync deletes that group from the target SCIM endpoint. Saving the SCIM provider starts a full sync. The group's members are not deleted, because **Synced groups** do not limit which users are synchronized.
+
+:::warning
+If **Synced groups** was empty and you select groups for the first time, the next full sync deletes every previously synchronized group that you did not select.
+:::
 
 ## Compatibility modes
 
