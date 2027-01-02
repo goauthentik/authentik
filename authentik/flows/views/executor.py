@@ -61,7 +61,7 @@ from authentik.lib.tracing import (
 )
 from authentik.lib.tracing.exceptions import TracingIgnoredException, should_ignore_exception
 from authentik.lib.utils.reflection import all_subclasses, class_to_path
-from authentik.lib.utils.urls import is_url_absolute, redirect_with_qs
+from authentik.lib.utils.urls import is_redirect_target, redirect_with_qs
 from authentik.policies.engine import PolicyEngine
 
 LOGGER = get_logger()
@@ -130,7 +130,7 @@ class FlowExecutorView(APIView):
             # For a logged-out user, `next` usually leads back to this login flow, so following
             # it would loop.
             next_url = FlowExecution(self.request).query.get(NEXT_ARG_NAME)
-            if next_url and not is_url_absolute(next_url) and self.request.user.is_authenticated:
+            if next_url and is_redirect_target(next_url) and self.request.user.is_authenticated:
                 self._logger.debug("f(exec): Redirecting to next on fail")
                 return to_stage_response(self.request, redirect(next_url))
         if self.flow.denied_action == FlowDeniedAction.CONTINUE:
@@ -420,7 +420,7 @@ class FlowExecutorView(APIView):
             )
         next_param = self.execution.query.get(NEXT_ARG_NAME, "authentik_core:root-redirect")
         self.cancel()
-        if next_param and not is_url_absolute(next_param):
+        if next_param and is_redirect_target(next_param):
             return to_stage_response(
                 self.request,
                 redirect_with_qs(next_param),
@@ -518,10 +518,10 @@ class CancelView(View):
     def get(self, request: HttpRequest) -> HttpResponse:
         """View which canels the currently active plan"""
         FlowExecution(request).clear()
-        next_url = self.request.GET.get(NEXT_ARG_NAME)
-        if next_url and not is_url_absolute(next_url):
-            # Ensure that we get rid of any user identifiers from the URL
-            return redirect(self.clean_next_url(next_url))
+        # Ensure that we get rid of any user identifiers from the URL
+        next_url = self.clean_next_url(self.request.GET.get(NEXT_ARG_NAME, ""))
+        if next_url and is_redirect_target(next_url):
+            return redirect(next_url)
         return redirect("authentik_flows:default-invalidation")
 
 

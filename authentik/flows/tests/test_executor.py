@@ -199,6 +199,34 @@ class TestFlowExecutor(APIFlowTestCase):
         self.assertEqual(response.url, "/unique-string")
 
     @patch(
+        "authentik.policies.engine.PolicyEngine.result",
+        POLICY_RETURN_FALSE,
+    )
+    def test_invalid_non_applicable_flow_unknown_next(self):
+        """Test that a non-applicable flow ignores a `next` that is neither a URL nor a view"""
+        flow = create_test_flow(FlowDesignation.ENROLLMENT)
+        self.client.force_login(create_test_user())
+
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug})
+        response = self.client.get(
+            url + f"?{urlencode({QS_QUERY: urlencode({NEXT_ARG_NAME: 'foo'})})}"
+        )
+        self.assertStageResponse(response, flow=flow, component="ak-stage-access-denied")
+
+    def test_invalid_flow_unknown_redirect(self):
+        """Test invalid flow redirect with a `next` that is neither a URL nor a view"""
+        flow = create_test_flow(FlowDesignation.AUTHENTICATION)
+
+        url = reverse("authentik_api:flow-executor", kwargs={"flow_slug": flow.slug})
+        response = self.client.get(url + f"?{QS_QUERY}={urlencode({NEXT_ARG_NAME: 'foo'})}")
+        self.assertStageResponse(
+            response,
+            flow=flow,
+            component="ak-stage-access-denied",
+            error_message="Invalid next URL",
+        )
+
+    @patch(
         "authentik.flows.views.executor.to_stage_response",
         TO_STAGE_RESPONSE_MOCK,
     )

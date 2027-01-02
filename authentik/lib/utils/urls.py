@@ -3,7 +3,7 @@
 from urllib.parse import urlparse
 
 from django.http import HttpResponse, QueryDict
-from django.shortcuts import redirect
+from django.shortcuts import redirect, resolve_url
 from django.urls import NoReverseMatch, URLPattern, URLResolver, reverse
 from django.urls.resolvers import RoutePattern
 from structlog.stdlib import get_logger
@@ -35,6 +35,18 @@ def sort_hot(patterns: list) -> list:
 def is_url_absolute(url):
     """Check if domain is absolute to prevent user from being redirect somewhere else"""
     return bool(urlparse(url).netloc)
+
+
+def is_redirect_target(url: str) -> bool:
+    """Check if a URL or view name from a request can be redirected to. `redirect` raises
+    `NoReverseMatch` for a value that is neither a URL nor the name of a view"""
+    if is_url_absolute(url):
+        return False
+    try:
+        resolve_url(url)
+    except NoReverseMatch:
+        return False
+    return True
 
 
 def redirect_with_qs(view: str, get_query_set: QueryDict | None = None, **kwargs) -> HttpResponse:
