@@ -127,7 +127,11 @@ export class DataExportListPage extends TablePage<DataExport> {
                     >${msg(
                         html`To create a data export, navigate to
                             <a href=${toAdminInterface("identity/users")}>Directory > Users</a> or
-                            to <a href=${toAdminInterface("events/log")}>Events > Logs</a>.`,
+                            to
+                            <a href=${toAdminInterface("events/log")}
+                                >Events and Monitoring > Logs</a
+                            >.`,
+                        { id: "data-exports.empty-state.description" },
                     )}</span
                 >
             </ak-empty-state>`,

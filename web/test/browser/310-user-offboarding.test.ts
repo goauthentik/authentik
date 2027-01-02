@@ -301,7 +301,7 @@ function rawEventJSON(page: Page) {
 }
 
 async function openOffboardingList(context: BrowserContext) {
-    return openAdminPage(context, "Events", "Offboardings", "User Offboardings");
+    return openAdminPage(context, "Access Governance", "Offboardings", "User Offboardings");
 }
 
 const ONLY_PENDING_FILTER = "Only show pending offboardings";
@@ -365,7 +365,7 @@ async function runDueOffboardings(context: BrowserContext) {
     const { form, pointer } = context;
 
     await test.step("Run the due offboarding schedule", async () => {
-        await openAdminNavLink(context, "Dashboards", "System Tasks");
+        await openAdminNavLink(context, "System", "System Tasks");
 
         // Unlike the table pages, System Tasks renders an unnamed `<main>`, so it has to
         // be addressed by its element rather than by role name.
@@ -402,7 +402,7 @@ async function waitForOffboardingEvent(
     action: "deactivate" | "delete",
 ) {
     const { form, page } = context;
-    const eventLog = await openAdminPage(context, "Events", "Logs", "Event Log");
+    const eventLog = await openAdminPage(context, "Events and Monitoring", "Logs", "Event Log");
 
     const searchInput = await form.findTextualInput(/search/i, eventLog);
     const query = `action = "user_offboarded" and context.message = "User ${username} was offboarded (${action})"`;

@@ -2,7 +2,11 @@ import { SidebarItem } from "#elements/sidebar/types";
 
 import { ROUTES } from "#admin/Routes";
 import { createAdminSidebarEntries } from "#admin/sidebar/constants";
-import { findCurrentSidebarSectionLabel, resolveSidebarEntries } from "#admin/sidebar/sidebarTools";
+import {
+    findCurrentSidebarSectionLabel,
+    findSidebarEntries,
+    resolveSidebarEntries,
+} from "#admin/sidebar/sidebarTools";
 import { type SidebarEntry, ExtendedSidebarItem } from "#admin/sidebar/types";
 
 import { describe, expect, it } from "vitest";
@@ -82,6 +86,35 @@ describe("resolveSidebarEntries", () => {
             expect(children.map(({ path }) => path)).toEqual(["/if/admin/events/log"]);
         },
     );
+
+    it("drops a section whose entries are all enterprise when the build lacks the enterprise app", () => {
+        const getLabels = (canEnterprise: boolean) =>
+            resolveSidebarEntries(createAdminSidebarEntries(canEnterprise), {
+                canEnterprise,
+                licensed: false,
+            }).map(({ label }) => label);
+
+        expect(getLabels(true)).toContain("Access Governance");
+
+        expect(getLabels(false)).toEqual(
+            getLabels(true).filter((label) => label !== "Access Governance"),
+        );
+    });
+
+    it("lists Licenses, without a notice, only when the build is enterprise", () => {
+        const findLicenses = (canEnterprise: boolean) =>
+            findSidebarEntries(
+                resolveSidebarEntries(createAdminSidebarEntries(canEnterprise), {
+                    canEnterprise,
+                    licensed: false,
+                }),
+                ({ key }) => key === "/enterprise/licenses",
+            );
+
+        expect(findLicenses(true).map(({ label }) => label)).toEqual(["System", "Licenses"]);
+        expect(findLicenses(true).at(-1)?.notice).toBeUndefined();
+        expect(findLicenses(false)).toEqual([]);
+    });
 
     it("routes unlicensed entries to Licenses with a badge, keeping their path", () => {
         const [logs, lifecycleRules] = getChildren(
