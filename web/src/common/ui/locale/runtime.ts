@@ -34,6 +34,18 @@ export const localization = configureLocalization({
 });
 
 /**
+ * The currently loaded page catalog's language tag.
+ *
+ * @remarks
+ *   Fixed for the lifetime of the page; switching reloads it. Prefer `@localeCode()` in
+ *   reusable elements that format content based on inherited DOM `[lang]`, and use this
+ *   helper when specifically checking or comparing against the loaded page catalog.
+ */
+export function getActiveLocale(): TargetLanguageTag {
+    return localization.getLocale() as TargetLanguageTag;
+}
+
+/**
  * Load the catalog for the page's locale and mark the document with it.
  *
  * @remarks

@@ -3,7 +3,6 @@ import { createUIConfig, DefaultUIConfig, UIConfig } from "#common/ui/config";
 
 import { ContextControllerRegistry } from "#elements/controllers/ContextControllerRegistry";
 import { AuthentikConfigContext, kAKConfig } from "#elements/mixins/config";
-import { kAKLocale, LocaleContext, LocaleContextValue } from "#elements/mixins/locale";
 import { createMixin } from "#elements/types";
 
 import { ConsoleLogger } from "#logger/browser";
@@ -118,12 +117,6 @@ export const WithSession = createMixin<SessionMixin>(
                 subscribe,
             })
             public readonly [kAKConfig]!: Readonly<Config>;
-
-            @consume({
-                context: LocaleContext,
-                subscribe,
-            })
-            public [kAKLocale]!: LocaleContextValue;
 
             @consume({
                 context: UIConfigContext,

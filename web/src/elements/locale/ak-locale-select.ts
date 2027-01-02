@@ -1,12 +1,12 @@
 import { TargetLanguageTag } from "#common/ui/locale/definitions";
 import { formatLocaleDisplayNames } from "#common/ui/locale/format";
 import { applyLocaleChange } from "#common/ui/locale/persist";
+import { getActiveLocale } from "#common/ui/locale/runtime";
 
 import { AKElement } from "#elements/Base";
 import Styles from "#elements/locale/ak-locale-select.css";
 import { LocaleOptions } from "#elements/locale/utils";
 import { WithCapabilitiesConfig } from "#elements/mixins/capabilities";
-import { WithLocale } from "#elements/mixins/locale";
 
 import { CapabilitiesEnum } from "@goauthentik/api";
 
@@ -18,7 +18,7 @@ import { customElement } from "lit/decorators.js";
 import { createRef, ref } from "lit/directives/ref.js";
 
 @customElement("ak-locale-select")
-export class AKLocaleSelect extends WithLocale(WithCapabilitiesConfig(AKElement)) {
+export class AKLocaleSelect extends WithCapabilitiesConfig(AKElement) {
     public static shadowRootOptions = {
         ...AKElement.shadowRootOptions,
         delegatesFocus: true,
@@ -42,7 +42,7 @@ export class AKLocaleSelect extends WithLocale(WithCapabilitiesConfig(AKElement)
 
         this.blur();
 
-        if (nextActiveLanguageTag === this.activeLanguageTag) return;
+        if (nextActiveLanguageTag === getActiveLocale()) return;
 
         applyLocaleChange(nextActiveLanguageTag);
     };
@@ -70,7 +70,7 @@ export class AKLocaleSelect extends WithLocale(WithCapabilitiesConfig(AKElement)
     //#region Render
 
     protected override render() {
-        const activeLocaleTag = this.activeLanguageTag;
+        const activeLocaleTag = getActiveLocale();
         const debug = this.can(CapabilitiesEnum.CanDebug);
 
         return guard([activeLocaleTag, debug], () => {

@@ -10,6 +10,8 @@ import PFInputGroup from "@patternfly/patternfly/components/InputGroup/input-gro
 import PFLogin from "@patternfly/patternfly/components/Login/login.css";
 import PFTitle from "@patternfly/patternfly/components/Title/title.css";
 
+import { getActiveLocale } from "#common/ui/locale/runtime";
+
 import { WithCapabilitiesConfig } from "#elements/mixins/capabilities";
 import "#flow/components/ak-prompt-showable-password";
 
@@ -264,7 +266,7 @@ ${prompt.initialValue}</textarea>`;
                 })}`;
             case PromptTypeEnum.AkLocale: {
                 return LocalePrompt({
-                    activeLanguageTag: this.activeLanguageTag,
+                    activeLanguageTag: getActiveLocale(),
                     prompt,
                     fieldId,
                     debug: this.can(CapabilitiesEnum.CanDebug),
