@@ -35,6 +35,9 @@ export class AuthenticatorValidateStageWebAuthn extends BaseDeviceStage<
     @state()
     protected authenticating = true;
 
+    @state()
+    protected awaitingUserActivation = false;
+
     protected transformedCredentialRequestOptions: PublicKeyCredentialRequestOptions | null = null;
 
     /**
@@ -89,6 +92,18 @@ export class AuthenticatorValidateStageWebAuthn extends BaseDeviceStage<
             });
     }
 
+    protected startAuthentication = (): Promise<unknown> | void => {
+        if (this.authenticating) {
+            return;
+        }
+
+        this.awaitingUserActivation = false;
+        this.errorMessages = null;
+        this.authenticating = true;
+
+        return this.#authenticate();
+    };
+
     protected tryAuthenticating = async (): Promise<unknown> => {
         if (this.authenticating) {
             return;
@@ -117,6 +132,7 @@ export class AuthenticatorValidateStageWebAuthn extends BaseDeviceStage<
         if (!changedProperties.has("challenge") || !this.challenge) return;
 
         this.errorMessages = null;
+        this.awaitingUserActivation = false;
 
         // convert certain members of the PublicKeyCredentialRequestOptions into
         // byte arrays as expected by the spec.
@@ -133,6 +149,13 @@ export class AuthenticatorValidateStageWebAuthn extends BaseDeviceStage<
                 ? responseErrors
                 : [msg("Failed to authenticate")];
 
+            this.authenticating = false;
+
+            return;
+        }
+
+        if (navigator.userActivation && !navigator.userActivation.isActive) {
+            this.awaitingUserActivation = true;
             this.authenticating = false;
 
             return;
@@ -159,28 +182,40 @@ export class AuthenticatorValidateStageWebAuthn extends BaseDeviceStage<
     protected renderAuthenticationActions(): SlottedTemplateResult {
         const errorMessages = this.errorMessages ?? [];
 
-        if (!errorMessages.length && !this.showBackButton) {
+        if (!this.awaitingUserActivation && !errorMessages.length && !this.showBackButton) {
             return null;
         }
 
         return html`<fieldset class="ak-c-fieldset pf-c-form__group pf-m-action">
             <legend class="sr-only">${msg("Form actions")}</legend>
             ${
-                errorMessages.length
+                this.awaitingUserActivation
                     ? html`<button
                           class="pf-c-button pf-m-primary pf-m-block"
-                          @click=${this.tryAuthenticating}
+                          @click=${this.startAuthentication}
                           type="button"
                       >
-                          ${msg("Retry authentication")}
+                          ${msg("Authenticate")}
                       </button>`
-                    : null
+                    : errorMessages.length
+                      ? html`<button
+                            class="pf-c-button pf-m-primary pf-m-block"
+                            @click=${this.tryAuthenticating}
+                            type="button"
+                        >
+                            ${msg("Retry authentication")}
+                        </button>`
+                      : null
             }
             ${this.renderReturnToDevicePicker()}
         </fieldset>`;
     }
 
     protected renderAuthenticationStatus(): SlottedTemplateResult {
+        if (this.awaitingUserActivation) {
+            return html`<div>${msg("Use your passkey or security key to authenticate.")}</div>`;
+        }
+
         const { errorMessages } = this;
 
         if (!errorMessages?.length) {
@@ -196,11 +231,14 @@ export class AuthenticatorValidateStageWebAuthn extends BaseDeviceStage<
 
     protected override render(): SlottedTemplateResult {
         const hasError = !!this.errorMessages?.length;
-        const loading = this.authenticating || !hasError;
+        const loading = this.authenticating || (!hasError && !this.awaitingUserActivation);
 
         return html`<form class="pf-c-form">
             ${this.renderUserInfo()}
-            <ak-empty-state ?loading=${loading} icon="fa-times">
+            <ak-empty-state
+                ?loading=${loading}
+                icon=${this.awaitingUserActivation ? "fa-key" : "fa-times"}
+            >
                 ${this.renderAuthenticationStatus()}
             </ak-empty-state>
             ${this.renderAuthenticationActions()}
