@@ -542,6 +542,9 @@ class User(SerializerModel, AttributesMixin, AbstractUser):
     def all_app_entitlements(self) -> QuerySet[ApplicationEntitlement]:
         """Get all entitlements this user is assigned, regardless of access to the application."""
         all_groups = self.all_groups()
+        # Keep all `bindings` conditions in this one filter() call, with the non-negated branch
+        # first. That makes Django limit the `~Q(...)` subqueries to the joined binding instead of
+        # checking all bindings of the entitlement, including disabled and dry-run ones.
         return (
             ApplicationEntitlement.objects.filter(
                 Q(
@@ -554,6 +557,7 @@ class User(SerializerModel, AttributesMixin, AbstractUser):
                     bindings__negate=True,
                 ),
                 bindings__enabled=True,
+                bindings__dry_run=False,
             )
             .distinct()
             .order_by("name")

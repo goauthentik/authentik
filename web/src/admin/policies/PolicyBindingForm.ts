@@ -104,6 +104,12 @@ export class PolicyBindingForm<T extends PolicyBinding = PolicyBinding> extends 
     @property({ type: Array })
     public typeNotices: PolicyBindingNotice[] = [];
 
+    /**
+     * Hide the dry-run switch for targets that don't record dry-run results.
+     */
+    @property({ type: Boolean, attribute: "hide-dry-run" })
+    public hideDryRun = false;
+
     @state()
     protected defaultOrder = 0;
 
@@ -262,7 +268,7 @@ export class PolicyBindingForm<T extends PolicyBinding = PolicyBinding> extends 
             >
             </ak-switch-input>
             ${
-                this.supportsDryRun
+                this.supportsDryRun && !this.hideDryRun
                     ? html`<ak-switch-input
                           name="dryRun"
                           label=${msg("Dry-run", { id: "policies.bindings.dry-run.label" })}
