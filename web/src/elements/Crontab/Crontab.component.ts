@@ -3,12 +3,18 @@
  */
 
 import Styles from "#elements/Crontab/Crontab.styles";
-import { decodeCrontab } from "#elements/Crontab/decode";
-import { loadCronstrueLocale } from "#elements/Crontab/locale/definitions";
-import { WithLocale } from "#elements/mixins/locale";
+import { decodeCrontabResult, formatCrontabParseError } from "#elements/Crontab/decode";
+import {
+    type CrontabLanguageTag,
+    crontabLocaleMatcher,
+    loadCronstrueLocale,
+} from "#elements/Crontab/locale/definitions";
+import { localeCode } from "#elements/decorators/locale";
 import { SlottedTemplateResult } from "#elements/types";
 
-import { html, LitElement } from "lit";
+import { getInheritedLanguage } from "@goauthentik/core/locale/browser";
+
+import { html, LitElement, nothing } from "lit";
 import { property } from "lit/decorators.js";
 
 /**
@@ -35,9 +41,13 @@ import { property } from "lit/decorators.js";
  *
  * The defaults live in `Crontab.root.css`.
  */
-
-export class Crontab extends WithLocale(LitElement) {
+export class Crontab extends LitElement {
     public static readonly styles = [Styles];
+
+    //#region Properties
+
+    @localeCode({ matcher: crontabLocaleMatcher })
+    public activeLanguageTag!: CrontabLanguageTag;
 
     /**
      * The crontab entry to display.
@@ -51,18 +61,43 @@ export class Crontab extends WithLocale(LitElement) {
     @property({ type: Boolean })
     public compact = false;
 
+    public get label(): string {
+        const result = decodeCrontabResult(this.value, this.activeLanguageTag);
+
+        return result.ok ? result.description : formatCrontabParseError();
+    }
+
+    //#endregion
+
+    //#region Lifecycle
+
     protected override scheduleUpdate(): void | Promise<unknown> {
         const pending = loadCronstrueLocale(this.activeLanguageTag);
 
-        return pending ? pending.then(() => super.scheduleUpdate()) : super.scheduleUpdate();
+        return pending
+            ? pending.catch(() => {}).then(() => super.scheduleUpdate())
+            : super.scheduleUpdate();
     }
 
-    public get label() {
-        return decodeCrontab(this.value, this.activeLanguageTag);
-    }
+    //#endregion
+
+    //#region Render
 
     protected override render(): SlottedTemplateResult {
-        const description = html`<div part="description">${this.label}</div>`;
+        const result = decodeCrontabResult(this.value, this.activeLanguageTag);
+        const text = result.ok ? result.description : formatCrontabParseError();
+        const inherited = getInheritedLanguage(this);
+
+        const matchesInherited = inherited
+            ? result.ok && crontabLocaleMatcher.match(inherited) === result.languageTag
+            : true;
+
+        const fallbackLang =
+            result.ok && (result.fellBack || !matchesInherited) ? result.languageTag : null;
+
+        const description = html`<div part="description" lang=${fallbackLang ?? nothing}>
+            ${text}
+        </div>`;
 
         if (this.compact) {
             return description;
@@ -70,4 +105,6 @@ export class Crontab extends WithLocale(LitElement) {
 
         return html`<code part="value">${this.value}</code>${description}`;
     }
+
+    //#endregion
 }

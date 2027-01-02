@@ -1,7 +1,4 @@
 import "#components/ak-cron-input";
-import { decodeCrontab } from "#elements/Crontab/decode";
-import { loadCronstrueLocale } from "#elements/Crontab/locale/definitions";
-
 import { AKCronInput } from "#components/ak-cron-input";
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -139,8 +136,18 @@ describe("ak-cron-input: accessibility", () => {
 
 describe("ak-cron-input: translation", () => {
     it("describes an entry in the page's language", async () => {
-        await loadCronstrueLocale("fr-FR");
+        const container = document.body.appendChild(document.createElement("section"));
+        container.lang = "fr-CA";
+        mounted.add(container);
 
-        expect(decodeCrontab("*/5 * * * *", "fr-FR")).toBe("Toutes les 5 minutes");
+        const element = new AKCronInput();
+        element.name = "crontab";
+        element.label = "Crontab";
+        element.value = "*/5 * * * *";
+
+        container.appendChild(element);
+        await element.updateComplete;
+
+        expect(helpText(element)).toBe("Toutes les 5 minutes");
     });
 });

@@ -167,3 +167,48 @@ describe("ak-crontab: akCrontab helper", () => {
         expect(element.classList.contains("schedule")).toBe(true);
     });
 });
+
+describe("ak-crontab: translation", () => {
+    async function mountWithLanguage(lang: string): Promise<Crontab> {
+        const host = document.body.appendChild(document.createElement("section"));
+        host.lang = lang;
+        mounted.add(host);
+
+        const element = new Crontab();
+        element.value = "*/5 * * * *";
+        host.attachShadow({ mode: "open" }).append(element);
+        await element.updateComplete;
+
+        return element;
+    }
+
+    it("describes the schedule in the page's language", async () => {
+        const element = await mountWithLanguage("fr-CA");
+
+        expect(text(element, "description")).toBe("Toutes les 5 minutes");
+    });
+
+    it("marks the English description when the page's language has no translation", async () => {
+        const element = await mountWithLanguage("lv-LV");
+
+        expect(element.activeLanguageTag).toBe("en");
+        expect(text(element, "description")).toBe("Every 5 minutes");
+        expect(part(element, "description")?.lang).toBe("en");
+    });
+
+    it("falls through an unsupported element lang like tok to an outer supported language", async () => {
+        const host = document.body.appendChild(document.createElement("section"));
+        host.lang = "fr-CA";
+        mounted.add(host);
+
+        const element = new Crontab();
+        element.lang = "tok";
+        element.value = "*/5 * * * *";
+        host.attachShadow({ mode: "open" }).append(element);
+        await element.updateComplete;
+
+        expect(element.activeLanguageTag).toBe("fr");
+        expect(text(element, "description")).toBe("Toutes les 5 minutes");
+        expect(part(element, "description")?.lang).toBe("fr");
+    });
+});
