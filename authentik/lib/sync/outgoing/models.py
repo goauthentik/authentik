@@ -139,7 +139,9 @@ class OutgoingSyncObjectQueryMixin:
     backchannel_application: Any
     group_filters: Any
 
-    def get_object_qs[T: User | Group](self, type: type[T], **kwargs) -> QuerySet[T]:
+    def get_object_qs[T: User | Group](
+        self, type: type[T], *, use_cache: bool = True, **kwargs
+    ) -> QuerySet[T]:
         if type == User:
             # Get queryset of all users with consistent ordering
             # according to the provider's settings
@@ -152,6 +154,7 @@ class OutgoingSyncObjectQueryMixin:
             if self.backchannel_application:
                 engine = FilterPolicyEngine(self.backchannel_application, base)
                 engine.empty_result = AppAccessWithoutBindings.get()
+                engine.use_cache = use_cache
                 base = engine.build().result
             return base.order_by("pk")
         if type == Group:
