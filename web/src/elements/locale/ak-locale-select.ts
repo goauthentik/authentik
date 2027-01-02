@@ -4,9 +4,9 @@ import { applyLocaleChange } from "#common/ui/locale/persist";
 import { getActiveLocale } from "#common/ui/locale/runtime";
 
 import { AKElement } from "#elements/Base";
+import { CapabilitiesConsumer } from "#elements/controllers/CapabilitiesConsumer";
 import Styles from "#elements/locale/ak-locale-select.css";
 import { LocaleOptions } from "#elements/locale/utils";
-import { WithCapabilitiesConfig } from "#elements/mixins/capabilities";
 
 import { CapabilitiesEnum } from "@goauthentik/api";
 
@@ -18,13 +18,15 @@ import { customElement } from "lit/decorators.js";
 import { createRef, ref } from "lit/directives/ref.js";
 
 @customElement("ak-locale-select")
-export class AKLocaleSelect extends WithCapabilitiesConfig(AKElement) {
+export class AKLocaleSelect extends AKElement {
     public static shadowRootOptions = {
         ...AKElement.shadowRootOptions,
         delegatesFocus: true,
     };
 
     public static readonly styles = [Styles];
+
+    protected capabilities = new CapabilitiesConsumer(this);
 
     #selectRef = createRef<HTMLSelectElement>();
 
@@ -71,7 +73,7 @@ export class AKLocaleSelect extends WithCapabilitiesConfig(AKElement) {
 
     protected override render() {
         const activeLocaleTag = getActiveLocale();
-        const debug = this.can(CapabilitiesEnum.CanDebug);
+        const debug = this.capabilities.can(CapabilitiesEnum.CanDebug);
 
         return guard([activeLocaleTag, debug], () => {
             const entries = formatLocaleDisplayNames(activeLocaleTag, {
