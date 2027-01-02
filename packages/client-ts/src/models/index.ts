@@ -312,6 +312,7 @@ export * from "./Link.js";
 export * from "./LogEvent.js";
 export * from "./LogLevelEnum.js";
 export * from "./LoginChallengeTypes.js";
+export * from "./LoginHintModeEnum.js";
 export * from "./LoginSource.js";
 export * from "./LogoutURL.js";
 export * from "./MDMConfigRequest.js";

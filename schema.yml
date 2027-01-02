@@ -45967,6 +45967,12 @@ components:
           ak-source-oauth-apple: '#/components/schemas/AppleLoginChallenge'
           ak-source-plex: '#/components/schemas/PlexAuthenticationChallenge'
           ak-source-telegram: '#/components/schemas/TelegramLoginChallenge'
+    LoginHintModeEnum:
+      enum:
+      - none
+      - subject
+      - query_parameter
+      type: string
     LoginSource:
       type: object
       description: Serializer for Login buttons of sources
@@ -54690,6 +54696,11 @@ components:
             to let the IdP choose the format of the NameID it returns.
         binding_type:
           $ref: '#/components/schemas/BindingTypeEnum'
+        login_hint_mode:
+          allOf:
+          - $ref: '#/components/schemas/LoginHintModeEnum'
+          description: Where to include the user identifier entered earlier in the
+            flow, if available, in the IdP request.
         verification_kp:
           type: string
           format: uuid
@@ -59013,6 +59024,11 @@ components:
             to let the IdP choose the format of the NameID it returns.
         binding_type:
           $ref: '#/components/schemas/BindingTypeEnum'
+        login_hint_mode:
+          allOf:
+          - $ref: '#/components/schemas/LoginHintModeEnum'
+          description: Where to include the user identifier entered earlier in the
+            flow, if available, in the IdP request.
         verification_kp:
           type: string
           format: uuid
@@ -59221,6 +59237,11 @@ components:
             to let the IdP choose the format of the NameID it returns.
         binding_type:
           $ref: '#/components/schemas/BindingTypeEnum'
+        login_hint_mode:
+          allOf:
+          - $ref: '#/components/schemas/LoginHintModeEnum'
+          description: Where to include the user identifier entered earlier in the
+            flow, if available, in the IdP request.
         verification_kp:
           type: string
           format: uuid

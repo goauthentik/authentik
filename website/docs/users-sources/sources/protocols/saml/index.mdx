@@ -33,9 +33,24 @@ If you have the IdP metadata, you can extract the values that you need from it. 
 | Binding Type               | HTTP-POST                                                       | How authentik communicates with the SSO URL (302 redirect or POST request). This will depend on what the IdP supports.                                                                                                                                                            |
 | Allow IDP-initiated logins | False                                                           | Whether to allow the IdP to log users into authentik without any interaction. Activating this can be a security risk because this request is not verified, and could be used by an attacker to authenticate a user without interaction.                                           |
 | Force authentication       | False                                                           | When enabled, authentik requests the IdP to force re-authentication of the user, even if they already have an active session with the IdP.                                                                                                                                        |
+| Login hint                 | None                                                            | Where to include the user identifier entered earlier in the flow, if available, in the IdP request. See [Login hint](#login-hint).                                                                                                                                                |
 | Issuer override            | `https://authentik.company/source/saml/<source-slug>/metadata/` | The identifier (Entity ID) for the authentik instance in the SAML federation. This is optional and defaults to the metadata URL of the source, as shown in the example. To override it, set any value that the IdP recognizes. This must match what you register on the IdP side. |
 | NameID Policy              | Persistent                                                      | Depending on what the IdP sends as persistent ID, some IdPs use the username or email address while others use a random string or hashed value. If the user in authentik receives a random string as a username, try using **Email address** or **Windows**.                      |
 | Flow settings              | Default                                                         | If there are custom flows in your instance for external authentication, select them here.                                                                                                                                                                                         |
+
+### Login hint
+
+If the SAML authentication was started from within an authentik flow and the user has already identified themselves, authentik can pass the user identifier to the IdP as a login hint.
+
+The **Login hint** setting controls where authentik includes this value:
+
+- **None** (default): no login hint is sent.
+- **AuthnRequest (Subject)**: adds a `<saml:Subject>` to the AuthnRequest as defined in the SAML Core 2.0 standard. The IdP must sign in the user specified, and the user cannot log in as a different user. Supported by IdPs such as PingFederate and Keycloak.
+- **Query parameter (login_hint)**: adds a `login_hint` query parameter to the SSO URL. Supported by IdPs such as Microsoft Entra ID and Google Workspace.
+
+:::warning
+Some IdPs, such as Microsoft Entra ID and Duo, reject AuthnRequests that contain a `<saml:Subject>`.
+:::
 
 ## SP-initiated and IdP-initiated login
 

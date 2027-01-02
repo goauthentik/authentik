@@ -1,4 +1,5 @@
 import "#components/ak-file-search-input";
+import "#components/ak-radio-input";
 import "#components/ak-slug-input";
 import "#components/ak-text-input";
 import "#components/ak-switch-input";
@@ -13,6 +14,7 @@ import { propertyMappingsProvider, propertyMappingsSelector } from "./SAMLSource
 import { aki } from "#common/api/client";
 
 import { ToggleGroupEvent } from "#elements/ak-toggle-group";
+import { RadioOption } from "#elements/forms/Radio";
 import type { SearchSelectChangeEvent } from "#elements/forms/SearchSelect/events";
 
 import { AKCertificateSearch } from "#admin/common/AKCertificateSearch";
@@ -31,6 +33,7 @@ import {
     BindingTypeEnum,
     DigestAlgorithmEnum,
     GroupMatchingModeEnum,
+    LoginHintModeEnum,
     SAMLNameIDPolicyEnum,
     SAMLSource,
     SignatureAlgorithmEnum,
@@ -48,6 +51,28 @@ import { ifDefined } from "lit/directives/if-defined.js";
 enum ConfigurationMode {
     Manual = "manual",
     Metadata = "metadata",
+}
+
+function createLoginHintModeOptions(): RadioOption<LoginHintModeEnum>[] {
+    return [
+        {
+            label: msg("None", { id: "sources.saml.login-hint-mode.none.label" }),
+            value: LoginHintModeEnum.None,
+            default: true,
+        },
+        {
+            label: msg("AuthnRequest (Subject)", {
+                id: "sources.saml.login-hint-mode.subject.label",
+            }),
+            value: LoginHintModeEnum.Subject,
+        },
+        {
+            label: msg("Query parameter (login_hint)", {
+                id: "sources.saml.login-hint-mode.query-parameter.label",
+            }),
+            value: LoginHintModeEnum.QueryParameter,
+        },
+    ];
 }
 
 @customElement("ak-source-saml-form")
@@ -364,6 +389,16 @@ export class SAMLSourceForm extends BaseSourceForm<SAMLSource> {
                             "When enabled, the IdP is requested to force re-authentication of the user, even if the user has an existing session.",
                         )}
                     ></ak-switch-input>
+                    <ak-radio-input
+                        label=${msg("Login hint", { id: "sources.saml.login-hint-mode.label" })}
+                        name="loginHintMode"
+                        .options=${createLoginHintModeOptions()}
+                        .value=${this.instance?.loginHintMode}
+                        help=${msg(
+                            "Where to include the user identifier entered earlier in the flow, if available, in the IdP request.",
+                            { id: "sources.saml.login-hint-mode.description" },
+                        )}
+                    ></ak-radio-input>
                     <ak-form-element-horizontal
                         label=${msg("Issuer override")}
                         name="issuerOverride"

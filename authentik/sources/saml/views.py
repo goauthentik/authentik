@@ -16,6 +16,7 @@ from django.views.decorators.csrf import csrf_exempt
 from structlog.stdlib import get_logger
 from xmlsec import InternalError, VerificationError
 
+from authentik.common.oauth.constants import QS_LOGIN_HINT
 from authentik.flows.challenge import (
     PLAN_CONTEXT_ATTRS,
     PLAN_CONTEXT_TITLE,
@@ -27,18 +28,19 @@ from authentik.flows.challenge import (
 from authentik.flows.exceptions import FlowNonApplicableException
 from authentik.flows.models import in_memory_stage
 from authentik.flows.planner import (
+    PLAN_CONTEXT_PENDING_USER,
     PLAN_CONTEXT_REDIRECT,
     PLAN_CONTEXT_SOURCE,
     PLAN_CONTEXT_SSO,
     FlowPlanner,
 )
-from authentik.flows.stage import ChallengeStageView
+from authentik.flows.stage import PLAN_CONTEXT_PENDING_USER_IDENTIFIER, ChallengeStageView
 from authentik.flows.storage import FlowExecution
 from authentik.flows.views.executor import NEXT_ARG_NAME
 from authentik.lib.views import bad_request_message
 from authentik.providers.saml.utils.encoding import nice64
 from authentik.sources.saml.exceptions import SAMLException
-from authentik.sources.saml.models import SAMLBindingTypes, SAMLSource
+from authentik.sources.saml.models import SAMLBindingTypes, SAMLLoginHintMode, SAMLSource
 from authentik.sources.saml.processors.metadata import MetadataProcessor
 from authentik.sources.saml.processors.request import RequestProcessor
 from authentik.sources.saml.processors.response import ResponseProcessor
@@ -93,24 +95,43 @@ class InitiateView(View):
             plan.append_stage(stage)
         return plan.to_redirect(self.request, source.pre_authentication_flow)
 
+    def get_login_hint(self, source: SAMLSource) -> str | None:
+        """Get login hint from the pending user or identifier of the current flow."""
+        if source.login_hint_mode == SAMLLoginHintMode.NONE:
+            return None
+        plan = FlowExecution(self.request).plan
+        if not plan:
+            return None
+        if identifier := plan.context.get(PLAN_CONTEXT_PENDING_USER_IDENTIFIER):
+            return identifier
+        if user := plan.context.get(PLAN_CONTEXT_PENDING_USER):
+            return user.email or None
+        return None
+
+    def get_sso_url(self, source: SAMLSource, login_hint: str | None, **params: str) -> str:
+        """Get the SSO URL with optional query params."""
+        if login_hint and source.login_hint_mode == SAMLLoginHintMode.QUERY_PARAMETER:
+            params[QS_LOGIN_HINT] = login_hint
+        if not params:
+            return source.sso_url
+        sso_url = urlparse(source.sso_url)
+        url_kwargs = dict(parse_qsl(sso_url.query))
+        url_kwargs.update(params)
+        return urlunparse(sso_url._replace(query=urlencode(url_kwargs)))
+
     def get(self, request: HttpRequest, source_slug: str) -> HttpResponse:
         """Replies with an XHTML SSO Request."""
         source: SAMLSource = get_object_or_404(SAMLSource, slug=source_slug)
         if not source.enabled:
             raise Http404
         relay_state = request.GET.get("next", "")
-        auth_n_req = RequestProcessor(source, request, relay_state)
+        login_hint = self.get_login_hint(source)
+        auth_n_req = RequestProcessor(source, request, relay_state, login_hint)
         # If the source is configured for Redirect bindings, we can just redirect there
         if source.binding_type == SAMLBindingTypes.REDIRECT:
-            # Parse the initial SSO URL
-            sso_url = urlparse(source.sso_url)
-            # Parse the querystring into a dict...
-            url_kwargs = dict(parse_qsl(sso_url.query))
-            # ... and update it with the SAML args
-            url_kwargs.update(auth_n_req.build_auth_n_detached())
-            # Update the url
-            final_url = urlunparse(sso_url._replace(query=urlencode(url_kwargs)))
-            return redirect(final_url)
+            return redirect(
+                self.get_sso_url(source, login_hint, **auth_n_req.build_auth_n_detached())
+            )
         # As POST Binding we show a form
         try:
             saml_request = nice64(auth_n_req.build_auth_n())
@@ -124,7 +145,7 @@ class InitiateView(View):
                 "SAMLRequest": saml_request,
                 "RelayState": relay_state,
             },
-            PLAN_CONTEXT_URL: source.sso_url,
+            PLAN_CONTEXT_URL: self.get_sso_url(source, login_hint),
         }
         # For just POST we add a consent stage,
         # otherwise we default to POST_AUTO, with direct redirect

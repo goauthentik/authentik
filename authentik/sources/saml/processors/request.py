@@ -7,7 +7,7 @@ import xmlsec
 from django.http import HttpRequest
 from django.urls import reverse
 from lxml import etree  # nosec
-from lxml.etree import Element  # nosec
+from lxml.etree import Element, SubElement  # nosec
 
 from authentik.common.saml.constants import (
     DIGEST_ALGORITHM_TRANSLATION_MAP,
@@ -15,13 +15,14 @@ from authentik.common.saml.constants import (
     NS_SAML_ASSERTION,
     NS_SAML_PROTOCOL,
     SAML_BINDING_POST,
+    SAML_NAME_ID_FORMAT_UNSPECIFIED,
     SIGN_ALGORITHM_TRANSFORM_MAP,
 )
 from authentik.lib.xml import remove_xml_newlines
 from authentik.providers.saml.utils import get_random_id
 from authentik.providers.saml.utils.encoding import deflate_and_base64_encode
 from authentik.providers.saml.utils.time import get_time_string
-from authentik.sources.saml.models import SAMLBindingTypes, SAMLSource
+from authentik.sources.saml.models import SAMLBindingTypes, SAMLLoginHintMode, SAMLSource
 
 SESSION_KEY_REQUEST_ID = "authentik/sources/saml/request_id"
 
@@ -33,14 +34,22 @@ class RequestProcessor:
     http_request: HttpRequest
 
     relay_state: str
+    login_hint: str | None
 
     request_id: str
     issue_instant: str
 
-    def __init__(self, source: SAMLSource, request: HttpRequest, relay_state: str):
+    def __init__(
+        self,
+        source: SAMLSource,
+        request: HttpRequest,
+        relay_state: str,
+        login_hint: str | None = None,
+    ):
         self.source = source
         self.http_request = request
         self.relay_state = relay_state
+        self.login_hint = login_hint
         self.request_id = get_random_id()
         self.http_request.session[SESSION_KEY_REQUEST_ID] = self.request_id
         self.issue_instant = get_time_string()
@@ -50,6 +59,14 @@ class RequestProcessor:
         issuer = Element(f"{{{NS_SAML_ASSERTION}}}Issuer")
         issuer.text = self.source.get_issuer(self.http_request)
         return issuer
+
+    def get_subject(self) -> Element:
+        """Get Subject Element"""
+        subject = Element(f"{{{NS_SAML_ASSERTION}}}Subject")
+        name_id = SubElement(subject, f"{{{NS_SAML_ASSERTION}}}NameID")
+        name_id.attrib["Format"] = SAML_NAME_ID_FORMAT_UNSPECIFIED
+        name_id.text = self.login_hint
+        return subject
 
     def get_name_id_policy(self) -> Element:
         """Get NameID Policy Element"""
@@ -84,6 +101,9 @@ class RequestProcessor:
                 ns=xmlsec.constants.DSigNs,
             )
             auth_n_request.append(signature)
+
+        if self.login_hint and self.source.login_hint_mode == SAMLLoginHintMode.SUBJECT:
+            auth_n_request.append(self.get_subject())
 
         # Create NameID Policy Object
         auth_n_request.append(self.get_name_id_policy())
