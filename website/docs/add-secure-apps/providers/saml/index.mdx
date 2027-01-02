@@ -26,6 +26,8 @@ Endpoint URLs specify where and how the messages are sent according to that bind
 | SSO (IdP-initiated login) | `/application/saml/<application_slug>/init/`     |
 | Metadata Download         | `/application/saml/<application_slug>/metadata/` |
 
+The IdP-initiated login endpoint accepts an optional `RelayState` query parameter, for example `/application/saml/<application_slug>/init/?RelayState=<value>`. If it is set, authentik sends it to the SP instead of the provider's **Default relay state**.
+
 :::info Legacy endpoints
 The previous binding-specific endpoints (`/sso/binding/redirect/`, `/sso/binding/post/`, `/sso/binding/init/`, `/slo/binding/redirect/`, `/slo/binding/post/`) remain available for backward compatibility.
 :::
