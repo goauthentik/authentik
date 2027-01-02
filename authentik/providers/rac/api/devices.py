@@ -21,11 +21,12 @@ from authentik.providers.rac.models import RACProvider, available_protocols, con
 from authentik.rbac.filters import ObjectFilter
 
 LOGGER = get_logger()
+DEVICE_ACCESS_CACHE_PREFIX = "goauthentik.io/providers/rac/device_access/"
 
 
 def user_device_cache_key(user_pk: str, provider_pk: str) -> str:
     """Cache key where the accessible device list for a user is saved"""
-    return f"goauthentik.io/providers/rac/device_access/{user_pk}/{provider_pk}"
+    return f"{DEVICE_ACCESS_CACHE_PREFIX}{user_pk}/{provider_pk}"
 
 
 class RACDeviceProtocolSerializer(PassiveSerializer):
