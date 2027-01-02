@@ -19,7 +19,6 @@ import PFPage from "@patternfly/patternfly/components/Page/page.css";
 import { isAPIResultReady } from "#common/api/responses";
 import { globalAK } from "#common/global";
 import { isGuest } from "#common/users";
-import { WebsocketClient } from "#common/ws/WebSocketClient";
 
 import { AuthenticatedInterface } from "#elements/AuthenticatedInterface";
 import {
@@ -174,8 +173,6 @@ export class AdminInterface extends WithLicenseSummary(
     constructor() {
         super();
 
-        WebsocketClient.connect();
-
         this.#sidebarMatcher = matchMedia("(width > 1210px)");
         this.sidebarOpen = this.#sidebarMatcher.matches;
     }
@@ -251,8 +248,6 @@ export class AdminInterface extends WithLicenseSummary(
 
         window.removeEventListener(RouterNavigateEvent.eventName, this.#routeChangeListener);
         window.removeEventListener("popstate", this.#routeChangeListener);
-
-        WebsocketClient.close();
     }
 
     public firstUpdated(changedProperties: PropertyValues<this>): void {
