@@ -78,6 +78,13 @@ main {
     }
 }
 
+/* Stacked, the row has no chart column to take its height from, so cap the list here. */
+@container overview (width < 56rem) {
+    .events-column {
+        max-height: 32rem;
+    }
+}
+
 @container overview (min-width: 56rem) {
     .primary-row {
         grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -133,6 +140,12 @@ main {
         flex: 1 1 auto;
         min-height: 0;
     }
+
+    ak-event-timeline-card {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
     ::part(pagination-bottom) {
         display: none;
     }

@@ -1,7 +1,7 @@
 import "#admin/events/EventMap";
 import "#admin/events/EventVolumeChart";
 import "#admin/reports/ExportButton";
-import "#components/ak-event-info";
+import "#admin/components/ak-event-info";
 import "#elements/ak-label";
 import "#elements/Tabs";
 import "@patternfly/elements/pf-tooltip/pf-tooltip.js";

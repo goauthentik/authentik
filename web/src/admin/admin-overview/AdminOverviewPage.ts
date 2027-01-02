@@ -1,7 +1,7 @@
 import "#admin/admin-overview/cards/TopApplicationsTable";
 import "#admin/admin-overview/cards/AdminStatusCard";
 import "#admin/admin-overview/cards/FipsStatusCard";
-import "#admin/admin-overview/cards/RecentEventsCard";
+import "#admin/admin-overview/cards/EventTimelineCard";
 import "#admin/admin-overview/cards/SystemStatusCard";
 import "#admin/admin-overview/cards/VersionStatusCard";
 import "#admin/admin-overview/cards/WorkerStatusCard";
@@ -60,7 +60,7 @@ export class AdminOverviewPage extends AdminOverviewBase {
                         <ak-charts-admin-login-authorization></ak-charts-admin-login-authorization>
                     </div>
                     <div class="events-column chart-container">
-                        <ak-recent-events></ak-recent-events>
+                        <ak-event-timeline-card></ak-event-timeline-card>
                     </div>
                 </div>
                 <div class="secondary-row">

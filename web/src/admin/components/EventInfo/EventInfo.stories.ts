@@ -1,4 +1,4 @@
-import "#components/ak-event-info";
+import "#admin/components/ak-event-info";
 import { EventInfoFixture, fixtures } from "./EventInfo.fixtures";
 
 import { createPaginatedResponse } from "#common/api/responses";

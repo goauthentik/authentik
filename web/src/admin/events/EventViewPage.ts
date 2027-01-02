@@ -1,4 +1,4 @@
-import "#components/ak-event-info";
+import "#admin/components/ak-event-info";
 import PFCard from "@patternfly/patternfly/components/Card/card.css";
 import PFContent from "@patternfly/patternfly/components/Content/content.css";
 import PFDescriptionList from "@patternfly/patternfly/components/DescriptionList/description-list.css";

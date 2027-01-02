@@ -1,0 +1,42 @@
+/**
+ * @file Document-level CSS Custom Properties for EventTimeline components.
+ */
+
+:root {
+    --ak-c-event-timeline--Color: var(--ak-global--color--ink);
+    --ak-c-event-timeline--FontSize: var(--ak-global--font-size--sm);
+    --ak-c-event-timeline--LineHeight: var(--ak-global--line-height--md);
+    --ak-c-event-timeline--RowGap: var(--ak-global--spacer--lg);
+    --ak-c-event-timeline--m-compact--RowGap: var(--ak-global--spacer--md);
+
+    --ak-c-event-timeline__day-label--Color: var(--ak-global--color--ink--muted);
+    --ak-c-event-timeline__day-label--FontFamily: var(--ak-global--font-family--heading);
+    --ak-c-event-timeline__day-label--FontSize: var(--ak-global--font-size--md);
+    --ak-c-event-timeline__day-label--FontWeight: var(--ak-global--font-weight--semi-bold);
+    --ak-c-event-timeline__day-label--MarginBottom: var(--ak-global--spacer--sm);
+
+    --ak-c-event-timeline__event--ColumnGap: var(--ak-global--spacer--sm);
+    --ak-c-event-timeline__event--PaddingBlock: var(--ak-global--spacer--sm);
+    --ak-c-event-timeline__event--m-no-expansion-PaddingInlineStart: var(--ak-global--spacer--md);
+    --ak-c-event-timeline__entry--m-no-expansion-PaddingInlineStart: var(--ak-global--spacer--lg);
+
+    --ak-c-event-timeline__time--Color: var(--ak-global--color--ink--muted);
+
+    --ak-c-event-timeline__marker--Size: 0.75rem;
+    --ak-c-event-timeline__marker--Color: var(--ak-global--color--info);
+    --ak-c-event-timeline__marker--m-warning--Color: var(--ak-global--color--warning);
+    --ak-c-event-timeline__marker--m-danger--Color: var(--ak-global--color--danger);
+
+    --ak-c-event-timeline__details--BorderColor: var(--ak-global--color--border);
+    --ak-c-event-timeline__details--BorderWidth: var(--ak-global--border-width--sm);
+
+    --ak-c-event-timeline__target--FontWeight: var(--ak-global--font-weight--semi-bold);
+    --ak-c-event-timeline__meta--Color: var(--ak-global--color--ink--muted);
+
+    --ak-c-event-timeline__link--Color: var(--ak-global--color--link);
+    --ak-c-event-timeline__link--hover--Color: var(--ak-global--color--link--hover);
+    --ak-c-event-timeline__link--TextDecoration: var(--ak-global--link--text-decoration);
+    --ak-c-event-timeline__link--hover--TextDecoration: var(
+        --ak-global--link--text-decoration--hover
+    );
+}
