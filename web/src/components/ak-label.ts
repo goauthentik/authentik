@@ -20,7 +20,6 @@ export const AKLabel: LitFC<FormLabelProps> = (
     return html`<label
         class="pf-c-form__label ${className || ""}"
         for=${ifPresent(htmlFor)}
-        aria-required=${required ? "true" : "false"}
         ${spread(labelAttributes)}
     >
         <span

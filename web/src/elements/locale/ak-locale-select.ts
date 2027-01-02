@@ -78,15 +78,7 @@ export class AKLocaleSelect extends WithLocale(WithCapabilitiesConfig(AKElement)
                 debug,
             });
 
-            return html`<label
-                    part="label"
-                    for="locale-selector"
-                    @click=${this.show}
-                    aria-label=${msg("Select language", {
-                        id: "language-selector-label",
-                        desc: "Label for the language selection dropdown",
-                    })}
-                >
+            return html`<label part="label" for="locale-selector" @click=${this.show}>
                     <svg
                         class="icon"
                         role="img"
@@ -106,6 +98,10 @@ export class AKLocaleSelect extends WithLocale(WithCapabilitiesConfig(AKElement)
                     @change=${this.localeChangeListener}
                     class="ak-m-capitalize"
                     name="locale"
+                    aria-label=${msg("Select language", {
+                        id: "language-selector-label",
+                        desc: "Label for the language selection dropdown",
+                    })}
                 >
                     ${LocaleOptions({ entries, activeLocaleTag })}
                 </select>`;
