@@ -12,7 +12,7 @@ import PFCard from "@patternfly/patternfly/components/Card/card.css";
 
 import { aki } from "#common/api/client";
 
-import { IconEditButton } from "#elements/dialogs";
+import { IconEditButton, renderModal } from "#elements/dialogs";
 import { WithBrandConfig } from "#elements/mixins/branding";
 import { toAdminInterface } from "#elements/router/core/interfaces";
 import { getSearchParam } from "#elements/router/core/search-params";
@@ -77,7 +77,7 @@ export class ApplicationListPage extends WithBrandConfig(TablePage<Application>)
         super.firstUpdated(changed);
 
         if (getSearchParam<string>("create-wizard", "") === "application") {
-            AKApplicationWizard.showModal();
+            this.openWizard();
         } else if (getSearchParam<string>("create-form", "") === "application") {
             ApplicationForm.showModal();
         }
@@ -167,13 +167,20 @@ export class ApplicationListPage extends WithBrandConfig(TablePage<Application>)
         ];
     }
 
+    protected openWizard() {
+        const wizard = new AKApplicationWizard();
+        wizard.finalHandler = this.refreshListener;
+
+        return renderModal(wizard);
+    }
+
     protected override renderObjectCreate(): TemplateResult {
         return html`<ak-dropdown class="pf-c-dropdown">
             <div class="pf-c-dropdown__toggle pf-m-primary pf-m-split-button pf-m-action">
                 <button
                     class="pf-c-dropdown__toggle-button"
                     type="button"
-                    ${AKApplicationWizard.asModalInvoker()}
+                    @click=${this.openWizard}
                 >
                     ${msg("New Application")}
                 </button>
@@ -203,7 +210,7 @@ export class ApplicationListPage extends WithBrandConfig(TablePage<Application>)
                         type="button"
                         role="menuitem"
                         class="pf-c-dropdown__menu-item"
-                        ${AKApplicationWizard.asModalInvoker()}
+                        @click=${this.openWizard}
                         aria-description=${msg(
                             "Opens the new application wizard, which will guide you through creating a new application with an existing provider.",
                         )}

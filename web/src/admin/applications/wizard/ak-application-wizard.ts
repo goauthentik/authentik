@@ -134,6 +134,7 @@ export class AKApplicationWizard extends CreateWizard {
             ></ak-application-wizard-edit-binding-step>
             <ak-application-wizard-submit-step
                 slot="submit"
+                @ak-refresh=${this.finalHandler}
                 .wizard=${this.context}
             ></ak-application-wizard-submit-step>
         </ak-wizard-steps>`;
