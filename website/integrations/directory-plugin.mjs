@@ -6,7 +6,7 @@
  *   `<category>/<slug>`.
  */
 
-import { glob, readFile } from "node:fs/promises";
+import { access, glob, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 /**
@@ -22,7 +22,29 @@ import { join } from "node:path";
  * @property {Record<string, string[]>} guides Protocol IDs per `<category>/<slug>`.
  * @property {Record<string, string>} websites Service website per `<category>/<slug>`, when the
  *   guide names one.
+ * @property {SourceGuide[]} sources Source guides from the Topics site.
  */
+
+/**
+ * @typedef {object} SourceGuide
+ * @property {string} group Folder under `users-sources/sources`, such as `social-logins`.
+ * @property {string} slug
+ * @property {string} label The page's sidebar label, or its title.
+ * @property {string[]} protocols Protocol IDs the source uses, in `PROTOCOLS` order.
+ * @property {string} [icon] Path of the web UI's icons for this source, without the
+ *   `/<theme>.svg` suffix.
+ */
+
+/** Source guides on the Topics site, listed alongside the integrations. */
+const SOURCES_DIR = "../docs/users-sources/sources";
+const SOURCE_PATTERNS = ["social-logins/*/index.mdx", "directory-sync/*/index.mdx"];
+const SOURCE_LABEL = /^sidebar_label:\s*["']?(.+?)["']?\s*$/m;
+const SOURCE_TITLE = /^title:\s*["']?(.+?)["']?\s*$/m;
+/** Source guides name the type they create, such as "OAuth Source" or "SAML source". */
+const SOURCE_TYPE = /\b(oauth|openid connect|saml|ldap|scim) source\b/gi;
+
+/** The web UI's source icons, served from the site root by `staticDirectories`. */
+const SOURCE_ICONS_DIR = "../../web/authentik";
 
 /**
  * Provider types a guide can configure, matched against its prose.
@@ -101,7 +123,10 @@ export default function integrationsDirectoryPlugin(
         name: "ak-integrations-directory",
 
         getPathsToWatch() {
-            return [join(context.siteDir, pattern)];
+            return [
+                join(context.siteDir, pattern),
+                ...SOURCE_PATTERNS.map((source) => join(context.siteDir, SOURCES_DIR, source)),
+            ];
         },
 
         /** @returns {Promise<DirectoryData>} */
@@ -132,7 +157,44 @@ export default function integrationsDirectoryPlugin(
                 .filter(({ count }) => count > 0)
                 .sort((a, b) => b.count - a.count);
 
-            return { protocols, guides, websites };
+            const guideSlugs = new Set(Object.keys(guides).map((guide) => guide.split("/")[1]));
+            /** @type {SourceGuide[]} */
+            const sources = [];
+            const sourcesDir = join(context.siteDir, SOURCES_DIR);
+
+            for await (const file of glob(SOURCE_PATTERNS, { cwd: sourcesDir })) {
+                const source = await readFile(join(sourcesDir, file), "utf8");
+                const [group = "", slug = ""] = file.split("/");
+                const label = (SOURCE_LABEL.exec(source) ?? SOURCE_TITLE.exec(source))?.[1] ?? slug;
+
+                // Some sources, such as Google, split their setup across sub-pages.
+                let text = source;
+                for await (const page of glob(`${group}/${slug}/*/index.mdx`, {
+                    cwd: sourcesDir,
+                })) {
+                    text += await readFile(join(sourcesDir, page), "utf8");
+                }
+                // `PROTOCOLS` matches the OAuth2 spelling.
+                const protocols = toProtocols(
+                    Array.from(text.matchAll(SOURCE_TYPE), ([, type = ""]) =>
+                        type.replace(/^oauth$/i, "oauth2"),
+                    ),
+                );
+
+                // Icon folders drop the hyphen: `entra-id` → `entraid`.
+                const icon = `/sources/${slug.replaceAll("-", "")}`;
+                // A service with its own guide keeps that guide's icon, so both tiles match.
+                const hasIcon =
+                    !guideSlugs.has(slug) &&
+                    (await access(join(context.siteDir, SOURCE_ICONS_DIR, icon, "light.svg")).then(
+                        () => true,
+                        () => false,
+                    ));
+
+                sources.push({ group, slug, label, protocols, ...(hasIcon && { icon }) });
+            }
+
+            return { protocols, guides, websites, sources };
         },
 
         async contentLoaded({ content, actions }) {

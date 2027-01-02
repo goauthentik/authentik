@@ -27,6 +27,14 @@ interface DirectoryData {
     guides: Record<string, string[] | undefined>;
     /** Service website per `<category>/<slug>`, when the guide names one. */
     websites: Record<string, string | undefined>;
+    /** Source guides from the Topics site. */
+    sources?: {
+        group: string;
+        slug: string;
+        label: string;
+        protocols: string[];
+        icon?: string;
+    }[];
 }
 
 const NO_DATA: DirectoryData = { protocols: [], guides: {}, websites: {} };
@@ -49,6 +57,8 @@ export interface Integration {
     protocols: readonly string[];
     /** Protocol labels, for display. */
     protocolLabels: readonly string[];
+    /** Icon path without the `/<theme>.svg` suffix, when not from the integration icons CDN. */
+    icon?: string;
 }
 
 /** The sidebar in `integrations/sidebar.mjs` that lists every guide. */
@@ -151,6 +161,30 @@ export function useIntegrations(): readonly Integration[] {
 
         return guides.sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" }));
     }, [sidebar, data]);
+}
+
+/**
+ * Source guides on the Topics site, shaped like guides so they render as the same tiles. The
+ * `category` is the source group, such as `social-logins`.
+ */
+export function useSources(): readonly Integration[] {
+    const data = useDirectoryData();
+
+    return useMemo(() => {
+        const labels = new Map(data.protocols.map(({ id, label }) => [id, label]));
+
+        return (data.sources ?? [])
+            .map(({ group, slug, label, protocols, icon }) => ({
+                category: group,
+                slug,
+                label,
+                icon,
+                href: `${DOCS_URL}/users-sources/sources/${group}/${slug}/`,
+                protocols,
+                protocolLabels: protocols.map((id) => labels.get(id) ?? id),
+            }))
+            .sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" }));
+    }, [data]);
 }
 
 //#endregion

@@ -12,6 +12,8 @@ const ICON_BASE_URL = "https://integration-icons.goauthentik.io/icons";
 export interface IntegrationsIconProps {
     slug: string;
     label: string;
+    /** Icon path without the `/<theme>.svg` suffix, in place of the integration icons CDN. */
+    icon?: string;
     className?: string;
     loading?: "eager" | "lazy";
 }
@@ -37,6 +39,7 @@ function retryFailedImage(image: HTMLImageElement | null) {
 export const IntegrationsIcon: React.FC<IntegrationsIconProps> = ({
     slug,
     label,
+    icon,
     className,
     loading = "lazy",
 }) => {
@@ -59,7 +62,9 @@ export const IntegrationsIcon: React.FC<IntegrationsIconProps> = ({
                     <img
                         ref={retryFailedImage}
                         className={themedClassName}
-                        src={`${ICON_BASE_URL}/${slug}/icon_${theme}`}
+                        src={
+                            icon ? `${icon}/${theme}.svg` : `${ICON_BASE_URL}/${slug}/icon_${theme}`
+                        }
                         alt=""
                         loading={loading}
                         decoding="async"
@@ -105,7 +110,11 @@ export interface IntegrationsTileProps {
 export const IntegrationsTile: React.FC<IntegrationsTileProps> = ({ integration, scope }) => (
     <li style={{ viewTransitionName: transitionName(scope, integration.slug) }}>
         <Link className={styles.tile} to={integration.href}>
-            <IntegrationsIcon slug={integration.slug} label={integration.label} />
+            <IntegrationsIcon
+                slug={integration.slug}
+                label={integration.label}
+                icon={integration.icon}
+            />
             <div className={styles.tileBody}>
                 <span className={styles.label}>{integration.label}</span>
                 {integration.protocolLabels.length ? (
