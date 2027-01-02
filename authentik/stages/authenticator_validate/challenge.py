@@ -1,5 +1,6 @@
 """Validation stage challenge checking"""
 
+from datetime import datetime
 from urllib.parse import urlencode
 
 from cryptography.exceptions import InternalError, UnsupportedAlgorithm
@@ -164,6 +165,7 @@ def validate_challenge_code(
     # and to send them via SSF
 
     with transaction.atomic(), audit_ignore():
+        devices_tried: list[tuple[ThrottlingMixin, int, datetime | None]] = []
         for device in devices_for_user(user, for_verify=True):
             device_class = DeviceClasses.from_model_label(device.model_label())
             if device_class not in stage.device_classes:
@@ -183,10 +185,36 @@ def validate_challenge_code(
                 throttling_factor = stage.get_throttling_factor(device_class)
                 if throttling_factor is not None:
                     device.set_throttle_factor(throttling_factor)
+                devices_tried.append(
+                    (
+                        device,
+                        device.throttling_failure_count,
+                        device.throttling_failure_timestamp,
+                    )
+                )
             if device.verify_token(code):
                 break
         else:
             device = None
+
+        if device:
+            # The code matched one device, so it was not a failed attempt for
+            # the devices tried before it. Restore the throttling state they
+            # had before this verify, or every login locks the backup methods
+            # for longer.
+            for tried_device, failure_count, failure_timestamp in devices_tried:
+                if tried_device is device:
+                    continue
+                if (
+                    tried_device.throttling_failure_count,
+                    tried_device.throttling_failure_timestamp,
+                ) == (failure_count, failure_timestamp):
+                    continue
+                tried_device.throttling_failure_count = failure_count
+                tried_device.throttling_failure_timestamp = failure_timestamp
+                tried_device.save(
+                    update_fields=["throttling_failure_count", "throttling_failure_timestamp"]
+                )
 
     if not device:
         login_failed.send(

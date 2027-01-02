@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta, timezone
+
 from django.test import TestCase
 from django.test.client import RequestFactory
 from django.urls.base import reverse
@@ -10,12 +12,15 @@ from authentik.flows.stage import StageView
 from authentik.flows.tests import APIFlowTestCase
 from authentik.flows.views.executor import FlowExecutorView
 from authentik.lib.generators import generate_id
+from authentik.stages.authenticator.oath import totp
 from authentik.stages.authenticator_email.models import AuthenticatorEmailStage, EmailDevice
 from authentik.stages.authenticator_sms.models import (
     AuthenticatorSMSStage,
     SMSDevice,
     SMSProviders,
 )
+from authentik.stages.authenticator_static.models import StaticDevice, StaticToken
+from authentik.stages.authenticator_totp.models import TOTPDevice
 from authentik.stages.authenticator_validate.challenge import validate_challenge_code
 from authentik.stages.authenticator_validate.models import (
     AuthenticatorValidateStage,
@@ -163,6 +168,41 @@ class ValidateChallengeCodeThrottlingTests(APIFlowTestCase):
         # Token wasn't consumed (verification never ran), and counter didn't get incremented.
         self.assertEqual(device.token, token)
         self.assertEqual(device.throttling_failure_count, 1)
+
+    def test_code_for_one_device_leaves_the_others_throttling_state_alone(self):
+        """A code that matches one device is not a failed attempt for the devices
+        tried before it, or every login locks the backup methods for longer."""
+        stage = self._validate_stage()
+        static_device = StaticDevice.objects.create(user=self.user, confirmed=True)
+        static_token = StaticToken.objects.create(device=static_device, token=generate_id())
+        sms_device = self._sms_device()
+        totp_device = TOTPDevice.objects.create(user=self.user, confirmed=True)
+        challenges = [
+            {"device_class": DeviceClasses.STATIC},
+            {"device_class": DeviceClasses.TOTP},
+            {"device_class": DeviceClasses.SMS, "device_uid": str(sms_device.pk)},
+        ]
+        frozen = datetime.now(timezone.utc)
+        # Log in twice with valid TOTP codes. The static and SMS devices are
+        # tried first each time and used to record a failure per login, whose
+        # wait doubles every time.
+        for drift in (1, 2):
+            with freeze_time(frozen + timedelta(seconds=30 * drift)):
+                code = str(totp(totp_device.bin_key, drift=drift))
+                matched = validate_challenge_code(
+                    code, self._stage_view(stage), self.user, challenges
+                )
+                self.assertEqual(matched.pk, totp_device.pk)
+        static_device.refresh_from_db()
+        sms_device.refresh_from_db()
+        self.assertEqual(static_device.throttling_failure_count, 0)
+        self.assertEqual(sms_device.throttling_failure_count, 0)
+        # The static device's tokens still work right after the logins.
+        with freeze_time(frozen + timedelta(seconds=60, milliseconds=500)):
+            matched = validate_challenge_code(
+                static_token.token, self._stage_view(stage), self.user, challenges
+            )
+        self.assertEqual(matched.pk, static_device.pk)
 
 
 class ValidateStageThrottlingFlowTests(APIFlowTestCase):
