@@ -22,7 +22,7 @@ from authentik.core.tests.utils import create_test_admin_user, create_test_cert,
 from authentik.lib.generators import generate_id
 from authentik.outposts.controllers.kubernetes import KubernetesController
 from authentik.outposts.models import KubernetesServiceConnection, Outpost, OutpostType
-from authentik.providers.oauth2.models import ClientType, ScopeMapping
+from authentik.providers.oauth2.models import ClientType, OAuth2Provider, ScopeMapping
 from authentik.providers.proxy.controllers.k8s.ingress import IngressReconciler
 from authentik.providers.proxy.models import ProxyMode, ProxyProvider
 
@@ -340,3 +340,46 @@ class ProxySetDefaultsTests(TestCase):
         self.assertEqual(saves, [provider.pk])
         provider.refresh_from_db()
         self.assertEqual(provider.redirect_uris, expected_redirect_uris)
+
+
+class ProxyProviderSigningKeyTests(APITestCase):
+    """Proxy providers must not accept a signing key through the OAuth2 provider API"""
+
+    def setUp(self) -> None:
+        self.user = create_test_admin_user()
+        self.client.force_login(self.user)
+
+    def test_oauth2_api_rejects_signing_key_for_proxy_provider(self):
+        """Setting a signing key on a proxy provider is rejected instead of being cleared later"""
+        provider = ProxyProvider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            invalidation_flow=create_test_flow(),
+            external_host="http://localhost",
+        )
+        cert = create_test_cert()
+        response = self.client.patch(
+            reverse("authentik_api:oauth2provider-detail", kwargs={"pk": provider.pk}),
+            {"signing_key": str(cert.pk)},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("signing_key", loads(response.content))
+        provider.refresh_from_db()
+        self.assertIsNone(provider.signing_key)
+
+    def test_oauth2_api_allows_signing_key_for_oauth2_provider(self):
+        """Regular OAuth2 providers can still be given a signing key"""
+
+        provider = OAuth2Provider.objects.create(
+            name=generate_id(),
+            authorization_flow=create_test_flow(),
+            invalidation_flow=create_test_flow(),
+        )
+        cert = create_test_cert()
+        response = self.client.patch(
+            reverse("authentik_api:oauth2provider-detail", kwargs={"pk": provider.pk}),
+            {"signing_key": str(cert.pk)},
+        )
+        self.assertEqual(response.status_code, 200)
+        provider.refresh_from_db()
+        self.assertEqual(provider.signing_key, cert)
