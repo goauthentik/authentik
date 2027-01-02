@@ -13,9 +13,13 @@ context:
   password: !Env [AUTHENTIK_BOOTSTRAP_PASSWORD, null]
   password_hash: !Env [AUTHENTIK_BOOTSTRAP_PASSWORD_HASH, null]
   token: !Env [AUTHENTIK_BOOTSTRAP_TOKEN, null]
+# Only create the default admin objects until the initial setup is done. Afterwards they
+# belong to the administrator, and may have been renamed or deleted on purpose.
 entries:
   - model: authentik_core.group
     state: created
+    conditions:
+      - !Condition [NOR, !Context goauthentik.io/core/setup]
     identifiers:
       name: !Context group_name
     attrs:
@@ -24,6 +28,8 @@ entries:
   - model: authentik_core.user
     state: created
     id: admin-user
+    conditions:
+      - !Condition [NOR, !Context goauthentik.io/core/setup]
     identifiers:
       username: !Context username
     attrs:
@@ -36,6 +42,7 @@ entries:
   - model: authentik_core.token
     state: created
     conditions:
+      - !Condition [NOR, !Context goauthentik.io/core/setup]
       - !If [!Context token]
     identifiers:
       identifier: authentik-bootstrap-token

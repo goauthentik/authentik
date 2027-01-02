@@ -21,8 +21,10 @@ entries:
   identifiers:
     name: default-local-transport
 - model: authentik_core.group
-  id: group
   state: created
+  # Don't bring the group back if it was renamed or deleted after the initial setup
+  conditions:
+  - !Condition [NOR, !Context goauthentik.io/core/setup]
   identifiers:
     name: authentik Admins
 
@@ -38,7 +40,7 @@ entries:
     name: default-notify-configuration-error
   attrs:
     severity: alert
-    group: !KeyOf group
+    group: !Find [authentik_core.group, [name, authentik Admins]]
     transports:
       - !KeyOf default-email-transport
       - !KeyOf default-local-transport
@@ -60,7 +62,7 @@ entries:
     name: default-notify-configuration-warning
   attrs:
     severity: warning
-    group: !KeyOf group
+    group: !Find [authentik_core.group, [name, authentik Admins]]
     transports:
       - !KeyOf default-email-transport
       - !KeyOf default-local-transport
@@ -82,7 +84,7 @@ entries:
     name: default-notify-update
   attrs:
     severity: alert
-    group: !KeyOf group
+    group: !Find [authentik_core.group, [name, authentik Admins]]
     transports:
       - !KeyOf default-email-transport
       - !KeyOf default-local-transport
@@ -110,7 +112,7 @@ entries:
     name: default-notify-exception
   attrs:
     severity: alert
-    group: !KeyOf group
+    group: !Find [authentik_core.group, [name, authentik Admins]]
     transports:
       - !KeyOf default-email-transport
       - !KeyOf default-local-transport
